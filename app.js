@@ -1,6 +1,5 @@
 /* ==========================================================================
-   HAURA INSTITUTE PORTAL - CORE APPLICATION ENGINE (v2.0)
-   Seamless Google Drive & Sheets Sync | Offline-First PWA | HAI Link
+   HAURA INSTITUTE PORTAL - CORE APPLICATION ENGINE
    ========================================================================== */
 
 const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwDAProyNouXKEGQpy3JyZli3pBoqQ9VxHAmK10JAjz_S05UKTuZO73-JPY_YtVUHE/exec';
@@ -9,19 +8,17 @@ const SESSION_KEY = 'haura_institute_session_v2';
 const TAB_KEY = 'haura_institute_active_tab_v2';
 const ADMIN_SUBTAB_KEY = 'haura_institute_admin_subtab_v2';
 
-// Default Initial Database (Clean Launch-Ready State)
 const DEFAULT_DB = {
   settings: {
     appName: 'Haura Institute',
-    companyName: 'Lembaga Pelatihan & Pengembangan Kompetensi Klinis Haura Institute',
-    tagline: 'Mencetak Tenaga Kesehatan Kompeten, Tersertifikasi, dan Siap Praktik Mandiri',
+    companyName: 'Haura Institute',
+    tagline: 'Pengembangan Kompetensi Klinis & Sertifikasi Tenaga Kesehatan',
     address: 'Dusun Mesaleng, Desa Bagu, Kec. Pringgarata, Kab. Lombok Tengah, NTB',
     phoneWA: '6281337593523',
     email: 'admin@haurainstitute.id',
-    orgStructure: 'Pendiri & Direktur: Ns. Ahmad Fudhali, S.Kep., M.Tr.Kep. | Divisi Akademik & Kurikulum Klinis | Divisi Sertifikasi & Kemitraan',
+    orgStructure: 'Direktur: Ns. Ahmad Fudhali, S.Kep., M.Tr.Kep. | Divisi Akademik & Kurikulum Klinis | Divisi Sertifikasi & Kemitraan',
     logoUrl: '',
     landingVideoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-    // Konfigurasi Sertifikat
     certPrefix: 'HI-SKP/XII/2026',
     certTitle: 'SERTIFIKAT KOMPETENSI PELATIHAN KLINIS',
     certIntro: 'Diberikan kepada:',
@@ -34,24 +31,21 @@ const DEFAULT_DB = {
     certRightRole: 'Ketua Panitia / Koordinator Diklat',
     certRightName: 'Ns. Koordinator Akademik, S.Kep.',
     certRightSign: '',
-    // Konfigurasi Mitra Sertifikat
     partnerEnabled: false,
     partnerName: 'Lembaga Mitra Kesehatan',
     partnerLogo: '',
     partnerSignRole: 'Pimpinan Lembaga Mitra',
     partnerSignName: 'Pimpinan Mitra, M.Kes.',
     partnerSignImg: '',
-    // Konfigurasi Telenursing Enterprise
     telenursingFee: 150000,
     telenursingWA: '6281337593523',
-    telenursingDefaultReply: 'Terima kasih. Laporan klinis SOAP/SBAR Anda telah diterima oleh Tim Ners Spesialis Haura Institute. Lakukan monitoring tanda-tanda vital (TD, Nadi, RR, Suhu, SpO2) setiap 15-30 menit, pastikan patensi jalan napas dan akses vaskular adekuat, serta dokumentasikan respon pasien sambil menunggu arahan kolaboratif Ners Spesialis melalui WhatsApp.',
-    // Konfigurasi Program Masa Depan (Investasi Praktik Mandiri Perawat)
+    telenursingDefaultReply: 'Laporan klinis SOAP/SBAR telah diterima oleh Tim Ners Spesialis Haura Institute. Lakukan monitoring tanda-tanda vital (TD, Nadi, RR, Suhu, SpO2) setiap 15-30 menit, pastikan patensi jalan napas dan akses vaskular adekuat, serta dokumentasikan respon pasien sambil menunggu arahan kolaboratif Ners Spesialis melalui WhatsApp.',
     futureRegFee: 250000,
     futureDailyFee: 15000,
     futureWeeklyFee: 100000,
     futureMonthlyFee: 350000,
     futureBillingAccount: 'Bank BRI: 0052-01-000000-53-0 a.n. Haura Institute (Konfirmasi WA: 081337593523)',
-    futureBenefits: 'Tabungan terencana modal pembukaan Praktik Mandiri Perawat + Pendampingan & Pengurusan Izin SIPP Gratis sampai terbit resmi.'
+    futureBenefits: 'Program perencanaan modal Praktik Mandiri Perawat disertai pendampingan pengurusan izin SIPP.'
   },
   users: [
     {
@@ -120,7 +114,7 @@ const DEFAULT_DB = {
       authorName: 'Ns. Ahmad Fudhali, S.Kep., M.Tr.Kep.',
       authorBatch: 'Manajemen Pusat',
       authorPhoto: '',
-      caption: 'Selamat datang di HAI Link — jejaring profesional seluruh peserta dan alumni Haura Institute. Gunakan ruang ini untuk berbagi dokumentasi praktik klinis, diskusi kasus, dan kolaborasi antar angkatan.',
+      caption: 'Selamat datang di HAI Link — ruang kolaborasi, diskusi kasus klinis, dan berbagi dokumentasi praktik antar peserta dan alumni Haura Institute.',
       imageUrl: '',
       createdAt: new Date().toISOString(),
       likes: ['admin-001'],
@@ -187,8 +181,8 @@ const DEFAULT_DB = {
       title: 'Pembukaan Pendaftaran Pelatihan Keterampilan Klinis & Perawatan Luka Angkatan Terbaru',
       date: '10 Desember 2026',
       imageUrl: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=900&q=80',
-      summary: 'Haura Institute membuka pendaftaran peserta pelatihan tindakan kolaboratif & mandiri keperawatan lengkap dengan sertifikat kompetensi 2 lembar terverifikasi QR Code.',
-      content: 'Haura Institute kembali membuka kesempatan bagi mahasiswa keperawatan, profesi Ners, dan perawat klinis untuk mengikuti pelatihan keterampilan klinis terpadu. Setiap peserta akan mendapatkan modul buku digital offline, ID Card resmi, serta sertifikat kompetensi 2 halaman yang tervalidasi sistem QR Code.'
+      summary: 'Pendaftaran peserta pelatihan tindakan kolaboratif & mandiri keperawatan dilengkapi sertifikat kompetensi 2 lembar terverifikasi QR Code.',
+      content: 'Haura Institute membuka pendaftaran bagi mahasiswa keperawatan, profesi Ners, dan perawat klinis untuk mengikuti pelatihan keterampilan klinis terpadu. Setiap peserta mendapatkan modul buku digital offline, ID Card resmi, serta sertifikat kompetensi 2 halaman yang tervalidasi QR Code.'
     }
   ],
   gallery: [
@@ -215,7 +209,6 @@ const DEFAULT_DB = {
   ]
 };
 
-// State Aplikasi Global
 let DB = loadLocalDB();
 let currentUser = loadSession();
 let currentTab = localStorage.getItem(TAB_KEY) || 'hailink';
@@ -223,14 +216,13 @@ let currentAdminSubTab = localStorage.getItem(ADMIN_SUBTAB_KEY) || 'settings';
 let isSyncing = false;
 let heartbeatTimer = null;
 
-// State Music Player
 let musicPlaylist = JSON.parse(localStorage.getItem('haura_music_playlist') || '[]');
 let musicSearchResults = [];
 let currentTrackIndex = -1;
 let isPlayingMusic = false;
 
 // ==========================================================================
-// 1. STORAGE, CLOUD SYNC & ANTI-50K LIMIT ENGINE
+// 1. STORAGE & CLOUD SYNC ENGINE
 // ==========================================================================
 function loadLocalDB() {
   try {
@@ -253,9 +245,7 @@ function loadLocalDB() {
 function saveLocalDB() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(DB));
-  } catch (e) {
-    console.warn('Storage quota warning:', e);
-  }
+  } catch (e) {}
 }
 
 function loadSession() {
@@ -289,7 +279,6 @@ function setSyncIndicator(state, label) {
   }
 }
 
-// Sinkronisasi koleksi tertentu ke Google Drive/Sheets di latar belakang tanpa reload
 async function syncCollection(collectionName) {
   saveLocalDB();
   setSyncIndicator('syncing', 'Menyinkronkan...');
@@ -308,19 +297,17 @@ async function syncCollection(collectionName) {
     if (json && json.status === 'ok') {
       setSyncIndicator('synced', 'Tersinkron');
     } else {
-      setSyncIndicator('synced', 'Tersimpan Lokal & Cloud');
+      setSyncIndicator('synced', 'Tersimpan');
     }
   } catch (err) {
-    // Tetap bekerja mulus tanpa pop-up error mengganggu
     setSyncIndicator('synced', 'Tersimpan');
   }
 }
 
-// Tarik data terbaru dari Google Drive & Sheets secara senyap
 async function pullFromCloud(silent = true) {
   if (isSyncing) return;
   isSyncing = true;
-  if (!silent) setSyncIndicator('syncing', 'Memuat Cloud...');
+  if (!silent) setSyncIndicator('syncing', 'Memuat...');
   try {
     const res = await fetch(GAS_WEBAPP_URL + '?action=syncAll&t=' + Date.now());
     const json = await res.json();
@@ -335,7 +322,6 @@ async function pullFromCloud(silent = true) {
           }
         }
       });
-      // Pastikan akun admin selalu tersedia
       if (!DB.users.some(u => u.username === 'admin')) {
         DB.users.unshift(DEFAULT_DB.users[0]);
       }
@@ -351,7 +337,6 @@ async function pullFromCloud(silent = true) {
       }
     }
   } catch (e) {
-    // Silent fallback ke data ter-cache
   } finally {
     isSyncing = false;
     setSyncIndicator('synced', 'Tersinkron');
@@ -362,7 +347,6 @@ function manualForceSync() {
   pullFromCloud(false);
 }
 
-// Upload file besar (Buku HTML, Video, Gambar HD) langsung ke Google Drive via Code.gs
 async function uploadFileToGoogleDrive(fileName, mimeType, content, isBase64 = true) {
   try {
     const res = await fetch(GAS_WEBAPP_URL, {
@@ -381,10 +365,9 @@ async function uploadFileToGoogleDrive(fileName, mimeType, content, isBase64 = t
       return json.url;
     }
   } catch (e) {}
-  return content; // Fallback langsung jika offline
+  return content;
 }
 
-// Kompresi gambar otomatis ke <= 35KB agar super cepat & aman dari batas sel Sheets
 function compressImageFile(file, maxWidth = 720, quality = 0.72) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -402,8 +385,7 @@ function compressImageFile(file, maxWidth = 720, quality = 0.72) {
         canvas.height = h;
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, w, h);
-        const compressed = canvas.toDataURL('image/jpeg', quality);
-        resolve(compressed);
+        resolve(canvas.toDataURL('image/jpeg', quality));
       };
       img.onerror = reject;
       img.src = ev.target.result;
@@ -414,12 +396,12 @@ function compressImageFile(file, maxWidth = 720, quality = 0.72) {
 }
 
 // ==========================================================================
-// 2. DYNAMIC BRANDING, FAVICON, PWA MANIFEST & THEME
+// 2. DYNAMIC BRANDING & THEME
 // ==========================================================================
 function applyDynamicBranding() {
   const s = DB.settings;
-  document.getElementById('doc-title').textContent = `${s.appName} — Portal Pelatihan, Sertifikat & HAI Link`;
-  
+  document.getElementById('doc-title').textContent = s.appName;
+
   const landingName = document.getElementById('landing-brand-name');
   const landingSub = document.getElementById('landing-brand-sub');
   const appNameEl = document.getElementById('app-brand-name');
@@ -429,7 +411,6 @@ function applyDynamicBranding() {
   if (appNameEl) appNameEl.textContent = s.appName;
   if (heroTitle) heroTitle.textContent = s.tagline;
 
-  // Update Logo Boxes, Browser Tab Favicon & PWA Manifest Icon
   const logoBoxes = ['landing-logo-box', 'app-logo-box'];
   if (s.logoUrl) {
     logoBoxes.forEach(id => {
@@ -441,7 +422,6 @@ function applyDynamicBranding() {
     if (fav) fav.href = s.logoUrl;
     if (apple) apple.href = s.logoUrl;
 
-    // Update Dynamic PWA Manifest Blob
     const dynamicManifest = {
       name: s.appName,
       short_name: s.appName,
@@ -465,16 +445,14 @@ function applyDynamicBranding() {
     });
   }
 
-  // Apply Saved Theme
   const savedTheme = localStorage.getItem('haura_theme') || 'executive';
   document.documentElement.setAttribute('data-theme', savedTheme);
 }
 
 // ==========================================================================
-// 3. QR CODE GENERATOR (SVG REAL & OFFLINE-SAFE MATRIX)
+// 3. QR CODE GENERATOR
 // ==========================================================================
 function generateQRCodeSVG(text, size = 110) {
-  // Deterministic crisp QR-style matrix with finder patterns + encoded payload hash
   const cells = 25;
   let hash = 2166136261;
   for (let i = 0; i < text.length; i++) {
@@ -514,14 +492,13 @@ function generateQRCodeSVG(text, size = 110) {
 }
 
 // ==========================================================================
-// 4. LANDING PAGE (VIDEO AUTO-PLAY UNMUTED HANYA DI SINI, BERITA, GALERI)
+// 4. LANDING PAGE
 // ==========================================================================
 function renderLandingPage() {
   document.getElementById('landing-view').classList.remove('hidden');
   document.getElementById('app-view').classList.add('hidden');
   applyDynamicBranding();
 
-  // Render Video Profil (Hanya di Dashboard Awal!)
   const videoContainer = document.getElementById('landing-video-container');
   const vUrl = DB.settings.landingVideoUrl || DEFAULT_DB.settings.landingVideoUrl;
   if (vUrl.includes('youtube.com') || vUrl.includes('youtu.be')) {
@@ -533,7 +510,7 @@ function renderLandingPage() {
   } else {
     videoContainer.innerHTML = `
       <video id="hero-autoplay-video" src="${vUrl}" autoplay loop playsinline></video>
-      <button class="video-sound-pill" id="hero-sound-btn" onclick="forceUnmuteHeroVideo()">🔊 Suara Aktif</button>
+      <button class="video-sound-pill" id="hero-sound-btn" onclick="forceUnmuteHeroVideo()">🔊 Suara</button>
     `;
     const vid = document.getElementById('hero-autoplay-video');
     if (vid) {
@@ -542,16 +519,15 @@ function renderLandingPage() {
       const playPromise = vid.play();
       if (playPromise !== undefined) {
         playPromise.catch(() => {
-          // Jika browser memblokir autoplay bersuara sebelum sentuhan, mulai play & unmute otomatis saat sentuhan pertama
           vid.muted = true;
           vid.play();
           const btn = document.getElementById('hero-sound-btn');
-          if (btn) btn.textContent = '🔇 Ketuk untuk Suara Penuh';
+          if (btn) btn.textContent = '🔇 Aktifkan Suara';
           const unlockAudio = () => {
             vid.muted = false;
             vid.volume = 1.0;
             vid.play();
-            if (btn) btn.textContent = '🔊 Suara Aktif';
+            if (btn) btn.textContent = '🔊 Suara';
             document.removeEventListener('click', unlockAudio);
             document.removeEventListener('touchstart', unlockAudio);
           };
@@ -562,7 +538,6 @@ function renderLandingPage() {
     }
   }
 
-  // Render Berita
   const newsGrid = document.getElementById('landing-news-grid');
   newsGrid.innerHTML = (DB.news || []).map(item => `
     <article class="news-card">
@@ -573,12 +548,11 @@ function renderLandingPage() {
           <h4 style="font-size:1rem;margin-bottom:8px;">${item.title}</h4>
           <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:14px;">${item.summary}</p>
         </div>
-        <button class="btn btn-outline btn-sm" onclick="openNewsDetail('${item.id}')">Baca Selengkapnya</button>
+        <button class="btn btn-outline btn-sm" onclick="openNewsDetail('${item.id}')">Selengkapnya</button>
       </div>
     </article>
   `).join('');
 
-  // Render Galeri Presisi Penuh
   const galGrid = document.getElementById('landing-gallery-grid');
   galGrid.innerHTML = (DB.gallery || []).map(g => `
     <div class="gallery-tile" onclick="openImageLightbox('${g.imageUrl}', '${escapeHtml(g.caption)}')">
@@ -587,12 +561,11 @@ function renderLandingPage() {
     </div>
   `).join('');
 
-  // Profil Lembaga
   document.getElementById('landing-org-details').innerHTML = `
-    <p><strong>Nama Lembaga:</strong> ${DB.settings.companyName}</p>
+    <p><strong>Lembaga:</strong> ${DB.settings.companyName}</p>
     <p><strong>Alamat:</strong> ${DB.settings.address}</p>
-    <p><strong>Struktur Pimpinan:</strong> ${DB.settings.orgStructure}</p>
-    <p><strong>Kontak Resmi / WhatsApp:</strong> +${DB.settings.phoneWA} | <strong>Email:</strong> ${DB.settings.email}</p>
+    <p><strong>Pimpinan:</strong> ${DB.settings.orgStructure}</p>
+    <p><strong>Kontak:</strong> +${DB.settings.phoneWA} | ${DB.settings.email}</p>
   `;
 }
 
@@ -603,7 +576,7 @@ function forceUnmuteHeroVideo() {
     vid.muted = false;
     vid.volume = 1.0;
     vid.play();
-    if (btn) btn.textContent = '🔊 Suara Aktif';
+    if (btn) btn.textContent = '🔊 Suara';
   }
 }
 
@@ -631,12 +604,11 @@ function openImageLightbox(url, caption) {
   `);
 }
 
-// Verifikasi Sertifikat via Input atau Scan QR URL (?verify=...)
 function verifyCertificateCode(code) {
   const clean = (code || '').trim();
   const resBox = document.getElementById('quick-verify-result');
   if (!clean) {
-    if (resBox) resBox.innerHTML = `<span style="color:var(--danger);font-size:0.84rem;">Masukkan nomor sertifikat terlebih dahulu.</span>`;
+    if (resBox) resBox.innerHTML = `<span style="color:var(--danger);font-size:0.84rem;">Masukkan nomor sertifikat.</span>`;
     return;
   }
   const user = DB.users.find(u => (u.certNumber && u.certNumber.toLowerCase() === clean.toLowerCase()) || u.id === clean);
@@ -644,14 +616,14 @@ function verifyCertificateCode(code) {
     const trn = DB.trainings.find(t => t.id === user.trainingId) || DB.trainings[0];
     const html = `
       <div style="padding:14px;border-radius:14px;background:rgba(5,150,105,0.1);border:1.5px solid #059669;">
-        <div style="display:flex;align-items:center;gap:8px;color:#059669;font-weight:800;font-size:0.95rem;margin-bottom:6px;">
-          ✅ SERTIFIKAT VALID & TERVERIFIKASI RESMI
+        <div style="color:#059669;font-weight:800;font-size:0.92rem;margin-bottom:6px;">
+          ✓ SERTIFIKAT TERVERIFIKASI
         </div>
-        <div style="font-size:0.86rem;">
-          <div><strong>Nomor Sertifikat:</strong> ${user.certNumber}</div>
-          <div><strong>Nama Pemilik:</strong> ${user.fullName}</div>
+        <div style="font-size:0.85rem;line-height:1.6;">
+          <div><strong>Nomor:</strong> ${user.certNumber}</div>
+          <div><strong>Nama:</strong> ${user.fullName}</div>
           <div><strong>Angkatan:</strong> ${user.angkatan || '-'}</div>
-          <div><strong>Program Pelatihan:</strong> ${trn ? trn.title : '-'}</div>
+          <div><strong>Program:</strong> ${trn ? trn.title : '-'}</div>
           <div><strong>Penerbit:</strong> ${DB.settings.companyName}</div>
         </div>
       </div>
@@ -659,7 +631,7 @@ function verifyCertificateCode(code) {
     if (resBox) resBox.innerHTML = html;
     return html;
   } else {
-    const errHtml = `<div style="padding:12px;border-radius:12px;background:rgba(220,38,38,0.1);color:#dc2626;font-size:0.85rem;font-weight:600;">❌ Nomor sertifikat tidak ditemukan atau belum diterbitkan secara resmi.</div>`;
+    const errHtml = `<div style="padding:12px;border-radius:12px;background:rgba(220,38,38,0.1);color:#dc2626;font-size:0.85rem;font-weight:600;">Nomor sertifikat tidak ditemukan.</div>`;
     if (resBox) resBox.innerHTML = errHtml;
     return errHtml;
   }
@@ -667,10 +639,9 @@ function verifyCertificateCode(code) {
 
 function openVerifyModal(prefillCode = '') {
   showModal(`
-    <h3 style="margin-bottom:6px;">Verifikasi Keaslian Sertifikat</h3>
-    <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:14px;">Hasil pemindaian QR Code / pengecekan nomor registrasi sertifikat resmi.</p>
+    <h3 style="margin-bottom:14px;">Verifikasi Sertifikat</h3>
     <div style="display:flex;gap:8px;margin-bottom:14px;">
-      <input type="text" id="modal-verify-input" class="form-control" value="${prefillCode}" placeholder="Nomor Sertifikat..." />
+      <input type="text" id="modal-verify-input" class="form-control" value="${prefillCode}" placeholder="Nomor sertifikat" />
       <button class="btn btn-primary" onclick="document.getElementById('modal-verify-out').innerHTML = verifyCertificateCode(document.getElementById('modal-verify-input').value)">Cek</button>
     </div>
     <div id="modal-verify-out">${prefillCode ? verifyCertificateCode(prefillCode) : ''}</div>
@@ -679,28 +650,25 @@ function openVerifyModal(prefillCode = '') {
 }
 
 // ==========================================================================
-// 5. AUTHENTICATION: LOGIN & REGISTRASI PESERTA BARU (TANPA TEKS DEMO)
+// 5. AUTHENTICATION
 // ==========================================================================
 function openLoginModal() {
   showModal(`
-    <div style="text-align:center;margin-bottom:18px;">
-      <h3 style="font-size:1.3rem;">Masuk ke Portal ${DB.settings.appName}</h3>
-      <p style="font-size:0.84rem;color:var(--text-muted);">Gunakan akun terdaftar Anda untuk mengakses sertifikat, ID Card, dan HAI Link.</p>
-    </div>
+    <h3 style="margin-bottom:16px;text-align:center;">Masuk Akun</h3>
     <form onsubmit="handleLoginSubmit(event)">
       <div class="form-group">
         <label class="form-label">Username / Email / No. WhatsApp</label>
-        <input type="text" id="login-user" class="form-control" required placeholder="Masukkan username atau email" />
+        <input type="text" id="login-user" class="form-control" required />
       </div>
       <div class="form-group">
         <label class="form-label">Kata Sandi</label>
-        <input type="password" id="login-pass" class="form-control" required placeholder="Masukkan kata sandi" />
+        <input type="password" id="login-pass" class="form-control" required />
       </div>
       <div id="login-error" style="color:var(--danger);font-size:0.82rem;margin-bottom:10px;"></div>
-      <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;">Masuk Sekarang</button>
+      <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;">Masuk</button>
     </form>
     <div style="margin-top:14px;text-align:center;font-size:0.84rem;color:var(--text-muted);">
-      Belum memiliki akun peserta? <a href="javascript:void(0)" onclick="openRegisterModal()" style="color:var(--primary);font-weight:700;">Daftar Peserta Baru</a>
+      Belum punya akun? <a href="javascript:void(0)" onclick="openRegisterModal()" style="color:var(--primary);font-weight:700;">Daftar Peserta</a>
     </div>
   `);
 }
@@ -732,17 +700,16 @@ function handleLoginSubmit(e) {
 function openRegisterModal() {
   const trainingOptions = DB.trainings.map(t => `<option value="${t.id}">${t.title} (Rp ${formatRupiah(t.price)})</option>`).join('');
   showModal(`
-    <h3 style="margin-bottom:4px;">Registrasi Akun & Biodata Peserta</h3>
-    <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:14px;">Data biodata ini digunakan otomatis untuk penerbitan Sertifikat, ID Card, dan keanggotaan HAI Link.</p>
+    <h3 style="margin-bottom:14px;">Registrasi Peserta</h3>
     <form onsubmit="handleRegisterSubmit(event)">
       <div class="grid-2">
         <div class="form-group">
-          <label class="form-label">Nama Lengkap & Gelar (Untuk Sertifikat)</label>
+          <label class="form-label">Nama Lengkap & Gelar</label>
           <input type="text" id="reg-fullname" class="form-control" required placeholder="Contoh: Ns. Siti Aminah, S.Kep." />
         </div>
         <div class="form-group">
           <label class="form-label">NIK / NIM / No. STR</label>
-          <input type="text" id="reg-nik" class="form-control" required placeholder="Nomor identitas resmi" />
+          <input type="text" id="reg-nik" class="form-control" required />
         </div>
       </div>
       <div class="grid-2">
@@ -757,43 +724,43 @@ function openRegisterModal() {
       </div>
       <div class="grid-2">
         <div class="form-group">
-          <label class="form-label">No. WhatsApp Aktif</label>
+          <label class="form-label">No. WhatsApp</label>
           <input type="text" id="reg-phone" class="form-control" required placeholder="0812xxxxxxxx" />
         </div>
         <div class="form-group">
           <label class="form-label">Email</label>
-          <input type="email" id="reg-email" class="form-control" required placeholder="nama@email.com" />
+          <input type="email" id="reg-email" class="form-control" required />
         </div>
       </div>
       <div class="grid-2">
         <div class="form-group">
           <label class="form-label">Asal Kampus / Instansi</label>
-          <input type="text" id="reg-inst" class="form-control" required placeholder="Nama Kampus / RS / Klinik" />
+          <input type="text" id="reg-inst" class="form-control" required />
         </div>
         <div class="form-group">
-          <label class="form-label">Program Pelatihan yang Diambil</label>
+          <label class="form-label">Program Pelatihan</label>
           <select id="reg-training" class="form-control">${trainingOptions}</select>
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label">Alamat Domisili Lengkap</label>
-        <input type="text" id="reg-address" class="form-control" required placeholder="Desa/Kelurahan, Kecamatan, Kabupaten/Kota" />
+        <label class="form-label">Alamat Lengkap</label>
+        <input type="text" id="reg-address" class="form-control" required />
       </div>
       <div class="grid-2">
         <div class="form-group">
-          <label class="form-label">Username Login</label>
-          <input type="text" id="reg-username" class="form-control" required placeholder="Username tanpa spasi" />
+          <label class="form-label">Username</label>
+          <input type="text" id="reg-username" class="form-control" required />
         </div>
         <div class="form-group">
-          <label class="form-label">Password</label>
-          <input type="password" id="reg-password" class="form-control" required placeholder="Minimal 4 karakter" />
+          <label class="form-label">Kata Sandi</label>
+          <input type="password" id="reg-password" class="form-control" required />
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label">Upload Foto Profil Formal (Untuk ID Card & HAI Link)</label>
+        <label class="form-label">Foto Profil</label>
         <input type="file" id="reg-photo" accept="image/*" class="form-control" />
       </div>
-      <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;">Daftar & Gabung HAI Link</button>
+      <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;">Daftar</button>
     </form>
   `);
 }
@@ -802,7 +769,7 @@ async function handleRegisterSubmit(e) {
   e.preventDefault();
   const username = document.getElementById('reg-username').value.trim();
   if (DB.users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
-    alert('Username sudah digunakan, silakan pilih username lain.');
+    alert('Username sudah digunakan.');
     return;
   }
 
@@ -843,14 +810,13 @@ async function handleRegisterSubmit(e) {
   };
 
   DB.users.push(newUser);
-  // Otomatis posting perkenalan bergabung di HAI Link
   DB.posts.unshift({
     id: 'post-' + Date.now(),
     authorId: newUser.id,
     authorName: newUser.fullName,
     authorBatch: newUser.angkatan,
     authorPhoto: newUser.photoUrl,
-    caption: `Halo rekan-rekan sejawat! Saya ${newUser.fullName} dari ${newUser.institution} baru saja bergabung di ${DB.settings.appName} & HAI Link.`,
+    caption: `${newUser.fullName} (${newUser.institution}) telah bergabung.`,
     imageUrl: '',
     createdAt: new Date().toISOString(),
     likes: [],
@@ -872,12 +838,10 @@ function logoutUser() {
   renderLandingPage();
 }
 
-
 // ==========================================================================
-// 6. WORKSPACE ENTRY, PROFILE BANNER, AVATAR MENU & FLOATING iOS DOCK
+// 6. WORKSPACE ENTRY, PROFILE BANNER & AVATAR MENU
 // ==========================================================================
 function enterWorkspace() {
-  // HENTIKAN & HAPUS VIDEO DASHBOARD AWAL TOTAL SAAT MASUK AKUN
   const landingVideo = document.getElementById('landing-video-container');
   if (landingVideo) landingVideo.innerHTML = '';
 
@@ -887,18 +851,16 @@ function enterWorkspace() {
 
   const roleBadge = document.getElementById('app-role-badge');
   if (roleBadge) {
-    roleBadge.textContent = currentUser.role === 'admin' ? 'Administrator Utama' : 'Portal Peserta Terdaftar';
+    roleBadge.textContent = currentUser.role === 'admin' ? 'Administrator' : 'Peserta';
   }
 
   renderProfileBanner();
   renderBottomDock();
 
-  // Pastikan tab tersimpan di localStorage / hash dipertahankan saat refresh
   const hashTab = window.location.hash.replace('#tab=', '');
   const savedTab = hashTab || localStorage.getItem(TAB_KEY) || 'hailink';
   switchTab(savedTab, false);
 
-  // Heartbeat status Online setiap 25 detik
   if (heartbeatTimer) clearInterval(heartbeatTimer);
   heartbeatTimer = setInterval(() => {
     if (!currentUser) return;
@@ -919,18 +881,14 @@ function renderProfileBanner() {
   if (!currentUser) return;
   const cover = document.getElementById('user-banner-cover');
   if (cover) {
-    if (currentUser.bannerUrl) {
-      cover.style.backgroundImage = `url('${currentUser.bannerUrl}')`;
-    } else {
-      cover.style.backgroundImage = '';
-    }
+    cover.style.backgroundImage = currentUser.bannerUrl ? `url('${currentUser.bannerUrl}')` : '';
   }
   const avatarImg = document.getElementById('user-avatar-img');
   if (avatarImg) {
     avatarImg.src = currentUser.photoUrl || getDefaultAvatar(currentUser.fullName);
   }
   document.getElementById('user-display-name').textContent = currentUser.fullName;
-  document.getElementById('user-display-batch').textContent = currentUser.angkatan || 'Peserta Pelatihan';
+  document.getElementById('user-display-batch').textContent = currentUser.angkatan || 'Peserta';
   document.getElementById('user-display-reg').textContent = currentUser.regNumber || currentUser.id;
 }
 
@@ -947,31 +905,28 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// 6.1 Menu Pop-up Foto Profil: Lihat Foto
 function openProfilePhotoPreview() {
   document.getElementById('avatar-popover').classList.add('hidden');
   const src = currentUser.photoUrl || getDefaultAvatar(currentUser.fullName);
   openImageLightbox(src, `${currentUser.fullName} — ${currentUser.angkatan || ''}`);
 }
 
-// 6.2 Menu Pop-up Foto Profil: Edit Foto Profil & Banner
 function openEditPhotoBannerModal() {
   document.getElementById('avatar-popover').classList.add('hidden');
   showModal(`
-    <h3 style="margin-bottom:6px;">Ubah Foto Profil & Banner Sampul</h3>
-    <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:14px;">Foto profil otomatis diperbarui di ID Card, HAI Link, dan profil akun Anda.</p>
+    <h3 style="margin-bottom:14px;">Foto Profil & Sampul</h3>
     <form onsubmit="savePhotoBannerChanges(event)">
       <div class="form-group">
-        <label class="form-label">Upload Foto Profil Baru</label>
+        <label class="form-label">Foto Profil</label>
         <input type="file" id="edit-avatar-file" accept="image/*" class="form-control" />
       </div>
       <div class="form-group">
-        <label class="form-label">Upload Gambar Banner Sampul Baru</label>
+        <label class="form-label">Gambar Sampul</label>
         <input type="file" id="edit-banner-file" accept="image/*" class="form-control" />
       </div>
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
         <button type="button" class="btn btn-outline" onclick="closeModal()">Batal</button>
-        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+        <button type="submit" class="btn btn-primary">Simpan</button>
       </div>
     </form>
   `);
@@ -982,12 +937,8 @@ async function savePhotoBannerChanges(e) {
   const avFile = document.getElementById('edit-avatar-file').files[0];
   const bnFile = document.getElementById('edit-banner-file').files[0];
 
-  if (avFile) {
-    currentUser.photoUrl = await compressImageFile(avFile, 420, 0.78);
-  }
-  if (bnFile) {
-    currentUser.bannerUrl = await compressImageFile(bnFile, 960, 0.72);
-  }
+  if (avFile) currentUser.photoUrl = await compressImageFile(avFile, 420, 0.78);
+  if (bnFile) currentUser.bannerUrl = await compressImageFile(bnFile, 960, 0.72);
 
   const idx = DB.users.findIndex(u => u.id === currentUser.id);
   if (idx > -1) DB.users[idx] = { ...currentUser };
@@ -997,7 +948,6 @@ async function savePhotoBannerChanges(e) {
   closeModal();
 }
 
-// 6.3 Menu Pop-up Foto Profil: Backup Data ke PDF (Lokal)
 function backupUserDataToPDF() {
   document.getElementById('avatar-popover').classList.add('hidden');
   const trn = DB.trainings.find(t => t.id === currentUser.trainingId);
@@ -1014,29 +964,29 @@ function backupUserDataToPDF() {
           <div style="font-size:12px;color:#475569;">${DB.settings.address}</div>
         </div>
         <div style="text-align:right;font-size:12px;">
-          <strong>ARSIP BACKUP DATA PESERTA</strong><br/>
-          Dicetak: ${new Date().toLocaleDateString('id-ID')}
+          <strong>ARSIP DATA PESERTA</strong><br/>
+          ${new Date().toLocaleDateString('id-ID')}
         </div>
       </div>
 
       <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:20px;">
         <tr><td style="padding:7px;border:1px solid #cbd5e1;width:35%;"><strong>Nama Lengkap</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${currentUser.fullName}</td></tr>
-        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Nomor Registrasi / Angkatan</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${currentUser.regNumber} / ${currentUser.angkatan}</td></tr>
+        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>No. Registrasi / Angkatan</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${currentUser.regNumber} / ${currentUser.angkatan}</td></tr>
         <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>NIK / NIM / STR</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${currentUser.nik || '-'}</td></tr>
         <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Tempat, Tanggal Lahir</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${currentUser.birthPlace || '-'}, ${currentUser.birthDate || '-'}</td></tr>
-        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Instansi / Kampus</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${currentUser.institution || '-'}</td></tr>
+        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Instansi</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${currentUser.institution || '-'}</td></tr>
         <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Alamat</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${currentUser.address || '-'}</td></tr>
-        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Kontak WA / Email</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${currentUser.phone} / ${currentUser.email}</td></tr>
+        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Kontak</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${currentUser.phone} / ${currentUser.email}</td></tr>
         <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Program Pelatihan</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${trn ? trn.title : '-'}</td></tr>
-        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Nomor Sertifikat & Status</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${currentUser.certNumber} (${currentUser.certPublished ? 'Terbit & Valid' : 'Proses'})</td></tr>
-        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Status Administrasi</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${currentUser.paymentStatus}</td></tr>
+        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Nomor Sertifikat</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${currentUser.certNumber} (${currentUser.certPublished ? 'Terbit' : 'Proses'})</td></tr>
+        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Status Pembayaran</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${currentUser.paymentStatus}</td></tr>
       </table>
 
-      <h4 style="color:#0f4c81;margin-bottom:8px;">Riwayat Nilai Evaluasi</h4>
-      <p style="font-size:12px;">${myScores.length ? myScores.map(s => `• ${s.trainingTitle}: Skor ${s.score}% (${s.date})`).join('<br/>') : 'Belum ada riwayat evaluasi.'}</p>
+      <h4 style="color:#0f4c81;margin-bottom:8px;">Riwayat Evaluasi</h4>
+      <p style="font-size:12px;">${myScores.length ? myScores.map(s => `• ${s.trainingTitle}: ${s.score}% (${s.date})`).join('<br/>') : '-'}</p>
 
-      <h4 style="color:#0f4c81;margin:14px 0 8px;">Rekap Tabungan Program Praktik Mandiri</h4>
-      <p style="font-size:12px;">${myInvest.length ? myInvest.map(iv => `• Paket ${iv.frequency} — Total Terkumpul: Rp ${formatRupiah(iv.totalSaved || 0)} (${iv.status})`).join('<br/>') : 'Belum terdaftar pada program investasi praktik mandiri.'}</p>
+      <h4 style="color:#0f4c81;margin:14px 0 8px;">Rekap Praktik Mandiri</h4>
+      <p style="font-size:12px;">${myInvest.length ? myInvest.map(iv => `• ${iv.frequency} — Rp ${formatRupiah(iv.totalSaved || 0)} (${iv.status})`).join('<br/>') : '-'}</p>
     </div>
   `;
   setTimeout(() => {
@@ -1045,12 +995,10 @@ function backupUserDataToPDF() {
   }, 250);
 }
 
-// 6.4 Menu Pop-up Foto Profil: Edit Biodata Lengkap
 function openEditBiodataModal() {
   document.getElementById('avatar-popover').classList.add('hidden');
   showModal(`
-    <h3 style="margin-bottom:6px;">Edit Biodata Lengkap</h3>
-    <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:14px;">Perubahan biodata langsung memperbarui data Sertifikat dan ID Card Anda.</p>
+    <h3 style="margin-bottom:14px;">Edit Biodata</h3>
     <form onsubmit="saveBiodataChanges(event)">
       <div class="grid-2">
         <div class="form-group"><label class="form-label">Nama Lengkap & Gelar</label><input type="text" id="bio-name" class="form-control" value="${escapeHtml(currentUser.fullName)}" required /></div>
@@ -1066,10 +1014,10 @@ function openEditBiodataModal() {
       </div>
       <div class="form-group"><label class="form-label">Asal Kampus / Instansi</label><input type="text" id="bio-inst" class="form-control" value="${escapeHtml(currentUser.institution || '')}" /></div>
       <div class="form-group"><label class="form-label">Alamat Lengkap</label><input type="text" id="bio-addr" class="form-control" value="${escapeHtml(currentUser.address || '')}" /></div>
-      <div class="form-group"><label class="form-label">Ganti Password (Opsional)</label><input type="password" id="bio-pass" class="form-control" placeholder="Kosongkan jika tidak ingin mengganti password" /></div>
+      <div class="form-group"><label class="form-label">Kata Sandi Baru (Opsional)</label><input type="password" id="bio-pass" class="form-control" /></div>
       <div style="display:flex;gap:8px;justify-content:flex-end;">
         <button type="button" class="btn btn-outline" onclick="closeModal()">Batal</button>
-        <button type="submit" class="btn btn-primary">Simpan Biodata</button>
+        <button type="submit" class="btn btn-primary">Simpan</button>
       </div>
     </form>
   `);
@@ -1097,28 +1045,26 @@ function saveBiodataChanges(e) {
   closeModal();
 }
 
-// 6.5 Pengaturan Tema Aplikasi
 function openThemeModal() {
   document.getElementById('avatar-popover').classList.add('hidden');
   const themes = [
-    { id: 'executive', name: 'Executive Clean (Putih & Biru Medis)', color: '#0f4c81' },
-    { id: 'dark', name: 'Midnight Dark Slate (Mode Gelap)', color: '#0f172a' },
-    { id: 'emerald', name: 'Emerald Clinical (Hijau Keperawatan)', color: '#065f46' },
-    { id: 'navy', name: 'Royal Academic Navy', color: '#1e3a8a' },
-    { id: 'gold', name: 'Prestige Gold Executive', color: '#92400e' }
+    { id: 'executive', name: 'Executive Clean', color: '#0f4c81' },
+    { id: 'dark', name: 'Midnight Dark', color: '#0f172a' },
+    { id: 'emerald', name: 'Emerald Clinical', color: '#065f46' },
+    { id: 'navy', name: 'Royal Navy', color: '#1e3a8a' },
+    { id: 'gold', name: 'Prestige Gold', color: '#92400e' }
   ];
   const active = localStorage.getItem('haura_theme') || 'executive';
   showModal(`
-    <h3 style="margin-bottom:6px;">Pengaturan Tema Tampilan</h3>
-    <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:14px;">Pilih suasana visual aplikasi yang paling nyaman untuk Anda.</p>
+    <h3 style="margin-bottom:14px;">Tema Tampilan</h3>
     <div style="display:grid;gap:10px;">
       ${themes.map(t => `
         <button class="btn btn-outline" style="justify-content:space-between;padding:12px 16px;border-color:${active === t.id ? t.color : 'var(--border-subtle)'};" onclick="selectAppTheme('${t.id}')">
           <span style="display:flex;align-items:center;gap:10px;">
-            <span style="width:18px;height:18px;border-radius:50%;background:${t.color};display:inline-block;"></span>
+            <span style="width:16px;height:16px;border-radius:50%;background:${t.color};display:inline-block;"></span>
             ${t.name}
           </span>
-          <span>${active === t.id ? '✓ Aktif' : ''}</span>
+          <span>${active === t.id ? '✓' : ''}</span>
         </button>
       `).join('')}
     </div>
@@ -1133,7 +1079,7 @@ function selectAppTheme(themeId) {
 }
 
 // ==========================================================================
-// 7. FLOATING iOS-STYLE BOTTOM DOCK MENU BAR
+// 7. BOTTOM NAVIGATION DOCK
 // ==========================================================================
 function renderBottomDock() {
   const dock = document.getElementById('ios-bottom-dock');
@@ -1141,26 +1087,25 @@ function renderBottomDock() {
 
   const participantMenus = [
     { id: 'hailink', icon: '🌐', label: 'HAI Link' },
-    { id: 'books', icon: '📚', label: 'Buku' },
+    { id: 'books', icon: '📚', label: 'Modul' },
     { id: 'certificate', icon: '🎓', label: 'Sertifikat' },
     { id: 'idcard', icon: '🪪', label: 'ID Card' },
     { id: 'music', icon: '🎵', label: 'Musik' },
     { id: 'trainings', icon: '🩺', label: 'Pelatihan' },
     { id: 'exam', icon: '✍️', label: 'Evaluasi' },
     { id: 'telenursing', icon: '💬', label: 'Telenursing' },
-    { id: 'future', icon: '🏥', label: 'Masa Depan' }
+    { id: 'future', icon: '🏥', label: 'Praktik Mandiri' }
   ];
 
-  // Akun Admin menampilkan seluruh menu di bar bawah
   const adminExtraMenus = [
     { id: 'admin_settings', icon: '⚙️', label: 'Lembaga' },
     { id: 'admin_users', icon: '👥', label: 'Peserta' },
-    { id: 'admin_cert', icon: '📜', label: 'Set Sertifikat' },
-    { id: 'admin_books', icon: '📤', label: 'Upload Buku' },
+    { id: 'admin_cert', icon: '📜', label: 'Konfigurasi' },
+    { id: 'admin_books', icon: '📤', label: 'Upload Modul' },
     { id: 'admin_exams', icon: '📋', label: 'Bank Soal' },
     { id: 'admin_finance', icon: '💰', label: 'Keuangan' },
-    { id: 'admin_media', icon: '📰', label: 'Berita/Galeri' },
-    { id: 'admin_enterprise', icon: '🏥', label: 'Set Layanan' }
+    { id: 'admin_media', icon: '📰', label: 'Publikasi' },
+    { id: 'admin_enterprise', icon: '🏥', label: 'Layanan' }
   ];
 
   const menus = currentUser.role === 'admin'
@@ -1208,7 +1153,6 @@ function renderActiveTab(scrollTop = false) {
     case 'telenursing': mount.innerHTML = renderTelenursingTab(); break;
     case 'future': mount.innerHTML = renderFutureTab(); break;
     case 'meeting': mount.innerHTML = renderMeetingTab(); break;
-    // Admin Modules
     case 'admin_settings': mount.innerHTML = renderAdminSettingsTab(); break;
     case 'admin_users': mount.innerHTML = renderAdminUsersTab(); break;
     case 'admin_cert': mount.innerHTML = renderAdminCertConfigTab(); break;
@@ -1222,11 +1166,11 @@ function renderActiveTab(scrollTop = false) {
 }
 
 // ==========================================================================
-// 8. TAB: HAI LINK (SOSIAL MEDIA, STORY KAMERA, ONLINE/OFFLINE CHAT, SHARE)
+// 8. TAB: HAI LINK
 // ==========================================================================
 function isUserOnline(u) {
   if (!u || !u.lastSeen) return false;
-  return (Date.now() - Number(u.lastSeen)) < 90000; // Aktif dalam 90 detik terakhir
+  return (Date.now() - Number(u.lastSeen)) < 90000;
 }
 
 function renderHaiLinkTab() {
@@ -1234,23 +1178,22 @@ function renderHaiLinkTab() {
   const friends = DB.users.filter(u => u.id !== currentUser.id);
 
   return `
-    <!-- Stories Strip (Instagram/WA Style) -->
     <div class="card-box">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-        <h3 style="font-size:1rem;">HAI Stories (24 Jam)</h3>
+        <h3 style="font-size:1rem;">Stories</h3>
         <div style="display:flex;gap:6px;">
           <label class="btn btn-outline btn-sm" style="cursor:pointer;">
-            📷 Kamera Story
+            📷 Kamera
             <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleCreateStory(event)" />
           </label>
           <label class="btn btn-primary btn-sm" style="cursor:pointer;">
-            + Galeri Story
+            + Galeri
             <input type="file" accept="image/*" class="hidden" onchange="handleCreateStory(event)" />
           </label>
         </div>
       </div>
       <div class="stories-strip">
-        ${activeStories.length === 0 ? `<div style="font-size:0.82rem;color:var(--text-muted);">Belum ada story aktif hari ini. Bagikan momen praktik atau kegiatan Anda!</div>` :
+        ${activeStories.length === 0 ? `<div style="font-size:0.82rem;color:var(--text-muted);">Belum ada story aktif.</div>` :
           activeStories.map(st => `
             <div class="story-bubble" onclick="openStoryViewer('${st.id}')">
               <div class="story-ring"><img src="${st.imageUrl}" alt="Story" /></div>
@@ -1261,11 +1204,10 @@ function renderHaiLinkTab() {
       </div>
     </div>
 
-    <!-- Teman Peserta & Status Online Real-Time + Pesan Langsung -->
     <div class="card-box">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-        <h3 style="font-size:1rem;">Rekan Peserta & Alumni (${friends.length} Terhubung)</h3>
-        <span style="font-size:0.75rem;color:var(--success);font-weight:700;">● ${friends.filter(isUserOnline).length + 1} Sedang Online</span>
+        <h3 style="font-size:1rem;">Jejaring Sejawat (${friends.length})</h3>
+        <span style="font-size:0.75rem;color:var(--success);font-weight:700;">● ${friends.filter(isUserOnline).length + 1} Online</span>
       </div>
       <div style="display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;">
         ${friends.map(f => {
@@ -1274,38 +1216,36 @@ function renderHaiLinkTab() {
             <div style="min-width:110px;background:var(--bg-card-subtle);padding:10px;border-radius:14px;text-align:center;border:1px solid var(--border-subtle);">
               <div style="position:relative;width:46px;height:46px;margin:0 auto 6px;">
                 <img src="${f.photoUrl || getDefaultAvatar(f.fullName)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;" />
-                <span class="${online ? 'online-badge-dot' : 'offline-badge-dot'}" style="position:absolute;bottom:0;right:0;" title="${online ? 'Online' : 'Offline'}"></span>
+                <span class="${online ? 'online-badge-dot' : 'offline-badge-dot'}" style="position:absolute;bottom:0;right:0;"></span>
               </div>
               <div style="font-size:0.76rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${f.fullName}</div>
               <div style="font-size:0.68rem;color:${online ? 'var(--success)' : 'var(--text-light)'};font-weight:600;margin-bottom:6px;">${online ? 'Online' : 'Offline'}</div>
-              <button class="btn btn-outline btn-sm" style="width:100%;padding:4px 8px;font-size:0.72rem;" onclick="openDirectChatModal('${f.id}')">💬 Pesan</button>
+              <button class="btn btn-outline btn-sm" style="width:100%;padding:4px 8px;font-size:0.72rem;" onclick="openDirectChatModal('${f.id}')">Pesan</button>
             </div>
           `;
         }).join('')}
       </div>
     </div>
 
-    <!-- Buat Postingan Baru di HAI Link -->
     <div class="card-box">
-      <h3 style="font-size:1rem;margin-bottom:10px;">Bagikan Momen / Diskusi Klinis</h3>
-      <textarea id="new-post-caption" class="form-control" rows="3" placeholder="Apa yang sedang Anda pelajari atau kerjakan hari ini, ${currentUser.fullName}?"></textarea>
+      <h3 style="font-size:1rem;margin-bottom:10px;">Buat Kiriman</h3>
+      <textarea id="new-post-caption" class="form-control" rows="3" placeholder="Tulis pembaruan atau diskusi klinis..."></textarea>
       <div id="new-post-preview" style="margin-top:8px;"></div>
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;">
         <div style="display:flex;gap:8px;">
           <label class="btn btn-outline btn-sm" style="cursor:pointer;">
-            📷 Ambil Kamera
+            📷 Kamera
             <input type="file" id="post-camera-input" accept="image/*" capture="environment" class="hidden" onchange="previewNewPostImage(event)" />
           </label>
           <label class="btn btn-outline btn-sm" style="cursor:pointer;">
-            🖼️ Upload Foto
+            🖼️ Foto
             <input type="file" id="post-file-input" accept="image/*" class="hidden" onchange="previewNewPostImage(event)" />
           </label>
         </div>
-        <button class="btn btn-primary btn-sm" onclick="submitNewHaiPost()">Kirim Postingan</button>
+        <button class="btn btn-primary btn-sm" onclick="submitNewHaiPost()">Kirim</button>
       </div>
     </div>
 
-    <!-- Feed Postingan HAI Link -->
     <div id="hailink-feed-list">
       ${(DB.posts || []).map(p => renderSinglePostCard(p)).join('')}
     </div>
@@ -1405,10 +1345,10 @@ function renderSinglePostCard(p) {
           💬 Komentar (${(p.comments || []).length})
         </button>
         <button class="btn btn-outline btn-sm" onclick="repostHaiPost('${p.id}')">
-          🔁 Retweet (${p.reposts || 0})
+          🔁 Repost (${p.reposts || 0})
         </button>
         <button class="btn btn-outline btn-sm" onclick="openShareSocialModal('${p.id}')">
-          📤 Bagikan WA/FB/IG
+          📤 Bagikan
         </button>
       </div>
 
@@ -1433,7 +1373,7 @@ function toggleLikePost(postId) {
 }
 
 function promptCommentPost(postId) {
-  const txt = prompt('Tulis komentar Anda:');
+  const txt = prompt('Tulis komentar:');
   if (!txt || !txt.trim()) return;
   const p = DB.posts.find(x => x.id === postId);
   if (!p) return;
@@ -1453,7 +1393,7 @@ function repostHaiPost(postId) {
     authorName: currentUser.fullName,
     authorBatch: currentUser.angkatan,
     authorPhoto: currentUser.photoUrl,
-    caption: `🔁 Repost dari ${p.authorName}:\n"${p.caption}"`,
+    caption: `🔁 ${p.authorName}:\n"${p.caption}"`,
     imageUrl: p.imageUrl,
     createdAt: new Date().toISOString(),
     likes: [],
@@ -1473,16 +1413,15 @@ function deleteHaiPost(postId) {
 function openShareSocialModal(postId) {
   const p = DB.posts.find(x => x.id === postId);
   if (!p) return;
-  const shareText = encodeURIComponent(`${p.caption}\n\n— Dibagikan melalui HAI Link (${DB.settings.appName}) ${window.location.href.split('#')[0]}`);
+  const shareText = encodeURIComponent(`${p.caption}\n\n— ${DB.settings.appName} ${window.location.href.split('#')[0]}`);
   const pageUrl = encodeURIComponent(window.location.href.split('#')[0]);
   showModal(`
-    <h3 style="margin-bottom:8px;">Bagikan Postingan ke Media Sosial</h3>
-    <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:14px;">Pilih platform tujuan untuk membagikan postingan atau mengunggah ke Story Anda:</p>
+    <h3 style="margin-bottom:14px;">Bagikan</h3>
     <div class="grid-2">
-      <a class="btn btn-success" target="_blank" href="https://api.whatsapp.com/send?text=${shareText}">📱 WhatsApp / Status WA</a>
-      <a class="btn btn-primary" target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=${pageUrl}&quote=${shareText}">📘 Facebook</a>
-      <a class="btn btn-outline" target="_blank" href="https://twitter.com/intent/tweet?text=${shareText}">🐦 X / Twitter</a>
-      <button class="btn btn-accent" onclick="nativeSharePost('${postId}')">📸 Instagram / Share Perangkat</button>
+      <a class="btn btn-success" target="_blank" href="https://api.whatsapp.com/send?text=${shareText}">WhatsApp</a>
+      <a class="btn btn-primary" target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=${pageUrl}&quote=${shareText}">Facebook</a>
+      <a class="btn btn-outline" target="_blank" href="https://twitter.com/intent/tweet?text=${shareText}">X / Twitter</a>
+      <button class="btn btn-accent" onclick="nativeSharePost('${postId}')">Instagram / Lainnya</button>
     </div>
     <div style="margin-top:14px;text-align:right;"><button class="btn btn-outline btn-sm" onclick="closeModal()">Tutup</button></div>
   `);
@@ -1502,10 +1441,9 @@ async function nativeSharePost(postId) {
     } catch (e) {}
   }
   navigator.clipboard.writeText(p.caption);
-  alert('Teks postingan telah disalin! Silakan tempel di Story atau Feed Instagram Anda.');
+  alert('Teks disalin.');
 }
 
-// Direct Chat Modal dengan Indikator Online/Offline
 function openDirectChatModal(friendId) {
   const friend = DB.users.find(u => u.id === friendId);
   if (!friend) return;
@@ -1522,7 +1460,7 @@ function openDirectChatModal(friendId) {
         <div>
           <div style="font-weight:700;font-size:0.95rem;">${friend.fullName}</div>
           <div style="font-size:0.75rem;color:${online ? 'var(--success)' : 'var(--text-muted)'};font-weight:700;">
-            ${online ? '● Online (Sedang membuka aplikasi)' : '○ Offline'}
+            ${online ? '● Online' : '○ Offline'}
           </div>
         </div>
       </div>
@@ -1530,7 +1468,7 @@ function openDirectChatModal(friendId) {
     </div>
 
     <div id="dm-thread-box" style="max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px;margin-bottom:12px;">
-      ${convo.length === 0 ? `<div style="text-align:center;color:var(--text-muted);font-size:0.82rem;padding:24px;">Mulai percakapan dengan ${friend.fullName}</div>` :
+      ${convo.length === 0 ? `<div style="text-align:center;color:var(--text-muted);font-size:0.82rem;padding:24px;">Belum ada pesan.</div>` :
         convo.map(m => {
           const mine = m.fromId === currentUser.id;
           return `
@@ -1567,21 +1505,20 @@ function sendDirectMessage(e, toId) {
 }
 
 // ==========================================================================
-// 9. TAB: HAI MUSIC (GOOGLE/ITUNES SEARCH ENGINE, PLAYLIST & BACKGROUND PLAY)
+// 9. TAB: HAI MUSIC
 // ==========================================================================
 function renderMusicTab() {
   return `
     <div class="card-box">
-      <h3 style="font-size:1.1rem;margin-bottom:4px;">HAI Music — Pencarian Musik & Playlist Latar Belakang</h3>
-      <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:14px;">Cari judul lagu atau penyanyi melalui mesin pencari, simpan ke playlist pribadi, dan tetap dengarkan meski pindah menu atau aplikasi di-minimize.</p>
+      <h3 style="font-size:1.08rem;margin-bottom:12px;">HAI Music</h3>
       
-      <form onsubmit="searchMusicTracks(event)" style="display:flex;gap:8px;margin-bottom:16px;">
-        <input type="text" id="music-search-query" class="form-control" placeholder="Ketik judul lagu, artis, atau musik relaksasi..." required />
-        <button type="submit" class="btn btn-primary">🔍 Cari Musik</button>
+      <form onsubmit="searchMusicTracks(event)" style="display:flex;gap:8px;margin-bottom:14px;">
+        <input type="text" id="music-search-query" class="form-control" placeholder="Cari lagu atau artis..." required />
+        <button type="submit" class="btn btn-primary">Cari</button>
       </form>
 
       <div id="music-search-results">
-        ${musicSearchResults.length === 0 ? `<div style="font-size:0.83rem;color:var(--text-muted);">Ketik kata kunci lagu di atas untuk menampilkan daftar musik dari mesin pencari.</div>` :
+        ${musicSearchResults.length === 0 ? `<div style="font-size:0.83rem;color:var(--text-muted);">Masukkan kata kunci pencarian.</div>` :
           musicSearchResults.map((tr, i) => `
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border-bottom:1px solid var(--border-subtle);">
               <div style="display:flex;align-items:center;gap:10px;min-width:0;">
@@ -1602,8 +1539,8 @@ function renderMusicTab() {
     </div>
 
     <div class="card-box">
-      <h3 style="font-size:1.05rem;margin-bottom:10px;">Playlist Tersimpan Saya (${musicPlaylist.length} Lagu)</h3>
-      ${musicPlaylist.length === 0 ? `<div style="font-size:0.83rem;color:var(--text-muted);">Belum ada lagu di playlist tersimpan.</div>` :
+      <h3 style="font-size:1.05rem;margin-bottom:10px;">Playlist (${musicPlaylist.length})</h3>
+      ${musicPlaylist.length === 0 ? `<div style="font-size:0.83rem;color:var(--text-muted);">Playlist kosong.</div>` :
         musicPlaylist.map((tr, idx) => `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border-bottom:1px solid var(--border-subtle);">
             <div style="display:flex;align-items:center;gap:10px;min-width:0;">
@@ -1629,7 +1566,7 @@ async function searchMusicTracks(e) {
   const q = document.getElementById('music-search-query').value.trim();
   if (!q) return;
   const box = document.getElementById('music-search-results');
-  box.innerHTML = `<div style="font-size:0.85rem;color:var(--primary);font-weight:600;">Mencari "${escapeHtml(q)}" di database musik...</div>`;
+  box.innerHTML = `<div style="font-size:0.85rem;color:var(--primary);font-weight:600;">Mencari...</div>`;
   try {
     const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=12`);
     const data = await res.json();
@@ -1660,7 +1597,6 @@ function startAudioPlayback(track) {
     document.getElementById('mini-music-title').textContent = track.title;
     document.getElementById('mini-music-artist').textContent = track.artist;
 
-    // Media Session API agar tetap jalan & tampil di layar kunci saat aplikasi di-minimize
     if ('mediaSession' in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: track.title,
@@ -1730,32 +1666,28 @@ function playPrevTrack() {
   startAudioPlayback(musicPlaylist[currentTrackIndex]);
 }
 
-
 // ==========================================================================
-// 10. TAB: BUKU DIGITAL HTML (OFFLINE-FIRST READER)
+// 10. TAB: MODUL & BUKU DIGITAL
 // ==========================================================================
 function renderBooksTab() {
   const books = DB.books || [];
   return `
     <div class="card-box">
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-        <div>
-          <h3 style="font-size:1.1rem;">Perpustakaan Buku & Modul Digital (Mode Offline Aktif)</h3>
-          <p style="font-size:0.83rem;color:var(--text-muted);">Seluruh modul HTML tersimpan otomatis di perangkat Anda sehingga dapat dibaca tanpa koneksi internet.</p>
-        </div>
-        <span class="badge badge-success">✓ Siap Dibaca Offline (SW.JS)</span>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+        <h3 style="font-size:1.08rem;">Modul & Buku Digital</h3>
+        <span class="badge badge-success">Offline Ready</span>
       </div>
 
-      ${books.length === 0 ? `<p style="color:var(--text-muted);font-size:0.86rem;">Belum ada buku digital yang diterbitkan oleh admin.</p>` :
+      ${books.length === 0 ? `<p style="color:var(--text-muted);font-size:0.86rem;">Belum ada modul tersedia.</p>` :
         `<div class="grid-2">
           ${books.map(b => `
             <div style="background:var(--bg-card-subtle);border:1px solid var(--border-subtle);border-radius:16px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;">
               <div>
-                <span class="badge badge-info" style="margin-bottom:8px;">${escapeHtml(b.category || 'Modul Digital')}</span>
+                <span class="badge badge-info" style="margin-bottom:8px;">${escapeHtml(b.category || 'Modul')}</span>
                 <h4 style="font-size:1rem;margin-bottom:6px;">${escapeHtml(b.title)}</h4>
-                <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:14px;">Diperbarui: ${b.updatedAt || '-'}</div>
+                <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:14px;">${b.updatedAt || '-'}</div>
               </div>
-              <button class="btn btn-primary btn-sm" onclick="openDigitalBookReader('${b.id}')">📖 Baca Buku Digital</button>
+              <button class="btn btn-primary btn-sm" onclick="openDigitalBookReader('${b.id}')">Baca Modul</button>
             </div>
           `).join('')}
         </div>`
@@ -1769,12 +1701,9 @@ function openDigitalBookReader(bookId) {
   if (!book) return;
   showModal(`
     <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border-subtle);padding-bottom:10px;margin-bottom:14px;">
-      <div>
-        <h3 style="font-size:1.05rem;">${escapeHtml(book.title)}</h3>
-        <span style="font-size:0.74rem;color:var(--success);font-weight:700;">● Tersedia Offline</span>
-      </div>
+      <h3 style="font-size:1.05rem;">${escapeHtml(book.title)}</h3>
       <div style="display:flex;gap:6px;">
-        <button class="btn btn-outline btn-sm" onclick="printSingleBook('${book.id}')">🖨️ Cetak</button>
+        <button class="btn btn-outline btn-sm" onclick="printSingleBook('${book.id}')">Cetak</button>
         <button class="btn btn-primary btn-sm" onclick="closeModal()">Tutup</button>
       </div>
     </div>
@@ -1794,7 +1723,7 @@ function printSingleBook(bookId) {
 }
 
 // ==========================================================================
-// 11. TAB: SERTIFIKAT SAYA (2 HALAMAN: DEPAN + LEMBAR BALIK KOMPETENSI & QR)
+// 11. TAB: SERTIFIKAT
 // ==========================================================================
 function buildCertificateHTML(userObj) {
   const s = DB.settings;
@@ -1803,11 +1732,9 @@ function buildCertificateHTML(userObj) {
   const qrSvg = generateQRCodeSVG(verifyUrl, 96);
 
   return `
-    <!-- HALAMAN 1: SERTIFIKAT UTAMA -->
     <div class="certificate-sheet page-break">
       <div class="cert-watermark">${escapeHtml(s.appName)}</div>
       
-      <!-- Header Logo Lembaga & Mitra -->
       <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px;">
         <div style="display:flex;align-items:center;gap:12px;">
           ${s.logoUrl ? `<img src="${s.logoUrl}" style="width:64px;height:64px;object-fit:contain;" />` : `<div style="width:58px;height:58px;border-radius:14px;background:#0f4c81;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.3rem;">HI</div>`}
@@ -1846,7 +1773,6 @@ function buildCertificateHTML(userObj) {
         </div>
       </div>
 
-      <!-- Baris Tanda Tangan Kiri, QR Validasi Tengah, Tanda Tangan Kanan (+ Mitra jika aktif) -->
       <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:end;margin-top:18px;text-align:center;">
         <div>
           <div style="font-size:0.82rem;color:#334155;">Mengetahui,</div>
@@ -1857,7 +1783,7 @@ function buildCertificateHTML(userObj) {
 
         <div style="text-align:center;">
           ${qrSvg}
-          <div style="font-size:0.65rem;color:#059669;font-weight:800;margin-top:3px;">SCAN VALIDASI RESMI</div>
+          <div style="font-size:0.65rem;color:#059669;font-weight:800;margin-top:3px;">VERIFIKASI RESMI</div>
         </div>
 
         <div>
@@ -1870,7 +1796,7 @@ function buildCertificateHTML(userObj) {
 
       ${s.partnerEnabled ? `
         <div style="margin-top:16px;padding-top:12px;border-top:1px dashed #cbd5e1;text-align:center;">
-          <div style="font-size:0.78rem;color:#475569;">Disahkan Bersama Mitra Penyelenggara: <strong>${escapeHtml(s.partnerName)}</strong></div>
+          <div style="font-size:0.78rem;color:#475569;">Mitra Penyelenggara: <strong>${escapeHtml(s.partnerName)}</strong></div>
           <div style="font-size:0.82rem;font-weight:700;">${escapeHtml(s.partnerSignRole)}</div>
           ${s.partnerSignImg ? `<img src="${s.partnerSignImg}" class="cert-sig-img" />` : `<div style="height:40px;"></div>`}
           <div style="font-size:0.85rem;font-weight:800;text-decoration:underline;">${escapeHtml(s.partnerSignName)}</div>
@@ -1878,12 +1804,11 @@ function buildCertificateHTML(userObj) {
       ` : ''}
     </div>
 
-    <!-- HALAMAN 2 (LEMBAR BALIK): DAFTAR UNIT KOMPETENSI SESUAI PELATIHAN -->
     <div class="certificate-sheet">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f4c81;padding-bottom:10px;margin-bottom:16px;">
         <div>
-          <h3 style="color:#0f4c81;margin:0;">LEMBAR TRANSKRIP & DAFTAR UNIT KOMPETENSI</h3>
-          <div style="font-size:0.82rem;color:#475569;">Lampiran Sertifikat Nomor: <strong>${escapeHtml(userObj.certNumber || '-')}</strong></div>
+          <h3 style="color:#0f4c81;margin:0;">DAFTAR UNIT KOMPETENSI</h3>
+          <div style="font-size:0.82rem;color:#475569;">Nomor Sertifikat: <strong>${escapeHtml(userObj.certNumber || '-')}</strong></div>
         </div>
         <div style="text-align:right;font-size:0.82rem;">
           <strong>${escapeHtml(userObj.fullName)}</strong><br/>
@@ -1895,7 +1820,7 @@ function buildCertificateHTML(userObj) {
         <thead>
           <tr style="background:#0f4c81;color:#ffffff;">
             <th style="padding:9px;border:1px solid #0f4c81;width:45px;text-align:center;">No</th>
-            <th style="padding:9px;border:1px solid #0f4c81;text-align:left;">Unit Kompetensi & Keterampilan Klinis</th>
+            <th style="padding:9px;border:1px solid #0f4c81;text-align:left;">Unit Kompetensi</th>
             <th style="padding:9px;border:1px solid #0f4c81;width:130px;text-align:center;">Predikat</th>
           </tr>
         </thead>
@@ -1912,7 +1837,7 @@ function buildCertificateHTML(userObj) {
 
       <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:24px;">
         <div style="font-size:0.78rem;color:#475569;max-width:440px;">
-          Dokumen lembar balik ini merupakan bagian tidak terpisahkan dari sertifikat utama dan diterbitkan secara sah berdasarkan hasil evaluasi teori dan praktik laboratorium klinis.
+          Lampiran resmi ini merupakan bagian tidak terpisahkan dari sertifikat utama.
         </div>
         <div style="text-align:center;">
           <div style="font-size:0.82rem;">${escapeHtml(s.certCity)}, ${escapeHtml(s.certDate)}</div>
@@ -1929,12 +1854,11 @@ function renderCertificateTab() {
   if (!currentUser.certPublished && currentUser.role !== 'admin') {
     return `
       <div class="card-box" style="text-align:center;padding:36px 20px;">
-        <div style="font-size:2.5rem;margin-bottom:10px;">🎓</div>
-        <h3>Sertifikat Dalam Proses Verifikasi Akademik</h3>
-        <p style="font-size:0.86rem;color:var(--text-muted);max-width:480px;margin:8px auto 16px;">
-          Sertifikat kompetensi Anda akan otomatis tampil dan dapat dicetak segera setelah menyelesaikan rangkaian pelatihan, evaluasi, dan validasi oleh administrator lembaga.
+        <h3>Sertifikat Belum Terbit</h3>
+        <p style="font-size:0.86rem;color:var(--text-muted);max-width:440px;margin:8px auto 16px;">
+          Sertifikat akan tersedia setelah verifikasi akademik selesai.
         </p>
-        <span class="badge badge-warning">Nomor Registrasi Calon Sertifikat: ${currentUser.certNumber}</span>
+        <span class="badge badge-warning">No. Registrasi: ${currentUser.certNumber}</span>
       </div>
     `;
   }
@@ -1942,11 +1866,8 @@ function renderCertificateTab() {
   return `
     <div class="card-box">
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;">
-        <div>
-          <h3 style="font-size:1.1rem;">Sertifikat Kompetensi Digital (2 Halaman)</h3>
-          <p style="font-size:0.82rem;color:var(--text-muted);">Halaman 1: Sertifikat Utama dengan Barcode Verifikasi | Halaman 2: Lembar Balik Daftar Kompetensi.</p>
-        </div>
-        <button class="btn btn-primary" onclick="printUserCertificate('${currentUser.id}')">🖨️ Cetak / Simpan PDF Sertifikat</button>
+        <h3 style="font-size:1.08rem;">Sertifikat Kompetensi</h3>
+        <button class="btn btn-primary" onclick="printUserCertificate('${currentUser.id}')">Cetak / Unduh PDF</button>
       </div>
       ${buildCertificateHTML(currentUser)}
     </div>
@@ -1962,7 +1883,7 @@ function printUserCertificate(userId) {
 }
 
 // ==========================================================================
-// 12. TAB: ID CARD PESERTA (DEPAN & BELAKANG PRESISI CR80)
+// 12. TAB: ID CARD
 // ==========================================================================
 function buildIdCardHTML(userObj) {
   const s = DB.settings;
@@ -1972,14 +1893,13 @@ function buildIdCardHTML(userObj) {
 
   return `
     <div class="idcard-preview-wrapper">
-      <!-- SISI DEPAN ID CARD -->
       <div class="idcard-cr80">
         <div style="background:linear-gradient(135deg,#0f4c81,#0d9488);color:#fff;padding:18px 16px 36px;text-align:center;">
           <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:4px;">
             ${s.logoUrl ? `<img src="${s.logoUrl}" style="width:30px;height:30px;border-radius:8px;background:#fff;padding:2px;" />` : ''}
             <strong style="font-size:0.95rem;letter-spacing:0.04em;text-transform:uppercase;">${escapeHtml(s.appName)}</strong>
           </div>
-          <div style="font-size:0.68rem;opacity:0.9;">KARTU IDENTITAS PESERTA PELATIHAN</div>
+          <div style="font-size:0.68rem;opacity:0.9;">KARTU IDENTITAS PESERTA</div>
         </div>
 
         <div style="margin-top:-32px;text-align:center;padding:0 16px;">
@@ -1997,18 +1917,17 @@ function buildIdCardHTML(userObj) {
         </div>
 
         <div style="padding:12px 16px;background:#0f172a;color:#fff;text-align:center;font-size:0.68rem;">
-          BERLAKU SELAMA PROGRAM PELATIHAN & KEANGGOTAAN ALUMNI
+          KARTU IDENTITAS RESMI
         </div>
       </div>
 
-      <!-- SISI BELAKANG ID CARD -->
       <div class="idcard-cr80" style="padding:20px 18px;text-align:center;">
         <div>
-          <div style="font-weight:800;font-size:0.9rem;color:#0f4c81;margin-bottom:6px;">KETENTUAN KARTU PESERTA</div>
+          <div style="font-weight:800;font-size:0.9rem;color:#0f4c81;margin-bottom:6px;">KETENTUAN</div>
           <ol style="text-align:left;font-size:0.72rem;color:#475569;padding-left:16px;line-height:1.55;">
             <li>Kartu ini adalah identitas resmi peserta terdaftar pada ${escapeHtml(s.companyName)}.</li>
-            <li>Wajib digunakan selama mengikuti bimbingan teknis, praktik laboratorium klinis, dan evaluasi.</li>
-            <li>Pindai QR Code di bawah untuk memvalidasi keaslian keanggotaan dan sertifikat peserta.</li>
+            <li>Wajib digunakan selama mengikuti kegiatan pelatihan dan evaluasi.</li>
+            <li>Pindai QR Code untuk memvalidasi keaslian keanggotaan.</li>
           </ol>
         </div>
 
@@ -2032,11 +1951,8 @@ function renderIdCardTab() {
   return `
     <div class="card-box">
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px;">
-        <div>
-          <h3 style="font-size:1.1rem;">ID Card Resmi Peserta (Sisi Depan & Belakang)</h3>
-          <p style="font-size:0.82rem;color:var(--text-muted);">Data biodata dan foto diambil otomatis dari profil Anda.</p>
-        </div>
-        <button class="btn btn-primary" onclick="printUserIdCard('${currentUser.id}')">🖨️ Cetak ID Card</button>
+        <h3 style="font-size:1.08rem;">Kartu Identitas Peserta</h3>
+        <button class="btn btn-primary" onclick="printUserIdCard('${currentUser.id}')">Cetak ID Card</button>
       </div>
       ${buildIdCardHTML(currentUser)}
     </div>
@@ -2052,13 +1968,12 @@ function printUserIdCard(userId) {
 }
 
 // ==========================================================================
-// 13. TAB: PELATIHAN & EVALUASI (UJIAN PILIHAN GANDA)
+// 13. TAB: PELATIHAN & EVALUASI
 // ==========================================================================
 function renderTrainingsTab() {
   return `
     <div class="card-box">
-      <h3 style="font-size:1.1rem;margin-bottom:4px;">Katalog Program Pelatihan & Kompetensi</h3>
-      <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:16px;">Setiap pelatihan dilengkapi daftar unit kompetensi yang otomatis tercetak pada lembar ke-2 sertifikat kelulusan.</p>
+      <h3 style="font-size:1.08rem;margin-bottom:14px;">Program Pelatihan</h3>
       
       <div style="display:grid;gap:16px;">
         ${(DB.trainings || []).map(t => {
@@ -2068,23 +1983,23 @@ function renderTrainingsTab() {
               <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px;">
                 <div>
                   <h4 style="font-size:1.05rem;color:var(--primary);">${escapeHtml(t.title)}</h4>
-                  <div style="font-size:0.78rem;color:var(--text-muted);">Jadwal: ${escapeHtml(t.schedule || '-')}</div>
+                  <div style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(t.schedule || '-')}</div>
                 </div>
                 <div style="text-align:right;">
                   <div style="font-size:1.1rem;font-weight:800;color:var(--accent);">Rp ${formatRupiah(t.price)}</div>
-                  ${isEnrolled ? `<span class="badge badge-success">✓ Terdaftar (${currentUser.paymentStatus})</span>` : ''}
+                  ${isEnrolled ? `<span class="badge badge-success">Terdaftar (${currentUser.paymentStatus})</span>` : ''}
                 </div>
               </div>
               <p style="font-size:0.86rem;margin-bottom:12px;">${escapeHtml(t.description)}</p>
               <div style="background:var(--bg-surface-solid);padding:12px;border-radius:12px;margin-bottom:14px;">
-                <div style="font-size:0.78rem;font-weight:700;margin-bottom:6px;">Unit Kompetensi yang Diperoleh (Lembar Balik Sertifikat):</div>
+                <div style="font-size:0.78rem;font-weight:700;margin-bottom:6px;">Unit Kompetensi:</div>
                 <ul style="font-size:0.8rem;padding-left:18px;color:var(--text-muted);">
                   ${(t.competencies || []).map(c => `<li>${escapeHtml(c)}</li>`).join('')}
                 </ul>
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                ${!isEnrolled ? `<button class="btn btn-primary btn-sm" onclick="enrollTraining('${t.id}')">Daftar Pelatihan Ini</button>` : ''}
-                <a class="btn btn-success btn-sm" target="_blank" href="https://api.whatsapp.com/send?phone=${DB.settings.phoneWA}&text=${encodeURIComponent('Halo Admin ' + DB.settings.appName + ', saya ' + currentUser.fullName + ' (' + currentUser.regNumber + ') ingin konfirmasi pendaftaran & pembayaran pelatihan: ' + t.title)}">📱 Konfirmasi Pembayaran via WA</a>
+                ${!isEnrolled ? `<button class="btn btn-primary btn-sm" onclick="enrollTraining('${t.id}')">Daftar Pelatihan</button>` : ''}
+                <a class="btn btn-success btn-sm" target="_blank" href="https://api.whatsapp.com/send?phone=${DB.settings.phoneWA}&text=${encodeURIComponent('Halo Admin ' + DB.settings.appName + ', saya ' + currentUser.fullName + ' (' + currentUser.regNumber + ') konfirmasi pendaftaran pelatihan: ' + t.title)}">Konfirmasi via WhatsApp</a>
               </div>
             </div>
           `;
@@ -2111,17 +2026,17 @@ function renderExamTab() {
 
   return `
     <div class="card-box">
-      <h3 style="font-size:1.1rem;margin-bottom:4px;">Evaluasi Teori & Uji Kompetensi</h3>
-      <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:14px;">Program Aktif: <strong>${trn ? escapeHtml(trn.title) : '-'}</strong></p>
+      <h3 style="font-size:1.08rem;margin-bottom:4px;">Evaluasi Kompetensi</h3>
+      <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:14px;">${trn ? escapeHtml(trn.title) : '-'}</p>
 
       ${myResults.length > 0 ? `
         <div style="background:rgba(5,150,105,0.1);border:1px solid #059669;padding:12px;border-radius:12px;margin-bottom:16px;">
-          <strong>Riwayat Nilai Evaluasi Anda:</strong>
-          ${myResults.map(r => `<div style="font-size:0.85rem;margin-top:4px;">• ${r.trainingTitle}: <strong>Skor ${r.score}%</strong> (${r.correct}/${r.total} Benar) — ${r.date}</div>`).join('')}
+          <strong>Riwayat Nilai:</strong>
+          ${myResults.map(r => `<div style="font-size:0.85rem;margin-top:4px;">• ${r.trainingTitle}: <strong>${r.score}%</strong> (${r.correct}/${r.total}) — ${r.date}</div>`).join('')}
         </div>
       ` : ''}
 
-      ${questions.length === 0 ? `<p style="font-size:0.86rem;color:var(--text-muted);">Belum ada soal evaluasi yang diunggah admin untuk pelatihan ini.</p>` :
+      ${questions.length === 0 ? `<p style="font-size:0.86rem;color:var(--text-muted);">Belum ada soal evaluasi.</p>` :
         `<form onsubmit="submitExamAnswers(event, '${trn.id}')">
           ${questions.map((q, idx) => `
             <div style="background:var(--bg-card-subtle);padding:14px;border-radius:14px;margin-bottom:12px;border:1px solid var(--border-subtle);">
@@ -2134,7 +2049,7 @@ function renderExamTab() {
               `).join('')}
             </div>
           `).join('')}
-          <button type="submit" class="btn btn-primary">Kirim Jawaban & Lihat Nilai</button>
+          <button type="submit" class="btn btn-primary">Kirim Jawaban</button>
         </form>`
       }
     </div>
@@ -2169,26 +2084,26 @@ function submitExamAnswers(e, trainingId) {
 }
 
 // ==========================================================================
-// 14. TAB: KONSULTASI TELENURSING ENTERPRISE (SOAP & SBAR + AUTO WA)
+// 14. TAB: TELENURSING
 // ==========================================================================
 function renderTelenursingTab() {
   const s = DB.settings;
   const hasAccess = currentUser.role === 'admin' || currentUser.telenursingActive === true;
 
   if (!hasAccess) {
-    const waMsg = encodeURIComponent(`Halo Admin ${s.appName}, saya ${currentUser.fullName} (${currentUser.regNumber}) ingin mengaktifkan akses Layanan Konsultasi Enterprise Telenursing (Tarif: Rp ${formatRupiah(s.telenursingFee)}).`);
+    const waMsg = encodeURIComponent(`Halo Admin ${s.appName}, saya ${currentUser.fullName} (${currentUser.regNumber}) ingin aktivasi layanan Telenursing (Rp ${formatRupiah(s.telenursingFee)}).`);
     return `
       <div class="card-box" style="text-align:center;padding:32px 20px;">
-        <span class="badge badge-info" style="margin-bottom:8px;">LAYANAN ENTERPRISE KLINIS</span>
-        <h3 style="font-size:1.25rem;margin-bottom:8px;">Konsultasi Klinis Telenursing (Format SOAP & SBAR)</h3>
-        <p style="font-size:0.88rem;color:var(--text-muted);max-width:540px;margin:0 auto 16px;">
-          Konsultasikan kasus klinis pasien secara terstruktur menggunakan standar <strong>SOAP</strong> atau <strong>SBAR</strong>. Dapatkan panduan klinis awal instan serta pendampingan langsung dari Ners Spesialis via WhatsApp.
+        <span class="badge badge-info" style="margin-bottom:8px;">ENTERPRISE</span>
+        <h3 style="font-size:1.2rem;margin-bottom:8px;">Konsultasi Klinis Telenursing</h3>
+        <p style="font-size:0.86rem;color:var(--text-muted);max-width:480px;margin:0 auto 16px;">
+          Konsultasi kasus klinis terstruktur berbasis standar SOAP & SBAR bersama Ners Spesialis.
         </p>
-        <div style="font-size:1.3rem;font-weight:800;color:var(--primary);margin-bottom:16px;">
-          Biaya Aktivasi Akses: Rp ${formatRupiah(s.telenursingFee)}
+        <div style="font-size:1.2rem;font-weight:800;color:var(--primary);margin-bottom:16px;">
+          Biaya Aktivasi: Rp ${formatRupiah(s.telenursingFee)}
         </div>
         <a class="btn btn-success" target="_blank" href="https://api.whatsapp.com/send?phone=${s.telenursingWA}&text=${waMsg}">
-          📱 Hubungi Admin & Aktifkan Akses Telenursing
+          Aktivasi Layanan
         </a>
       </div>
     `;
@@ -2198,49 +2113,46 @@ function renderTelenursingTab() {
 
   return `
     <div class="card-box">
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-        <div>
-          <h3 style="font-size:1.1rem;">Konsultasi Klinis Telenursing (SOAP / SBAR)</h3>
-          <p style="font-size:0.82rem;color:var(--text-muted);">Laporan langsung diteruskan ke WhatsApp Ners Spesialis & mendapatkan panduan respon klinis awal.</p>
-        </div>
-        <span class="badge badge-success">✓ Akses Enterprise Aktif</span>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+        <h3 style="font-size:1.08rem;">Konsultasi Telenursing</h3>
+        <span class="badge badge-success">Aktif</span>
       </div>
 
       <div class="form-group">
-        <label class="form-label">Pilih Format Dokumentasi Klinis</label>
+        <label class="form-label">Format Dokumentasi</label>
         <select id="tele-format-select" class="form-control" onchange="toggleTelenursingFields()">
-          <option value="SBAR">Format SBAR (Situation, Background, Assessment, Recommendation)</option>
-          <option value="SOAP">Format SOAP (Subjective, Objective, Assessment, Plan)</option>
+          <option value="SBAR">SBAR (Situation, Background, Assessment, Recommendation)</option>
+          <option value="SOAP">SOAP (Subjective, Objective, Assessment, Plan)</option>
         </select>
       </div>
 
       <form onsubmit="submitTelenursingConsult(event)">
         <div class="form-group">
-          <label class="form-label">Identitas Singkat Pasien / Usia / Diagnosa Medis</label>
-          <input type="text" id="tele-patient" class="form-control" required placeholder="Contoh: Tn. A, 54 Tahun, Post-Op Laparotomi Hari ke-2" />
+          <label class="form-label">Identitas Pasien / Diagnosa</label>
+          <input type="text" id="tele-patient" class="form-control" required placeholder="Contoh: Tn. A, 54 Tahun, Post-Op Laparotomi" />
         </div>
 
         <div id="tele-fields-sbar">
-          <div class="form-group"><label class="form-label">S — Situation (Keluhan Utama & Kondisi Saat Ini)</label><textarea id="sbar-s" class="form-control" rows="2"></textarea></div>
-          <div class="form-group"><label class="form-label">B — Background (Riwayat Penyakit, TTV, Terapi Berjalan)</label><textarea id="sbar-b" class="form-control" rows="2"></textarea></div>
-          <div class="form-group"><label class="form-label">A — Assessment (Analisis Masalah Keperawatan)</label><textarea id="sbar-a" class="form-control" rows="2"></textarea></div>
-          <div class="form-group"><label class="form-label">R — Recommendation (Tindakan / Arahan yang Dibutuhkan)</label><textarea id="sbar-r" class="form-control" rows="2"></textarea></div>
+          <div class="form-group"><label class="form-label">S — Situation</label><textarea id="sbar-s" class="form-control" rows="2"></textarea></div>
+          <div class="form-group"><label class="form-label">B — Background</label><textarea id="sbar-b" class="form-control" rows="2"></textarea></div>
+          <div class="form-group"><label class="form-label">A — Assessment</label><textarea id="sbar-a" class="form-control" rows="2"></textarea></div>
+          <div class="form-group"><label class="form-label">R — Recommendation</label><textarea id="sbar-r" class="form-control" rows="2"></textarea></div>
         </div>
 
         <div id="tele-fields-soap" class="hidden">
-          <div class="form-group"><label class="form-label">S — Subjective (Data Subjektif / Keluhan Pasien)</label><textarea id="soap-s" class="form-control" rows="2"></textarea></div>
-          <div class="form-group"><label class="form-label">O — Objective (Hasil Pemeriksaan Fisik, TTV, Lab)</label><textarea id="soap-o" class="form-control" rows="2"></textarea></div>
-          <div class="form-group"><label class="form-label">A — Assessment (Diagnosa / Masalah Keperawatan)</label><textarea id="soap-a" class="form-control" rows="2"></textarea></div>
-          <div class="form-group"><label class="form-label">P — Plan (Rencana Intervensi Keperawatan)</label><textarea id="soap-p" class="form-control" rows="2"></textarea></div>
+          <div class="form-group"><label class="form-label">S — Subjective</label><textarea id="soap-s" class="form-control" rows="2"></textarea></div>
+          <div class="form-group"><label class="form-label">O — Objective</label><textarea id="soap-o" class="form-control" rows="2"></textarea></div>
+          <div class="form-group"><label class="form-label">A — Assessment</label><textarea id="soap-a" class="form-control" rows="2"></textarea></div>
+          <div class="form-group"><label class="form-label">P — Plan</label><textarea id="soap-p" class="form-control" rows="2"></textarea></div>
         </div>
 
-        <button type="submit" class="btn btn-primary">📤 Kirim Konsultasi & Teruskan ke WA Ners Spesialis</button>
+        <button type="submit" class="btn btn-primary">Kirim Konsultasi</button>
       </form>
     </div>
 
     <div class="card-box">
-      <h3 style="font-size:1.05rem;margin-bottom:10px;">Riwayat Konsultasi & Respon Klinis</h3>
-      ${myConsults.length === 0 ? `<p style="font-size:0.83rem;color:var(--text-muted);">Belum ada riwayat konsultasi.</p>` :
+      <h3 style="font-size:1.05rem;margin-bottom:10px;">Riwayat Konsultasi</h3>
+      ${myConsults.length === 0 ? `<p style="font-size:0.83rem;color:var(--text-muted);">Belum ada riwayat.</p>` :
         myConsults.map(c => `
           <div style="background:var(--bg-card-subtle);padding:14px;border-radius:14px;margin-bottom:12px;border:1px solid var(--border-subtle);">
             <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
@@ -2249,7 +2161,7 @@ function renderTelenursingTab() {
             </div>
             <div style="font-size:0.83rem;white-space:pre-line;margin-bottom:10px;">${escapeHtml(c.details)}</div>
             <div style="background:rgba(13,148,136,0.1);border-left:4px solid var(--accent);padding:10px;border-radius:8px;font-size:0.83rem;">
-              <strong>Respon Panduan Klinis Awal:</strong><br/>${escapeHtml(c.autoReply)}
+              <strong>Arahan Klinis:</strong><br/>${escapeHtml(c.autoReply)}
             </div>
           </div>
         `).join('')
@@ -2295,7 +2207,7 @@ function submitTelenursingConsult(e) {
 }
 
 // ==========================================================================
-// 15. TAB: FITUR MASA DEPAN (INVESTASI PRAKTIK MANDIRI PERAWAT)
+// 15. TAB: PRAKTIK MANDIRI
 // ==========================================================================
 function renderFutureTab() {
   const s = DB.settings;
@@ -2304,34 +2216,34 @@ function renderFutureTab() {
 
   return `
     <div class="card-box">
-      <span class="badge badge-info" style="margin-bottom:8px;">PROGRAM MASA DEPAN ALUMNI</span>
-      <h3 style="font-size:1.15rem;margin-bottom:6px;">Investasi & Tabungan Pembukaan Praktik Mandiri Perawat</h3>
-      <p style="font-size:0.86rem;color:var(--text-muted);margin-bottom:14px;">
+      <span class="badge badge-info" style="margin-bottom:8px;">PROGRAM ALUMNI</span>
+      <h3 style="font-size:1.12rem;margin-bottom:6px;">Perencanaan Praktik Mandiri Perawat</h3>
+      <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:14px;">
         ${escapeHtml(s.futureBenefits)}
       </p>
 
       <div class="grid-3" style="margin-bottom:16px;">
         <div style="background:var(--bg-card-subtle);padding:14px;border-radius:14px;border:1px solid var(--border-subtle);">
-          <div style="font-size:0.75rem;color:var(--text-muted);">Biaya Pendaftaran Awal</div>
+          <div style="font-size:0.75rem;color:var(--text-muted);">Biaya Pendaftaran</div>
           <div style="font-size:1.15rem;font-weight:800;color:var(--primary);">Rp ${formatRupiah(s.futureRegFee)}</div>
         </div>
         <div style="background:var(--bg-card-subtle);padding:14px;border-radius:14px;border:1px solid var(--border-subtle);">
-          <div style="font-size:0.75rem;color:var(--text-muted);">Pilihan Iuran Terencana</div>
+          <div style="font-size:0.75rem;color:var(--text-muted);">Skema Iuran</div>
           <div style="font-size:0.84rem;font-weight:700;">Harian: Rp ${formatRupiah(s.futureDailyFee)} | Mingguan: Rp ${formatRupiah(s.futureWeeklyFee)} | Bulanan: Rp ${formatRupiah(s.futureMonthlyFee)}</div>
         </div>
         <div style="background:rgba(5,150,105,0.1);padding:14px;border-radius:14px;border:1px solid #059669;">
-          <div style="font-size:0.75rem;color:#059669;font-weight:700;">Saldo Investasi Terverifikasi</div>
+          <div style="font-size:0.75rem;color:#059669;font-weight:700;">Saldo Terverifikasi</div>
           <div style="font-size:1.2rem;font-weight:800;color:#059669;">Rp ${formatRupiah(totalSaved)}</div>
         </div>
       </div>
 
       <div style="background:var(--primary-soft);padding:12px 14px;border-radius:12px;font-size:0.84rem;margin-bottom:16px;">
-        <strong>Rekening / Tujuan Penagihan Resmi:</strong><br/>${escapeHtml(s.futureBillingAccount)}
+        <strong>Rekening Resmi:</strong><br/>${escapeHtml(s.futureBillingAccount)}
       </div>
 
       <form onsubmit="submitFutureDeposit(event)" class="grid-3" style="align-items:end;">
         <div class="form-group" style="margin-bottom:0;">
-          <label class="form-label">Jenis Setoran / Skema Iuran</label>
+          <label class="form-label">Skema Setoran</label>
           <select id="fut-freq" class="form-control">
             <option value="Pendaftaran Awal">Pendaftaran Awal (Rp ${formatRupiah(s.futureRegFee)})</option>
             <option value="Iuran Harian">Iuran Harian (Rp ${formatRupiah(s.futureDailyFee)})</option>
@@ -2340,16 +2252,16 @@ function renderFutureTab() {
           </select>
         </div>
         <div class="form-group" style="margin-bottom:0;">
-          <label class="form-label">Nominal Setoran (Rp)</label>
+          <label class="form-label">Nominal (Rp)</label>
           <input type="number" id="fut-amount" class="form-control" required value="${s.futureMonthlyFee}" />
         </div>
-        <button type="submit" class="btn btn-primary">Catat & Konfirmasi Setoran</button>
+        <button type="submit" class="btn btn-primary">Konfirmasi Setoran</button>
       </form>
     </div>
 
     <div class="card-box">
-      <h4 style="margin-bottom:10px;">Riwayat Setoran Program Praktik Mandiri</h4>
-      ${myRecords.length === 0 ? `<p style="font-size:0.83rem;color:var(--text-muted);">Belum ada catatan setoran.</p>` :
+      <h4 style="margin-bottom:10px;">Riwayat Setoran</h4>
+      ${myRecords.length === 0 ? `<p style="font-size:0.83rem;color:var(--text-muted);">Belum ada riwayat.</p>` :
         `<div class="table-responsive"><table class="data-table">
           <thead><tr><th>Tanggal</th><th>Skema</th><th>Nominal</th><th>Status</th></tr></thead>
           <tbody>
@@ -2379,31 +2291,30 @@ function submitFutureDeposit(e) {
     frequency: freq,
     amount,
     date: new Date().toLocaleDateString('id-ID'),
-    status: currentUser.role === 'admin' ? 'Terverifikasi' : 'Menunggu Verifikasi Admin'
+    status: currentUser.role === 'admin' ? 'Terverifikasi' : 'Menunggu Verifikasi'
   });
   syncCollection('future_invest');
   renderActiveTab(false);
 }
 
 // ==========================================================================
-// 16. TAB: VIDEO MEETING BEBAS BATAS WAKTU
+// 16. TAB: KONFERENSI VIDEO
 // ==========================================================================
 function renderMeetingTab() {
   const defaultRoom = 'HauraInstituteRoom-' + (DB.settings.appName || 'Class').replace(/[^a-zA-Z0-9]/g, '');
   return `
     <div class="card-box">
-      <h3 style="font-size:1.1rem;margin-bottom:4px;">Video Conference & Bimbingan Klinis (Tanpa Batas Waktu)</h3>
-      <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:14px;">Ruang pertemuan daring bebas batas durasi 40 menit untuk kuliah, bimbingan teknis, dan evaluasi langsung.</p>
+      <h3 style="font-size:1.08rem;margin-bottom:12px;">Ruang Konferensi Video</h3>
       
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
-        <input type="text" id="meet-room-name" class="form-control" style="max-width:320px;" value="${defaultRoom}" placeholder="Nama Ruang Meeting" />
-        <button class="btn btn-primary" onclick="launchUnlimitedMeeting()">📹 Mulai / Gabung Ruang Meeting</button>
+        <input type="text" id="meet-room-name" class="form-control" style="max-width:320px;" value="${defaultRoom}" placeholder="Nama Ruang" />
+        <button class="btn btn-primary" onclick="launchUnlimitedMeeting()">Mulai Meeting</button>
       </div>
 
       <div id="meet-iframe-holder" style="border-radius:18px;overflow:hidden;background:#0f172a;min-height:480px;display:flex;align-items:center;justify-content:center;color:#94a3b8;">
         <div style="text-align:center;padding:24px;">
-          <div style="font-size:2.4rem;margin-bottom:8px;">🎥</div>
-          <div>Klik <strong>Mulai / Gabung Ruang Meeting</strong> untuk membuka konferensi video tanpa batas waktu.</div>
+          <div style="font-size:2.2rem;margin-bottom:8px;">🎥</div>
+          <div>Siap memulai sesi konferensi video.</div>
         </div>
       </div>
     </div>
@@ -2422,50 +2333,47 @@ function launchUnlimitedMeeting() {
   `;
 }
 
-
 // ==========================================================================
-// 17. ADMIN MODULES (KONTROL PENUH SELURUH EKOSISTEM)
+// 17. ADMIN MODULES
 // ==========================================================================
 function requireAdmin() {
   return currentUser && currentUser.role === 'admin';
 }
 
-// 17.1 Pengaturan Lembaga, Logo PWA/Favicon & Video Dashboard Awal
 function renderAdminSettingsTab() {
   if (!requireAdmin()) return '';
   const s = DB.settings;
   return `
     <div class="card-box">
-      <h3 style="font-size:1.15rem;margin-bottom:4px;">Pengaturan Identitas Lembaga, Logo PWA & Video Awal</h3>
-      <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:16px;">Logo yang diunggah otomatis menjadi ikon aplikasi PWA, ikon tab browser, kop sertifikat, dan ID Card.</p>
+      <h3 style="font-size:1.12rem;margin-bottom:14px;">Identitas Lembaga</h3>
       
       <form onsubmit="saveAdminInstitutionSettings(event)">
         <div class="grid-2">
-          <div class="form-group"><label class="form-label">Nama Singkat Aplikasi</label><input type="text" id="set-appname" class="form-control" value="${escapeHtml(s.appName)}" required /></div>
-          <div class="form-group"><label class="form-label">Nama Resmi Perusahaan / Lembaga</label><input type="text" id="set-compname" class="form-control" value="${escapeHtml(s.companyName)}" required /></div>
+          <div class="form-group"><label class="form-label">Nama Aplikasi</label><input type="text" id="set-appname" class="form-control" value="${escapeHtml(s.appName)}" required /></div>
+          <div class="form-group"><label class="form-label">Nama Lembaga</label><input type="text" id="set-compname" class="form-control" value="${escapeHtml(s.companyName)}" required /></div>
         </div>
-        <div class="form-group"><label class="form-label">Tagline Hero Dashboard Awal</label><input type="text" id="set-tagline" class="form-control" value="${escapeHtml(s.tagline)}" /></div>
-        <div class="form-group"><label class="form-label">Alamat Lengkap Lembaga</label><input type="text" id="set-addr" class="form-control" value="${escapeHtml(s.address)}" /></div>
+        <div class="form-group"><label class="form-label">Tagline Utama</label><input type="text" id="set-tagline" class="form-control" value="${escapeHtml(s.tagline)}" /></div>
+        <div class="form-group"><label class="form-label">Alamat</label><input type="text" id="set-addr" class="form-control" value="${escapeHtml(s.address)}" /></div>
         <div class="grid-2">
-          <div class="form-group"><label class="form-label">No. WhatsApp Admin (Format 628xxx)</label><input type="text" id="set-wa" class="form-control" value="${escapeHtml(s.phoneWA)}" /></div>
-          <div class="form-group"><label class="form-label">Email Resmi Lembaga</label><input type="email" id="set-email" class="form-control" value="${escapeHtml(s.email)}" /></div>
+          <div class="form-group"><label class="form-label">WhatsApp Admin (628xxx)</label><input type="text" id="set-wa" class="form-control" value="${escapeHtml(s.phoneWA)}" /></div>
+          <div class="form-group"><label class="form-label">Email</label><input type="email" id="set-email" class="form-control" value="${escapeHtml(s.email)}" /></div>
         </div>
-        <div class="form-group"><label class="form-label">Struktur Organisasi & Pemilik</label><textarea id="set-org" class="form-control" rows="2">${escapeHtml(s.orgStructure)}</textarea></div>
+        <div class="form-group"><label class="form-label">Struktur Pimpinan</label><textarea id="set-org" class="form-control" rows="2">${escapeHtml(s.orgStructure)}</textarea></div>
         
         <div class="grid-2">
           <div class="form-group">
-            <label class="form-label">Upload Logo Resmi (Auto-Update PWA & Tab Icon)</label>
+            <label class="form-label">Logo Lembaga</label>
             <input type="file" id="set-logo-file" accept="image/*" class="form-control" />
             ${s.logoUrl ? `<img src="${s.logoUrl}" style="height:48px;margin-top:6px;border-radius:8px;" />` : ''}
           </div>
           <div class="form-group">
-            <label class="form-label">Video Dashboard Awal (Link MP4 / YouTube atau Upload)</label>
-            <input type="text" id="set-video-url" class="form-control" value="${escapeHtml(s.landingVideoUrl || '')}" placeholder="https://...mp4 atau link YouTube" />
+            <label class="form-label">Video Beranda (URL / MP4)</label>
+            <input type="text" id="set-video-url" class="form-control" value="${escapeHtml(s.landingVideoUrl || '')}" />
             <input type="file" id="set-video-file" accept="video/mp4,video/webm" class="form-control" style="margin-top:6px;" />
           </div>
         </div>
 
-        <button type="submit" class="btn btn-primary">💾 Simpan Pengaturan Lembaga</button>
+        <button type="submit" class="btn btn-primary">Simpan</button>
       </form>
     </div>
   `;
@@ -2484,13 +2392,11 @@ async function saveAdminInstitutionSettings(e) {
   s.landingVideoUrl = document.getElementById('set-video-url').value.trim();
 
   const logoFile = document.getElementById('set-logo-file').files[0];
-  if (logoFile) {
-    s.logoUrl = await compressImageFile(logoFile, 320, 0.85);
-  }
+  if (logoFile) s.logoUrl = await compressImageFile(logoFile, 320, 0.85);
 
   const videoFile = document.getElementById('set-video-file').files[0];
   if (videoFile) {
-    setSyncIndicator('syncing', 'Mengunggah Video ke Drive...');
+    setSyncIndicator('syncing', 'Mengunggah...');
     const reader = new FileReader();
     const base64Vid = await new Promise(res => {
       reader.onload = ev => res(ev.target.result);
@@ -2504,7 +2410,6 @@ async function saveAdminInstitutionSettings(e) {
   renderActiveTab(false);
 }
 
-// 17.2 Manajemen Peserta & Pengelompokan Angkatan
 let filterAngkatanAdmin = 'ALL';
 function renderAdminUsersTab() {
   if (!requireAdmin()) return '';
@@ -2514,20 +2419,17 @@ function renderAdminUsersTab() {
   return `
     <div class="card-box">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
-        <div>
-          <h3 style="font-size:1.15rem;">Manajemen Peserta, Angkatan & Penerbitan Sertifikat</h3>
-          <p style="font-size:0.82rem;color:var(--text-muted);">Kelompokkan peserta berdasarkan angkatan, terbitkan sertifikat, atau aktifkan akses Telenursing.</p>
-        </div>
+        <h3 style="font-size:1.12rem;">Manajemen Peserta</h3>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-outline btn-sm" onclick="printParticipantsReport()">🖨️ Cetak & Arsipkan Daftar</button>
-          <button class="btn btn-primary btn-sm" onclick="openAdminAddUserModal()">+ Tambah Peserta</button>
+          <button class="btn btn-outline btn-sm" onclick="printParticipantsReport()">Cetak Rekap</button>
+          <button class="btn btn-primary btn-sm" onclick="openAdminAddUserModal()">+ Peserta</button>
         </div>
       </div>
 
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap;">
-        <span style="font-size:0.82rem;font-weight:700;">Filter Angkatan:</span>
+        <span style="font-size:0.82rem;font-weight:700;">Angkatan:</span>
         <select class="form-control" style="max-width:220px;padding:6px 10px;" onchange="filterAngkatanAdmin=this.value;renderActiveTab(false);">
-          <option value="ALL" ${filterAngkatanAdmin === 'ALL' ? 'selected' : ''}>Semua Angkatan (${DB.users.length})</option>
+          <option value="ALL" ${filterAngkatanAdmin === 'ALL' ? 'selected' : ''}>Semua (${DB.users.length})</option>
           ${batches.map(b => `<option value="${escapeHtml(b)}" ${filterAngkatanAdmin === b ? 'selected' : ''}>${escapeHtml(b)}</option>`).join('')}
         </select>
       </div>
@@ -2536,10 +2438,10 @@ function renderAdminUsersTab() {
         <table class="data-table">
           <thead>
             <tr>
-              <th>Peserta & Reg</th>
+              <th>Peserta</th>
               <th>Angkatan</th>
               <th>Pelatihan</th>
-              <th>Sertifikat & No</th>
+              <th>Sertifikat</th>
               <th>Telenursing</th>
               <th>Aksi</th>
             </tr>
@@ -2560,7 +2462,7 @@ function renderAdminUsersTab() {
                   <td>
                     <input type="text" value="${escapeHtml(u.certNumber || '')}" style="width:140px;padding:4px 7px;border-radius:7px;border:1px solid var(--border-subtle);margin-bottom:4px;" onchange="updateUserCertNo('${u.id}', this.value)" /><br/>
                     <button class="btn btn-sm ${u.certPublished ? 'btn-success' : 'btn-outline'}" onclick="toggleUserCertPublish('${u.id}')">
-                      ${u.certPublished ? '✓ Terbit' : 'Terbitkan'}
+                      ${u.certPublished ? 'Terbit' : 'Terbitkan'}
                     </button>
                   </td>
                   <td>
@@ -2570,8 +2472,8 @@ function renderAdminUsersTab() {
                   </td>
                   <td>
                     <div style="display:flex;gap:4px;flex-wrap:wrap;">
-                      <button class="btn btn-outline btn-sm" onclick="printUserCertificate('${u.id}')" title="Cetak Sertifikat">🎓</button>
-                      <button class="btn btn-outline btn-sm" onclick="printUserIdCard('${u.id}')" title="Cetak ID Card">🪪</button>
+                      <button class="btn btn-outline btn-sm" onclick="printUserCertificate('${u.id}')" title="Sertifikat">🎓</button>
+                      <button class="btn btn-outline btn-sm" onclick="printUserIdCard('${u.id}')" title="ID Card">🪪</button>
                       ${u.role !== 'admin' ? `<button class="btn btn-danger btn-sm" onclick="deleteUserAccount('${u.id}')">✕</button>` : ''}
                     </div>
                   </td>
@@ -2636,7 +2538,7 @@ function printParticipantsReport() {
   pa.innerHTML = `
     <div style="padding:24px;font-family:sans-serif;">
       <h2>${DB.settings.companyName} — Rekapitulasi Peserta (${filterAngkatanAdmin})</h2>
-      <p style="font-size:12px;">Tanggal Cetak: ${new Date().toLocaleDateString('id-ID')}</p>
+      <p style="font-size:12px;">${new Date().toLocaleDateString('id-ID')}</p>
       <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:12px;">
         <thead><tr style="background:#0f4c81;color:#fff;"><th style="padding:6px;border:1px solid #ccc;">No</th><th style="padding:6px;border:1px solid #ccc;">Nama</th><th style="padding:6px;border:1px solid #ccc;">Angkatan</th><th style="padding:6px;border:1px solid #ccc;">No. Sertifikat</th><th style="padding:6px;border:1px solid #ccc;">Status</th></tr></thead>
         <tbody>
@@ -2648,77 +2550,73 @@ function printParticipantsReport() {
   setTimeout(() => { window.print(); pa.classList.add('hidden'); }, 250);
 }
 
-// 17.3 Konfigurasi Sertifikat, Penanda Tangan Kiri-Kanan, Mitra & Master Pelatihan
 function renderAdminCertConfigTab() {
   if (!requireAdmin()) return '';
   const s = DB.settings;
   return `
     <div class="card-box">
-      <h3 style="font-size:1.15rem;margin-bottom:4px;">Konfigurasi Format Sertifikat, Penanda Tangan & Mitra</h3>
-      <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:14px;">Atur redaksi sertifikat, penanda tangan kiri & kanan, tanda tangan digital, serta mitra penyelenggara.</p>
+      <h3 style="font-size:1.12rem;margin-bottom:14px;">Konfigurasi Sertifikat</h3>
 
       <form onsubmit="saveAdminCertSettings(event)">
         <div class="grid-2">
-          <div class="form-group"><label class="form-label">Format Nomor Sertifikat Default</label><input type="text" id="cfg-cert-prefix" class="form-control" value="${escapeHtml(s.certPrefix)}" /></div>
+          <div class="form-group"><label class="form-label">Format Nomor Sertifikat</label><input type="text" id="cfg-cert-prefix" class="form-control" value="${escapeHtml(s.certPrefix)}" /></div>
           <div class="form-group"><label class="form-label">Judul Sertifikat</label><input type="text" id="cfg-cert-title" class="form-control" value="${escapeHtml(s.certTitle)}" /></div>
         </div>
-        <div class="form-group"><label class="form-label">Redaksi Kalimat Sertifikat</label><textarea id="cfg-cert-body" class="form-control" rows="2">${escapeHtml(s.certBody)}</textarea></div>
+        <div class="form-group"><label class="form-label">Redaksi Sertifikat</label><textarea id="cfg-cert-body" class="form-control" rows="2">${escapeHtml(s.certBody)}</textarea></div>
         <div class="grid-2">
           <div class="form-group"><label class="form-label">Tempat Terbit</label><input type="text" id="cfg-cert-city" class="form-control" value="${escapeHtml(s.certCity)}" /></div>
           <div class="form-group"><label class="form-label">Tanggal Terbit</label><input type="text" id="cfg-cert-date" class="form-control" value="${escapeHtml(s.certDate)}" /></div>
         </div>
 
         <hr style="border:none;border-top:1px solid var(--border-subtle);margin:14px 0;" />
-        <h4 style="font-size:0.95rem;margin-bottom:10px;">Penanda Tangan Kiri & Kanan</h4>
+        <h4 style="font-size:0.95rem;margin-bottom:10px;">Penanda Tangan</h4>
         <div class="grid-2">
           <div>
             <div class="form-group"><label class="form-label">Jabatan Kiri</label><input type="text" id="cfg-lrole" class="form-control" value="${escapeHtml(s.certLeftRole)}" /></div>
             <div class="form-group"><label class="form-label">Nama & Gelar Kiri</label><input type="text" id="cfg-lname" class="form-control" value="${escapeHtml(s.certLeftName)}" /></div>
-            <div class="form-group"><label class="form-label">Upload Tanda Tangan Kiri</label><input type="file" id="cfg-lsign" accept="image/*" class="form-control" /></div>
+            <div class="form-group"><label class="form-label">Tanda Tangan Kiri</label><input type="file" id="cfg-lsign" accept="image/*" class="form-control" /></div>
           </div>
           <div>
             <div class="form-group"><label class="form-label">Jabatan Kanan</label><input type="text" id="cfg-rrole" class="form-control" value="${escapeHtml(s.certRightRole)}" /></div>
             <div class="form-group"><label class="form-label">Nama & Gelar Kanan</label><input type="text" id="cfg-rname" class="form-control" value="${escapeHtml(s.certRightName)}" /></div>
-            <div class="form-group"><label class="form-label">Upload Tanda Tangan Kanan</label><input type="file" id="cfg-rsign" accept="image/*" class="form-control" /></div>
+            <div class="form-group"><label class="form-label">Tanda Tangan Kanan</label><input type="file" id="cfg-rsign" accept="image/*" class="form-control" /></div>
           </div>
         </div>
 
         <hr style="border:none;border-top:1px solid var(--border-subtle);margin:14px 0;" />
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
           <input type="checkbox" id="cfg-partner-on" ${s.partnerEnabled ? 'checked' : ''} />
-          <label for="cfg-partner-on" style="font-weight:700;font-size:0.95rem;">Aktifkan Logo & Penanda Tangan Mitra pada Sertifikat</label>
+          <label for="cfg-partner-on" style="font-weight:700;font-size:0.92rem;">Sertakan Mitra Penyelenggara</label>
         </div>
         <div class="grid-2">
-          <div class="form-group"><label class="form-label">Nama Lembaga Mitra</label><input type="text" id="cfg-pname" class="form-control" value="${escapeHtml(s.partnerName)}" /></div>
-          <div class="form-group"><label class="form-label">Upload Logo Mitra</label><input type="file" id="cfg-plogo" accept="image/*" class="form-control" /></div>
+          <div class="form-group"><label class="form-label">Nama Mitra</label><input type="text" id="cfg-pname" class="form-control" value="${escapeHtml(s.partnerName)}" /></div>
+          <div class="form-group"><label class="form-label">Logo Mitra</label><input type="file" id="cfg-plogo" accept="image/*" class="form-control" /></div>
         </div>
         <div class="grid-3">
-          <div class="form-group"><label class="form-label">Jabatan Penanda Tangan Mitra</label><input type="text" id="cfg-prole" class="form-control" value="${escapeHtml(s.partnerSignRole)}" /></div>
-          <div class="form-group"><label class="form-label">Nama Penanda Tangan Mitra</label><input type="text" id="cfg-psignname" class="form-control" value="${escapeHtml(s.partnerSignName)}" /></div>
-          <div class="form-group"><label class="form-label">Upload TTD Mitra</label><input type="file" id="cfg-psignimg" accept="image/*" class="form-control" /></div>
+          <div class="form-group"><label class="form-label">Jabatan Mitra</label><input type="text" id="cfg-prole" class="form-control" value="${escapeHtml(s.partnerSignRole)}" /></div>
+          <div class="form-group"><label class="form-label">Nama Pimpinan Mitra</label><input type="text" id="cfg-psignname" class="form-control" value="${escapeHtml(s.partnerSignName)}" /></div>
+          <div class="form-group"><label class="form-label">Tanda Tangan Mitra</label><input type="file" id="cfg-psignimg" accept="image/*" class="form-control" /></div>
         </div>
 
-        <button type="submit" class="btn btn-primary">💾 Simpan Konfigurasi Sertifikat</button>
+        <button type="submit" class="btn btn-primary">Simpan</button>
       </form>
     </div>
 
-    <!-- Manajemen Pelatihan & Unit Kompetensi Lembar Balik -->
     <div class="card-box">
-      <h3 style="font-size:1.1rem;margin-bottom:4px;">Tambah Program Pelatihan & Unit Kompetensi Lembar Ke-2</h3>
-      <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:14px;">Setiap baris kompetensi di bawah akan otomatis dicetak di halaman balik (ke-2) sertifikat peserta.</p>
+      <h3 style="font-size:1.08rem;margin-bottom:14px;">Program Pelatihan & Kompetensi</h3>
       
       <form onsubmit="addNewTrainingProgram(event)">
         <div class="grid-2">
-          <div class="form-group"><label class="form-label">Nama Program Pelatihan</label><input type="text" id="trn-title" class="form-control" required placeholder="Contoh: Pelatihan Hecting & Wound Care" /></div>
-          <div class="form-group"><label class="form-label">Biaya Pelatihan (Rp)</label><input type="number" id="trn-price" class="form-control" required value="1000000" /></div>
+          <div class="form-group"><label class="form-label">Nama Program</label><input type="text" id="trn-title" class="form-control" required /></div>
+          <div class="form-group"><label class="form-label">Biaya (Rp)</label><input type="number" id="trn-price" class="form-control" required value="1000000" /></div>
         </div>
-        <div class="form-group"><label class="form-label">Jadwal / Durasi Pelatihan</label><input type="text" id="trn-sched" class="form-control" required placeholder="Contoh: 10 Hari Pertemuan" /></div>
-        <div class="form-group"><label class="form-label">Deskripsi Singkat Pelatihan</label><textarea id="trn-desc" class="form-control" rows="2" required></textarea></div>
+        <div class="form-group"><label class="form-label">Jadwal / Durasi</label><input type="text" id="trn-sched" class="form-control" required /></div>
+        <div class="form-group"><label class="form-label">Deskripsi</label><textarea id="trn-desc" class="form-control" rows="2" required></textarea></div>
         <div class="form-group">
-          <label class="form-label">Daftar Unit Kompetensi (Pisahkan per baris / Enter)</label>
-          <textarea id="trn-comps" class="form-control" rows="4" required placeholder="Melakukan pengkajian pasien&#10;Melakukan tindakan perawatan luka steril&#10;Melakukan penjahitan luka sederhana"></textarea>
+          <label class="form-label">Unit Kompetensi (Satu per baris)</label>
+          <textarea id="trn-comps" class="form-control" rows="4" required></textarea>
         </div>
-        <button type="submit" class="btn btn-accent">+ Simpan Program Pelatihan</button>
+        <button type="submit" class="btn btn-accent">+ Simpan Program</button>
       </form>
 
       <div style="margin-top:18px;">
@@ -2787,33 +2685,31 @@ function deleteTraining(id) {
   renderActiveTab(false);
 }
 
-// 17.4 Upload Buku Digital Berbasis HTML (Upload File .html atau Copy-Paste HTML)
 function renderAdminBooksTab() {
   if (!requireAdmin()) return '';
   return `
     <div class="card-box">
-      <h3 style="font-size:1.15rem;margin-bottom:4px;">Upload & Terbitkan Buku Digital (Format HTML Offline)</h3>
-      <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:14px;">Unggah file .html dari perangkat atau tempel (paste) langsung kode HTML buku/modul. Otomatis tersimpan ke Google Drive & dapat dibaca peserta secara offline.</p>
+      <h3 style="font-size:1.12rem;margin-bottom:14px;">Manajemen Modul Digital</h3>
       
       <form onsubmit="submitNewHtmlBook(event)">
         <div class="grid-2">
-          <div class="form-group"><label class="form-label">Judul Buku / Modul Digital</label><input type="text" id="book-title" class="form-control" required placeholder="Contoh: Panduan Lengkap Perawatan Luka Modern" /></div>
-          <div class="form-group"><label class="form-label">Kategori Modul</label><input type="text" id="book-cat" class="form-control" value="Modul Pelatihan Klinis" /></div>
+          <div class="form-group"><label class="form-label">Judul Modul</label><input type="text" id="book-title" class="form-control" required /></div>
+          <div class="form-group"><label class="form-label">Kategori</label><input type="text" id="book-cat" class="form-control" value="Modul Klinis" /></div>
         </div>
         <div class="form-group">
-          <label class="form-label">Opsi 1: Upload File .HTML dari Perangkat</label>
+          <label class="form-label">Unggah File (.html)</label>
           <input type="file" id="book-html-file" accept=".html,.htm" class="form-control" onchange="loadHtmlFileIntoTextarea(event)" />
         </div>
         <div class="form-group">
-          <label class="form-label">Opsi 2: Copy-Paste Kode HTML Langsung</label>
-          <textarea id="book-html-code" class="form-control" rows="7" required placeholder="Tempel kode HTML lengkap di sini..."></textarea>
+          <label class="form-label">Kode HTML</label>
+          <textarea id="book-html-code" class="form-control" rows="7" required></textarea>
         </div>
-        <button type="submit" class="btn btn-primary">📚 Terbitkan Buku Digital ke Peserta</button>
+        <button type="submit" class="btn btn-primary">Terbitkan Modul</button>
       </form>
     </div>
 
     <div class="card-box">
-      <h4 style="margin-bottom:10px;">Daftar Buku Digital Terbit (${DB.books.length})</h4>
+      <h4 style="margin-bottom:10px;">Daftar Modul (${DB.books.length})</h4>
       ${DB.books.map(b => `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;border-bottom:1px solid var(--border-subtle);">
           <div><strong>${escapeHtml(b.title)}</strong> <span class="badge badge-info">${escapeHtml(b.category)}</span></div>
@@ -2859,22 +2755,20 @@ function deleteDigitalBook(id) {
   renderActiveTab(false);
 }
 
-// 17.5 Bank Soal Evaluasi per Pelatihan
 function renderAdminExamsTab() {
   if (!requireAdmin()) return '';
   return `
     <div class="card-box">
-      <h3 style="font-size:1.15rem;margin-bottom:4px;">Bank Soal Evaluasi & Kunci Jawaban</h3>
-      <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:14px;">Buat soal pilihan ganda beserta kunci jawaban untuk masing-masing program pelatihan.</p>
+      <h3 style="font-size:1.12rem;margin-bottom:14px;">Bank Soal Evaluasi</h3>
       
       <form onsubmit="addNewExamQuestion(event)">
         <div class="form-group">
-          <label class="form-label">Pilih Program Pelatihan</label>
+          <label class="form-label">Program Pelatihan</label>
           <select id="ex-trn" class="form-control">
             ${DB.trainings.map(t => `<option value="${t.id}">${escapeHtml(t.title)}</option>`).join('')}
           </select>
         </div>
-        <div class="form-group"><label class="form-label">Pertanyaan Evaluasi</label><textarea id="ex-q" class="form-control" rows="2" required></textarea></div>
+        <div class="form-group"><label class="form-label">Pertanyaan</label><textarea id="ex-q" class="form-control" rows="2" required></textarea></div>
         <div class="grid-2">
           <div class="form-group"><label class="form-label">Pilihan A</label><input type="text" id="ex-o0" class="form-control" required /></div>
           <div class="form-group"><label class="form-label">Pilihan B</label><input type="text" id="ex-o1" class="form-control" required /></div>
@@ -2882,22 +2776,22 @@ function renderAdminExamsTab() {
           <div class="form-group"><label class="form-label">Pilihan D</label><input type="text" id="ex-o3" class="form-control" required /></div>
           <div class="form-group"><label class="form-label">Pilihan E</label><input type="text" id="ex-o4" class="form-control" required /></div>
           <div class="form-group">
-            <label class="form-label">Kunci Jawaban Benar</label>
+            <label class="form-label">Kunci Jawaban</label>
             <select id="ex-ans" class="form-control">
-              <option value="0">Pilihan A</option>
-              <option value="1">Pilihan B</option>
-              <option value="2">Pilihan C</option>
-              <option value="3">Pilihan D</option>
-              <option value="4">Pilihan E</option>
+              <option value="0">A</option>
+              <option value="1">B</option>
+              <option value="2">C</option>
+              <option value="3">D</option>
+              <option value="4">E</option>
             </select>
           </div>
         </div>
-        <button type="submit" class="btn btn-primary">+ Tambah Soal ke Bank Evaluasi</button>
+        <button type="submit" class="btn btn-primary">+ Tambah Soal</button>
       </form>
     </div>
 
     <div class="card-box">
-      <h4 style="margin-bottom:10px;">Daftar Soal Tersimpan (${DB.exams.length} Soal)</h4>
+      <h4 style="margin-bottom:10px;">Daftar Soal (${DB.exams.length})</h4>
       ${DB.exams.map((q, i) => {
         const trn = DB.trainings.find(t => t.id === q.trainingId);
         return `
@@ -2940,7 +2834,6 @@ function deleteExamQuestion(id) {
   renderActiveTab(false);
 }
 
-// 17.6 Manajemen Keuangan Lengkap (Lunas Cash, Lunas Dispensasi, Pengeluaran, Gaji Tutor, Pelatihan Terlaris & Cetak Arsip)
 function renderAdminFinanceTab() {
   if (!requireAdmin()) return '';
   const participants = DB.users.filter(u => u.role !== 'admin');
@@ -2953,7 +2846,6 @@ function renderAdminFinanceTab() {
   const totalExpense = (DB.finance || []).filter(f => f.type === 'expense').reduce((sum, f) => sum + Number(f.amount || 0), 0);
   const netBalance = totalIncome - totalExpense;
 
-  // Analisis Pelatihan Paling Banyak Pemasukan / Peserta
   const trainingStats = DB.trainings.map(t => {
     const enrolled = participants.filter(u => u.trainingId === t.id && (u.paymentStatus === 'Lunas' || u.paymentStatus === 'Lunas (Dispensasi)'));
     const rev = enrolled.reduce((s, u) => s + Number(u.paymentAmount || 0), 0);
@@ -2965,11 +2857,8 @@ function renderAdminFinanceTab() {
   return `
     <div class="card-box">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px;">
-        <div>
-          <h3 style="font-size:1.15rem;">Manajemen Keuangan, Dispensasi & Laporan Laba/Rugi</h3>
-          <p style="font-size:0.82rem;color:var(--text-muted);">Kelola pelunasan penuh, pelunasan dengan dispensasi biaya, gaji tutor, serta analisis pelatihan terlaris.</p>
-        </div>
-        <button class="btn btn-primary btn-sm" onclick="printFinancialReport()">🖨️ Cetak & Arsipkan Laporan Keuangan</button>
+        <h3 style="font-size:1.12rem;">Manajemen Keuangan</h3>
+        <button class="btn btn-primary btn-sm" onclick="printFinancialReport()">Cetak Laporan</button>
       </div>
 
       <div class="grid-3" style="margin-bottom:18px;">
@@ -2978,25 +2867,25 @@ function renderAdminFinanceTab() {
           <div style="font-size:1.25rem;font-weight:800;color:#059669;">Rp ${formatRupiah(totalIncome)}</div>
         </div>
         <div style="background:rgba(220,38,38,0.1);padding:14px;border-radius:14px;border:1px solid #dc2626;">
-          <div style="font-size:0.75rem;color:#dc2626;font-weight:700;">Total Pengeluaran & Gaji Tutor</div>
+          <div style="font-size:0.75rem;color:#dc2626;font-weight:700;">Total Pengeluaran</div>
           <div style="font-size:1.25rem;font-weight:800;color:#dc2626;">Rp ${formatRupiah(totalExpense)}</div>
         </div>
         <div style="background:var(--primary-soft);padding:14px;border-radius:14px;border:1px solid var(--primary);">
-          <div style="font-size:0.75rem;color:var(--primary);font-weight:700;">Saldo Bersih Kas</div>
+          <div style="font-size:0.75rem;color:var(--primary);font-weight:700;">Saldo Kas</div>
           <div style="font-size:1.25rem;font-weight:800;color:var(--primary);">Rp ${formatRupiah(netBalance)}</div>
         </div>
       </div>
 
       ${topTraining ? `
         <div style="background:var(--bg-card-subtle);padding:12px 14px;border-radius:12px;margin-bottom:16px;border-left:4px solid var(--accent);font-size:0.85rem;">
-          <strong>🏆 Pelatihan Kontribusi Terbesar:</strong> ${escapeHtml(topTraining.title)} (${topTraining.count} Peserta Lunas — Pemasukan Rp ${formatRupiah(topTraining.revenue)})
+          <strong>Kontribusi Terbesar:</strong> ${escapeHtml(topTraining.title)} (${topTraining.count} Peserta — Rp ${formatRupiah(topTraining.revenue)})
         </div>
       ` : ''}
 
-      <h4 style="margin-bottom:10px;">Status Pembayaran Peserta (Lunas Penuh / Dispensasi)</h4>
+      <h4 style="margin-bottom:10px;">Pembayaran Peserta</h4>
       <div class="table-responsive" style="margin-bottom:20px;">
         <table class="data-table">
-          <thead><tr><th>Nama Peserta</th><th>Program & Tarif Normal</th><th>Nominal Dibayar</th><th>Status</th><th>Aksi Validasi</th></tr></thead>
+          <thead><tr><th>Peserta</th><th>Program</th><th>Nominal</th><th>Status</th><th>Aksi</th></tr></thead>
           <tbody>
             ${participants.map(u => {
               const trn = DB.trainings.find(t => t.id === u.trainingId) || { title: '-', price: 0 };
@@ -3008,8 +2897,8 @@ function renderAdminFinanceTab() {
                   <td><span class="badge ${(u.paymentStatus || '').includes('Lunas') ? 'badge-success' : 'badge-warning'}">${escapeHtml(u.paymentStatus || 'Belum Lunas')}</span></td>
                   <td>
                     <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                      <button class="btn btn-success btn-sm" onclick="markUserPaidFull('${u.id}', ${trn.price})">✓ Lunas Cash</button>
-                      <button class="btn btn-outline btn-sm" onclick="openDispensasiModal('${u.id}', ${trn.price})">🏷️ Lunas Dispensasi</button>
+                      <button class="btn btn-success btn-sm" onclick="markUserPaidFull('${u.id}', ${trn.price})">Lunas</button>
+                      <button class="btn btn-outline btn-sm" onclick="openDispensasiModal('${u.id}', ${trn.price})">Dispensasi</button>
                     </div>
                   </td>
                 </tr>
@@ -3019,11 +2908,11 @@ function renderAdminFinanceTab() {
         </table>
       </div>
 
-      <h4 style="margin-bottom:10px;">Catat Pengeluaran (Gaji Tutor / Operasional)</h4>
+      <h4 style="margin-bottom:10px;">Catat Pengeluaran</h4>
       <form onsubmit="addFinanceExpense(event)" class="grid-3" style="align-items:end;margin-bottom:14px;">
-        <div class="form-group" style="margin-bottom:0;"><label class="form-label">Keterangan Pengeluaran</label><input type="text" id="fin-title" class="form-control" required placeholder="Contoh: Gaji Tutor Praktik" /></div>
+        <div class="form-group" style="margin-bottom:0;"><label class="form-label">Keterangan</label><input type="text" id="fin-title" class="form-control" required /></div>
         <div class="form-group" style="margin-bottom:0;"><label class="form-label">Nominal (Rp)</label><input type="number" id="fin-amt" class="form-control" required /></div>
-        <button type="submit" class="btn btn-danger">+ Catat Pengeluaran</button>
+        <button type="submit" class="btn btn-danger">+ Catat</button>
       </form>
 
       <div class="table-responsive">
@@ -3050,7 +2939,7 @@ function markUserPaidFull(userId, fullPrice) {
   if (!u) return;
   u.paymentStatus = 'Lunas';
   u.paymentAmount = Number(fullPrice);
-  u.paymentNote = 'Pembayaran Penuh Sesuai Tarif';
+  u.paymentNote = 'Lunas';
   syncCollection('users');
   renderActiveTab(false);
 }
@@ -3059,14 +2948,14 @@ function openDispensasiModal(userId, normalPrice) {
   const u = DB.users.find(x => x.id === userId);
   if (!u) return;
   showModal(`
-    <h3 style="margin-bottom:6px;">Validasi Lunas dengan Dispensasi Biaya</h3>
-    <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:12px;">Peserta: <strong>${escapeHtml(u.fullName)}</strong> (Tarif Normal: Rp ${formatRupiah(normalPrice)})</p>
+    <h3 style="margin-bottom:6px;">Dispensasi Biaya</h3>
+    <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:12px;">${escapeHtml(u.fullName)} (Tarif: Rp ${formatRupiah(normalPrice)})</p>
     <form onsubmit="saveUserDispensasi(event, '${userId}')">
-      <div class="form-group"><label class="form-label">Nominal Dibayarkan Peserta (Rp)</label><input type="number" id="disp-amt" class="form-control" required value="0" /></div>
-      <div class="form-group"><label class="form-label">Keterangan / Alasan Dispensasi</label><input type="text" id="disp-note" class="form-control" required placeholder="Contoh: Dispensasi Beasiswa / Keringanan Biaya" /></div>
+      <div class="form-group"><label class="form-label">Nominal Dibayarkan (Rp)</label><input type="number" id="disp-amt" class="form-control" required value="0" /></div>
+      <div class="form-group"><label class="form-label">Keterangan</label><input type="text" id="disp-note" class="form-control" required /></div>
       <div style="display:flex;gap:8px;justify-content:flex-end;">
         <button type="button" class="btn btn-outline" onclick="closeModal()">Batal</button>
-        <button type="submit" class="btn btn-success">Simpan & Tandai Lunas</button>
+        <button type="submit" class="btn btn-success">Simpan</button>
       </div>
     </form>
   `);
@@ -3111,16 +3000,16 @@ function printFinancialReport() {
   const totalOut = (DB.finance || []).filter(f => f.type === 'expense').reduce((s, f) => s + Number(f.amount || 0), 0);
   pa.innerHTML = `
     <div style="padding:26px;font-family:sans-serif;">
-      <h2>${DB.settings.companyName} — Laporan Keuangan & Arsip</h2>
-      <p>Dicetak: ${new Date().toLocaleDateString('id-ID')}</p>
-      <p><strong>Total Pemasukan:</strong> Rp ${formatRupiah(totalIn)} | <strong>Total Pengeluaran:</strong> Rp ${formatRupiah(totalOut)} | <strong>Saldo Bersih:</strong> Rp ${formatRupiah(totalIn - totalOut)}</p>
+      <h2>${DB.settings.companyName} — Laporan Keuangan</h2>
+      <p>${new Date().toLocaleDateString('id-ID')}</p>
+      <p><strong>Pemasukan:</strong> Rp ${formatRupiah(totalIn)} | <strong>Pengeluaran:</strong> Rp ${formatRupiah(totalOut)} | <strong>Saldo:</strong> Rp ${formatRupiah(totalIn - totalOut)}</p>
       <hr/>
-      <h4>Rincian Pembayaran Peserta</h4>
+      <h4>Pembayaran Peserta</h4>
       <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:16px;">
         <thead><tr style="background:#0f4c81;color:#fff;"><th style="padding:6px;border:1px solid #ccc;">Nama</th><th style="padding:6px;border:1px solid #ccc;">Status</th><th style="padding:6px;border:1px solid #ccc;">Nominal</th><th style="padding:6px;border:1px solid #ccc;">Catatan</th></tr></thead>
         <tbody>${participants.map(u => `<tr><td style="padding:6px;border:1px solid #ccc;">${u.fullName}</td><td style="padding:6px;border:1px solid #ccc;">${u.paymentStatus}</td><td style="padding:6px;border:1px solid #ccc;">Rp ${formatRupiah(u.paymentAmount || 0)}</td><td style="padding:6px;border:1px solid #ccc;">${u.paymentNote || '-'}</td></tr>`).join('')}</tbody>
       </table>
-      <h4>Rincian Pengeluaran & Gaji Tutor</h4>
+      <h4>Pengeluaran</h4>
       <table style="width:100%;border-collapse:collapse;font-size:12px;">
         <thead><tr style="background:#dc2626;color:#fff;"><th style="padding:6px;border:1px solid #ccc;">Tanggal</th><th style="padding:6px;border:1px solid #ccc;">Keterangan</th><th style="padding:6px;border:1px solid #ccc;">Nominal</th></tr></thead>
         <tbody>${(DB.finance || []).map(f => `<tr><td style="padding:6px;border:1px solid #ccc;">${f.date}</td><td style="padding:6px;border:1px solid #ccc;">${f.title}</td><td style="padding:6px;border:1px solid #ccc;">Rp ${formatRupiah(f.amount)}</td></tr>`).join('')}</tbody>
@@ -3130,18 +3019,17 @@ function printFinancialReport() {
   setTimeout(() => { window.print(); pa.classList.add('hidden'); }, 250);
 }
 
-// 17.7 Manajemen Berita & Galeri Foto Kegiatan
 function renderAdminMediaTab() {
   if (!requireAdmin()) return '';
   return `
     <div class="card-box">
-      <h3 style="font-size:1.15rem;margin-bottom:10px;">Kelola Berita & Pengumuman Dashboard Awal</h3>
+      <h3 style="font-size:1.12rem;margin-bottom:12px;">Berita & Pengumuman</h3>
       <form onsubmit="addAdminNews(event)">
-        <div class="form-group"><label class="form-label">Judul Berita</label><input type="text" id="nw-title" class="form-control" required /></div>
-        <div class="form-group"><label class="form-label">Ringkasan Singkat</label><input type="text" id="nw-sum" class="form-control" required /></div>
-        <div class="form-group"><label class="form-label">Isi Berita Lengkap</label><textarea id="nw-body" class="form-control" rows="3" required></textarea></div>
-        <div class="form-group"><label class="form-label">Upload Foto Berita</label><input type="file" id="nw-img" accept="image/*" class="form-control" /></div>
-        <button type="submit" class="btn btn-primary">+ Publikasikan Berita</button>
+        <div class="form-group"><label class="form-label">Judul</label><input type="text" id="nw-title" class="form-control" required /></div>
+        <div class="form-group"><label class="form-label">Ringkasan</label><input type="text" id="nw-sum" class="form-control" required /></div>
+        <div class="form-group"><label class="form-label">Konten</label><textarea id="nw-body" class="form-control" rows="3" required></textarea></div>
+        <div class="form-group"><label class="form-label">Gambar</label><input type="file" id="nw-img" accept="image/*" class="form-control" /></div>
+        <button type="submit" class="btn btn-primary">Publikasikan</button>
       </form>
       <div style="margin-top:14px;">
         ${DB.news.map(n => `
@@ -3154,11 +3042,11 @@ function renderAdminMediaTab() {
     </div>
 
     <div class="card-box">
-      <h3 style="font-size:1.15rem;margin-bottom:10px;">Kelola Galeri Foto & Kegiatan</h3>
+      <h3 style="font-size:1.12rem;margin-bottom:12px;">Galeri Kegiatan</h3>
       <form onsubmit="addAdminGallery(event)" class="grid-3" style="align-items:end;">
-        <div class="form-group" style="margin-bottom:0;"><label class="form-label">Keterangan Foto Kegiatan</label><input type="text" id="gal-cap" class="form-control" required /></div>
-        <div class="form-group" style="margin-bottom:0;"><label class="form-label">Upload Foto</label><input type="file" id="gal-file" accept="image/*" class="form-control" required /></div>
-        <button type="submit" class="btn btn-accent">+ Tambah ke Galeri</button>
+        <div class="form-group" style="margin-bottom:0;"><label class="form-label">Keterangan</label><input type="text" id="gal-cap" class="form-control" required /></div>
+        <div class="form-group" style="margin-bottom:0;"><label class="form-label">Foto</label><input type="file" id="gal-file" accept="image/*" class="form-control" required /></div>
+        <button type="submit" class="btn btn-accent">+ Tambah</button>
       </form>
       <div class="gallery-precision-grid" style="margin-top:14px;">
         ${DB.gallery.map(g => `
@@ -3216,36 +3104,35 @@ function deleteAdminGallery(id) {
   renderActiveTab(false);
 }
 
-// 17.8 Pengaturan Telenursing Enterprise & Program Masa Depan Praktik Mandiri
 function renderAdminEnterpriseTab() {
   if (!requireAdmin()) return '';
   const s = DB.settings;
   return `
     <div class="card-box">
-      <h3 style="font-size:1.15rem;margin-bottom:10px;">Pengaturan Konsultasi Telenursing & Program Praktik Mandiri</h3>
+      <h3 style="font-size:1.12rem;margin-bottom:14px;">Pengaturan Layanan</h3>
       <form onsubmit="saveAdminEnterpriseSettings(event)">
-        <h4 style="font-size:0.95rem;color:var(--primary);margin-bottom:8px;">1. Layanan Konsultasi Enterprise Telenursing</h4>
+        <h4 style="font-size:0.95rem;color:var(--primary);margin-bottom:8px;">Konsultasi Telenursing</h4>
         <div class="grid-2">
-          <div class="form-group"><label class="form-label">Tarif Aktivasi Telenursing (Rp)</label><input type="number" id="ent-tele-fee" class="form-control" value="${s.telenursingFee}" /></div>
-          <div class="form-group"><label class="form-label">No. WA Ners Spesialis / Penanggung Jawab</label><input type="text" id="ent-tele-wa" class="form-control" value="${escapeHtml(s.telenursingWA)}" /></div>
+          <div class="form-group"><label class="form-label">Tarif Aktivasi (Rp)</label><input type="number" id="ent-tele-fee" class="form-control" value="${s.telenursingFee}" /></div>
+          <div class="form-group"><label class="form-label">WhatsApp Ners Spesialis</label><input type="text" id="ent-tele-wa" class="form-control" value="${escapeHtml(s.telenursingWA)}" /></div>
         </div>
-        <div class="form-group"><label class="form-label">Template Respon Panduan Klinis Awal Otomatis</label><textarea id="ent-tele-reply" class="form-control" rows="3">${escapeHtml(s.telenursingDefaultReply)}</textarea></div>
+        <div class="form-group"><label class="form-label">Template Arahan Klinis</label><textarea id="ent-tele-reply" class="form-control" rows="3">${escapeHtml(s.telenursingDefaultReply)}</textarea></div>
 
         <hr style="border:none;border-top:1px solid var(--border-subtle);margin:14px 0;" />
-        <h4 style="font-size:0.95rem;color:var(--accent);margin-bottom:8px;">2. Fitur Masa Depan: Investasi Praktik Mandiri Perawat</h4>
+        <h4 style="font-size:0.95rem;color:var(--accent);margin-bottom:8px;">Program Praktik Mandiri Perawat</h4>
         <div class="grid-2">
-          <div class="form-group"><label class="form-label">Biaya Pendaftaran Awal (Rp)</label><input type="number" id="ent-fut-reg" class="form-control" value="${s.futureRegFee}" /></div>
+          <div class="form-group"><label class="form-label">Pendaftaran Awal (Rp)</label><input type="number" id="ent-fut-reg" class="form-control" value="${s.futureRegFee}" /></div>
           <div class="form-group"><label class="form-label">Iuran Harian (Rp)</label><input type="number" id="ent-fut-day" class="form-control" value="${s.futureDailyFee}" /></div>
           <div class="form-group"><label class="form-label">Iuran Mingguan (Rp)</label><input type="number" id="ent-fut-week" class="form-control" value="${s.futureWeeklyFee}" /></div>
           <div class="form-group"><label class="form-label">Iuran Bulanan (Rp)</label><input type="number" id="ent-fut-month" class="form-control" value="${s.futureMonthlyFee}" /></div>
         </div>
-        <div class="form-group"><label class="form-label">Nomor Rekening / Info Penagihan</label><input type="text" id="ent-fut-acc" class="form-control" value="${escapeHtml(s.futureBillingAccount)}" /></div>
-        <button type="submit" class="btn btn-primary">💾 Simpan Pengaturan Layanan Enterprise</button>
+        <div class="form-group"><label class="form-label">Rekening Resmi</label><input type="text" id="ent-fut-acc" class="form-control" value="${escapeHtml(s.futureBillingAccount)}" /></div>
+        <button type="submit" class="btn btn-primary">Simpan</button>
       </form>
     </div>
 
     <div class="card-box">
-      <h4 style="margin-bottom:10px;">Verifikasi Setoran Investasi Praktik Mandiri Peserta</h4>
+      <h4 style="margin-bottom:10px;">Verifikasi Setoran</h4>
       <div class="table-responsive">
         <table class="data-table">
           <thead><tr><th>Peserta</th><th>Skema</th><th>Nominal</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr></thead>
@@ -3258,7 +3145,7 @@ function renderAdminEnterpriseTab() {
                 <td>${iv.date}</td>
                 <td><span class="badge ${iv.status === 'Terverifikasi' ? 'badge-success' : 'badge-warning'}">${iv.status}</span></td>
                 <td>
-                  ${iv.status !== 'Terverifikasi' ? `<button class="btn btn-success btn-sm" onclick="verifyFutureDeposit('${iv.id}')">✓ Verifikasi</button>` : '✓ Sah'}
+                  ${iv.status !== 'Terverifikasi' ? `<button class="btn btn-success btn-sm" onclick="verifyFutureDeposit('${iv.id}')">Verifikasi</button>` : '✓'}
                 </td>
               </tr>
             `).join('')}
@@ -3294,7 +3181,7 @@ function verifyFutureDeposit(id) {
 }
 
 // ==========================================================================
-// 18. UTILITIES & APP INITIALIZATION
+// 18. UTILITIES & INITIALIZATION
 // ==========================================================================
 function formatRupiah(num) {
   return Number(num || 0).toLocaleString('id-ID');
@@ -3333,12 +3220,10 @@ function closeModalOnBackdrop(e) {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
-  // Registrasi Service Worker untuk mode offline Buku Digital & PWA
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
-  // Cek apakah dibuka dari hasil scan QR Code sertifikat (?verify=...)
   const params = new URLSearchParams(window.location.search);
   const verifyParam = params.get('verify');
 
@@ -3352,8 +3237,5 @@ window.addEventListener('DOMContentLoaded', () => {
     openVerifyModal(verifyParam);
   }
 
-  // Sinkronisasi awal di latar belakang dari Google Drive & Sheets
   pullFromCloud(true);
 });
-
-
