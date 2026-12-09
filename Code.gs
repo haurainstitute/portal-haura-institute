@@ -1,177 +1,257 @@
 /**
- * HAURA INSTITUTE & HAI LINK - GOOGLE APPS SCRIPT BACKEND (Code.gs)
- * Database Otomatis menggunakan Google Spreadsheet & Google Drive
- * -----------------------------------------------------------------
- * Cara Deploy:
- * 1. Buka https://script.google.com -> Project Baru -> Paste seluruh kode ini.
- * 2. Klik Deploy -> New Deployment -> Type: Web App.
- * 3. Execute as: Me | Who has access: Anyone.
- * 4. Salin Web App URL dan tempelkan ke menu Pengaturan di aplikasi.
+ * HAURA INSTITUTE PORTAL - GOOGLE APPS SCRIPT BACKEND (v2.0 Anti-50K Limit)
+ * Menggunakan Google Drive sebagai penyimpanan file & payload besar,
+ * serta Google Sheets sebagai database relasional ringan.
  */
 
-const FOLDER_NAME = 'Haura_Institute_Database_Drive';
-const SPREADSHEET_NAME = 'DB_Haura_Institute_Master';
+const FOLDER_NAME = 'HAURA_INSTITUTE_DATABASE_DRIVE';
+const SPREADSHEET_NAME = 'HAURA_INSTITUTE_MASTER_DB';
+const MAX_CELL_CHARS = 42000; // Batas aman jauh di bawah limit 50.000 karakter Google Sheets
 
-function getOrCreateBackend_() {
-  const props = PropertiesService.getScriptProperties();
-  let folderId = props.getProperty('FOLDER_ID');
-  let ssId = props.getProperty('SS_ID');
-  let folder, ss;
-
-  try {
-    if (folderId) folder = DriveApp.getFolderById(folderId);
-  } catch (e) { folder = null; }
-
-  if (!folder) {
-    const folders = DriveApp.getFoldersByName(FOLDER_NAME);
-    folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(FOLDER_NAME);
-    props.setProperty('FOLDER_ID', folder.getId());
-  }
-
-  try {
-    if (ssId) ss = SpreadsheetApp.openById(ssId);
-  } catch (e) { ss = null; }
-
-  if (!ss) {
-    const files = folder.getFilesByName(SPREADSHEET_NAME);
-    if (files.hasNext()) {
-      ss = SpreadsheetApp.open(files.next());
-    } else {
-      ss = SpreadsheetApp.create(SPREADSHEET_NAME);
-      const file = DriveApp.getFileById(ss.getId());
-      folder.addFile(file);
-      DriveApp.getRootFolder().removeFile(file);
-    }
-    props.setProperty('SS_ID', ss.getId());
-  }
-
-  return { folder: folder, ss: ss };
-}
-
-function getOrCreateSheet_(ss, sheetName) {
-  let sheet = ss.getSheetByName(sheetName);
-  if (!sheet) {
-    sheet = ss.insertSheet(sheetName);
-    sheet.appendRow(['id', 'updatedAt', 'payload_json']);
-    sheet.setFrozenRows(1);
-  }
-  return sheet;
-}
-
-function saveBase64ToDrive_(folder, base64Data, fileName) {
-  if (!base64Data || typeof base64Data !== 'string' || !base64Data.startsWith('data:')) {
-    return base64Data;
-  }
-  try {
-    const parts = base64Data.split(',');
-    const mimeMatch = parts[0].match(/:(.*?);/);
-    const mimeType = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
-    const bytes = Utilities.base64Decode(parts[1]);
-    const blob = Utilities.newBlob(bytes, mimeType, fileName);
-    const file = folder.createFile(blob);
-    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-    return 'https://drive.google.com/uc?export=view&id=' + file.getId();
-  } catch (err) {
-    return base64Data;
-  }
-}
+const COLLECTIONS = [
+  'settings',
+  'users',
+  'trainings',
+  'posts',
+  'stories',
+  'messages',
+  'books',
+  'finance',
+  'exams',
+  'exam_results',
+  'consultations',
+  'future_invest',
+  'news',
+  'gallery'
+];
 
 function doGet(e) {
-  const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'pull';
-  const backend = getOrCreateBackend_();
+  try {
+    const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'syncAll';
+    
+    if (action === 'ping') {
+      return jsonResponse({ status: 'ok', message: 'Terhubung ke Google Drive & Sheets', timestamp: new Date().toISOString() });
+    }
+    
+    if (action === 'verify') {
+      const certCode = e.parameter.code || '';
+      const users = readCollection('users');
+      const found = users.find(u => (u.certNumber && u.certNumber === certCode) || u.id === certCode);
+      return jsonResponse({ status: 'ok', valid: !!found, certificate: found || null });
+    }
 
-  if (action === 'ping') {
-    return jsonResponse_({
-      status: 'ok',
-      message: 'Koneksi Google Drive & Sheets Haura Institute Aktif',
-      folderUrl: backend.folder.getUrl(),
-      spreadsheetUrl: backend.ss.getUrl(),
-      timestamp: new Date().toISOString()
+    const db = {};
+    COLLECTIONS.forEach(col => {
+      db[col] = readCollection(col);
     });
-  }
 
-  // Pull entire state snapshot from StateStore sheet
-  const sheet = getOrCreateSheet_(backend.ss, 'StateStore');
-  const lastRow = sheet.getLastRow();
-  let state = null;
-  if (lastRow >= 2) {
-    const raw = sheet.getRange(lastRow, 3).getValue();
-    try { state = JSON.parse(raw); } catch (err) { state = null; }
+    return jsonResponse({
+      status: 'ok',
+      data: db,
+      serverTime: new Date().toISOString()
+    });
+  } catch (err) {
+    return jsonResponse({ status: 'error', message: err.toString() });
   }
-
-  return jsonResponse_({
-    status: 'ok',
-    state: state,
-    folderUrl: backend.folder.getUrl(),
-    spreadsheetUrl: backend.ss.getUrl(),
-    serverTime: new Date().toISOString()
-  });
 }
 
 function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.tryLock(25000);
   try {
-    const body = JSON.parse(e.postData.contents);
-    const action = body.action || 'sync';
-    const backend = getOrCreateBackend_();
-
-    if (action === 'uploadMedia' && body.base64) {
-      const url = saveBase64ToDrive_(backend.folder, body.base64, body.fileName || ('media_' + Date.now()));
-      return jsonResponse_({ status: 'ok', url: url });
+    let payload = {};
+    if (e && e.postData && e.postData.contents) {
+      payload = JSON.parse(e.postData.contents);
     }
 
-    if (action === 'sync' && body.state) {
-      const state = body.state;
-      const now = new Date().toISOString();
+    const action = payload.action || 'saveCollection';
 
-      // 1. Save master state snapshot
-      const masterSheet = getOrCreateSheet_(backend.ss, 'StateStore');
-      if (masterSheet.getLastRow() >= 2) {
-        masterSheet.getRange(2, 1, 1, 3).setValues([['MASTER_STATE', now, JSON.stringify(state)]]);
-      } else {
-        masterSheet.appendRow(['MASTER_STATE', now, JSON.stringify(state)]);
+    // 1. Upload file besar (Buku HTML, Video, Logo HD, Foto HD) langsung ke Google Drive
+    if (action === 'uploadFile') {
+      const fileUrl = saveBase64OrTextToDrive(
+        payload.fileName || ('file_' + Date.now()),
+        payload.mimeType || 'text/plain',
+        payload.content || '',
+        payload.isBase64 === true
+      );
+      return jsonResponse({ status: 'ok', url: fileUrl });
+    }
+
+    // 2. Simpan satu koleksi data (misal: users, posts, trainings, dll)
+    if (action === 'saveCollection') {
+      const col = payload.collection;
+      const items = payload.items;
+      if (COLLECTIONS.indexOf(col) === -1) {
+        return jsonResponse({ status: 'error', message: 'Koleksi tidak dikenal: ' + col });
       }
-
-      // 2. Mirror structured tables for easy viewing in Google Sheets
-      mirrorCollection_(backend.ss, 'Users', state.users || []);
-      mirrorCollection_(backend.ss, 'Trainings', state.trainings || []);
-      mirrorCollection_(backend.ss, 'Certificates', state.certificates || []);
-      mirrorCollection_(backend.ss, 'Books', (state.books || []).map(b => ({
-        id: b.id, title: b.title, trainingId: b.trainingId, author: b.author, createdAt: b.createdAt
-      })));
-      mirrorCollection_(backend.ss, 'Finance', state.finance || []);
-      mirrorCollection_(backend.ss, 'Telenursing', state.telenursing || []);
-      mirrorCollection_(backend.ss, 'Investments', state.investments || []);
-
-      return jsonResponse_({
-        status: 'ok',
-        message: 'Data berhasil disinkronkan ke Google Drive & Sheets',
-        folderUrl: backend.folder.getUrl(),
-        spreadsheetUrl: backend.ss.getUrl(),
-        syncedAt: now
-      });
+      writeCollection(col, items);
+      return jsonResponse({ status: 'ok', collection: col, count: Array.isArray(items) ? items.length : 1 });
     }
 
-    return jsonResponse_({ status: 'error', message: 'Action tidak dikenali' });
+    // 3. Simpan seluruh database sekaligus secara aman (Anti-50K Limit)
+    if (action === 'syncFull') {
+      const fullData = payload.data || {};
+      COLLECTIONS.forEach(col => {
+        if (fullData[col] !== undefined) {
+          writeCollection(col, fullData[col]);
+        }
+      });
+      return jsonResponse({ status: 'ok', message: 'Seluruh data tersinkron ke Google Drive & Sheets' });
+    }
+
+    return jsonResponse({ status: 'error', message: 'Aksi tidak valid' });
   } catch (err) {
-    return jsonResponse_({ status: 'error', message: err.toString() });
+    return jsonResponse({ status: 'error', message: err.toString() });
+  } finally {
+    lock.releaseLock();
   }
 }
 
-function mirrorCollection_(ss, sheetName, items) {
-  const sheet = getOrCreateSheet_(ss, sheetName);
-  sheet.clearContents();
-  sheet.appendRow(['id', 'updatedAt', 'payload_json']);
-  if (!items || !items.length) return;
-  const now = new Date().toISOString();
-  const rows = items.map(item => [
-    item.id || Utilities.getUuid(),
-    now,
-    JSON.stringify(item)
-  ]);
-  sheet.getRange(2, 1, rows.length, 3).setValues(rows);
+/**
+ * Mendapatkan atau membuat folder utama di Google Drive
+ */
+function getOrCreateAppFolder() {
+  const folders = DriveApp.getFoldersByName(FOLDER_NAME);
+  if (folders.hasNext()) {
+    return folders.next();
+  }
+  const folder = DriveApp.createFolder(FOLDER_NAME);
+  folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return folder;
 }
 
-function jsonResponse_(obj) {
+/**
+ * Mendapatkan atau membuat Master Spreadsheet di dalam folder aplikasi
+ */
+function getOrCreateSpreadsheet() {
+  const folder = getOrCreateAppFolder();
+  const files = folder.getFilesByName(SPREADSHEET_NAME);
+  if (files.hasNext()) {
+    return SpreadsheetApp.open(files.next());
+  }
+  const ss = SpreadsheetApp.create(SPREADSHEET_NAME);
+  const file = DriveApp.getFileById(ss.getId());
+  folder.addFile(file);
+  DriveApp.getRootFolder().removeFile(file);
+  return ss;
+}
+
+/**
+ * Membaca koleksi dari Sheet; jika ada referensi @DRIVE_FILE:, otomatis ambil dari Drive
+ */
+function readCollection(colName) {
+  const ss = getOrCreateSpreadsheet();
+  let sheet = ss.getSheetByName(colName);
+  if (!sheet) {
+    return colName === 'settings' ? {} : [];
+  }
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) {
+    return colName === 'settings' ? {} : [];
+  }
+
+  const values = sheet.getRange(2, 1, lastRow - 1, 2).getValues();
+  if (colName === 'settings') {
+    const raw = resolveDrivePointer(values[0][1]);
+    return raw ? JSON.parse(raw) : {};
+  }
+
+  const result = [];
+  for (let i = 0; i < values.length; i++) {
+    const rawJson = resolveDrivePointer(values[i][1]);
+    if (rawJson) {
+      try {
+        result.push(JSON.parse(rawJson));
+      } catch (e) {}
+    }
+  }
+  return result;
+}
+
+/**
+ * Menulis koleksi ke Sheet dengan pemecahan otomatis ke Google Drive jika > 42.000 karakter
+ */
+function writeCollection(colName, data) {
+  const ss = getOrCreateSpreadsheet();
+  let sheet = ss.getSheetByName(colName);
+  if (!sheet) {
+    sheet = ss.insertSheet(colName);
+  }
+  sheet.clearContents();
+  sheet.getRange(1, 1, 1, 2).setValues([['ID', 'PAYLOAD_JSON']]);
+
+  if (colName === 'settings') {
+    const str = JSON.stringify(data || {});
+    const safeVal = wrapIfExceedsLimit('settings_config', str);
+    sheet.getRange(2, 1, 1, 2).setValues([['settings', safeVal]]);
+    return;
+  }
+
+  if (!Array.isArray(data) || data.length === 0) {
+    return;
+  }
+
+  const rows = [];
+  for (let i = 0; i < data.length; i++) {
+    const item = data[i];
+    const id = item.id || ('item_' + i);
+    const jsonStr = JSON.stringify(item);
+    const safeVal = wrapIfExceedsLimit(colName + '_' + id, jsonStr);
+    rows.push([id, safeVal]);
+  }
+
+  sheet.getRange(2, 1, rows.length, 2).setValues(rows);
+}
+
+/**
+ * Mencegah error 50.000 karakter per sel Google Sheets dengan menyimpan payload besar ke file Drive
+ */
+function wrapIfExceedsLimit(prefix, textStr) {
+  if (!textStr || textStr.length <= MAX_CELL_CHARS) {
+    return textStr;
+  }
+  const folder = getOrCreateAppFolder();
+  const fileName = prefix + '_' + Date.now() + '.json.txt';
+  const file = folder.createFile(fileName, textStr, MimeType.PLAIN_TEXT);
+  return '@DRIVE_FILE:' + file.getId();
+}
+
+function resolveDrivePointer(cellValue) {
+  if (typeof cellValue === 'string' && cellValue.indexOf('@DRIVE_FILE:') === 0) {
+    const fileId = cellValue.replace('@DRIVE_FILE:', '').trim();
+    try {
+      const file = DriveApp.getFileById(fileId);
+      return file.getBlob().getDataAsString();
+    } catch (e) {
+      return '';
+    }
+  }
+  return cellValue;
+}
+
+/**
+ * Menyimpan file gambar/HTML/video ke Google Drive dan mengembalikan URL akses langsung
+ */
+function saveBase64OrTextToDrive(fileName, mimeType, content, isBase64) {
+  const folder = getOrCreateAppFolder();
+  let blob;
+  if (isBase64) {
+    const base64Data = content.indexOf(',') > -1 ? content.split(',')[1] : content;
+    const decoded = Utilities.base64Decode(base64Data);
+    blob = Utilities.newBlob(decoded, mimeType, fileName);
+  } else {
+    blob = Utilities.newBlob(content, mimeType, fileName);
+  }
+  const file = folder.createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  const fileId = file.getId();
+  if (mimeType.indexOf('image/') === 0) {
+    return 'https://lh3.googleusercontent.com/d/' + fileId;
+  }
+  return 'https://drive.google.com/uc?export=download&id=' + fileId;
+}
+
+function jsonResponse(obj) {
   return ContentService
     .createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);

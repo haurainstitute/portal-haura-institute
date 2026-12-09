@@ -1,5 +1,5 @@
-const CACHE_NAME = 'haura-institute-pwa-v1';
-const APP_ASSETS = [
+const CACHE_NAME = 'haura-institute-pwa-v1.0.0';
+const CORE_ASSETS = [
   './',
   './index.html',
   './style.css',
@@ -9,7 +9,9 @@ const APP_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_ASSETS))
+    caches.open(CACHE_NAME).then((cache) => {
+      return cache.addAll(CORE_ASSETS);
+    })
   );
   self.skipWaiting();
 });
@@ -18,7 +20,11 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys.map((key) => {
+          if (key !== CACHE_NAME) {
+            return caches.delete(key);
+          }
+        })
       )
     )
   );
@@ -27,30 +33,24 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET') return;
-
-  // Network-first for API calls, Cache-first for app shell & offline books
-  if (req.url.includes('script.google.com') || req.url.includes('itunes.apple.com')) {
-    event.respondWith(
-      fetch(req).catch(() => new Response(JSON.stringify({ offline: true }), {
-        headers: { 'Content-Type': 'application/json' }
-      }))
-    );
+  // Jangan cache request POST ke Google Apps Script
+  if (req.method !== 'GET' || req.url.includes('script.google.com')) {
     return;
   }
 
   event.respondWith(
     caches.match(req).then((cached) => {
-      const fetchPromise = fetch(req)
-        .then((networkRes) => {
-          if (networkRes && networkRes.status === 200 && networkRes.type === 'basic') {
-            const copy = networkRes.clone();
+      const networkFetch = fetch(req)
+        .then((res) => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const copy = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
           }
-          return networkRes;
+          return res;
         })
         .catch(() => cached);
-      return cached || fetchPromise;
+
+      return cached || networkFetch;
     })
   );
 });
