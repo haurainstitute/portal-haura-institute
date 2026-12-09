@@ -1,4 +1,4 @@
-const CACHE_NAME = "haura-institute-pwa-v2";
+const CACHE_NAME = "haura-institute-pwa-v3-launch";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -26,7 +26,6 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const reqUrl = event.request.url;
 
-  // Jangan pernah men-cache request sinkronisasi Google Apps Script
   if (reqUrl.includes("script.google.com") || event.request.method !== "GET") {
     return;
   }
