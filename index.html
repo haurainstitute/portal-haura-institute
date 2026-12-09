@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f4c81" id="meta-theme-color" />
-  <title id="doc-title">Haura Institute — Portal Pelatihan, Sertifikat & HAI Link</title>
+  <title id="doc-title">Haura Institute</title>
   <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230f4c81'/%3E%3Ctext x='64' y='80' font-family='sans-serif' font-size='54' font-weight='bold' fill='white' text-anchor='middle'%3EHI%3C/text%3E%3C/svg%3E" />
   <link id="dynamic-apple-icon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230f4c81'/%3E%3Ctext x='64' y='80' font-family='sans-serif' font-size='54' font-weight='bold' fill='white' text-anchor='middle'%3EHI%3C/text%3E%3C/svg%3E" />
   <link id="dynamic-manifest" rel="manifest" href="manifest.json" />
@@ -15,9 +15,7 @@
 </head>
 <body>
 
-  <!-- ======================================================================
-       1. DASHBOARD AWAL PUBLIK (SEBELUM LOGIN - VIDEO HANYA DI SINI)
-       ====================================================================== -->
+  <!-- LANDING VIEW -->
   <div id="landing-view">
     <header class="landing-navbar">
       <div class="landing-nav-inner">
@@ -25,117 +23,101 @@
           <div id="landing-logo-box" class="brand-logo-img">HI</div>
           <div>
             <div id="landing-brand-name" style="font-weight:800;font-size:1.05rem;line-height:1.15;">Haura Institute</div>
-            <div id="landing-brand-sub" style="font-size:0.75rem;color:var(--text-muted);">Lembaga Pelatihan & Pengembangan Kompetensi Klinis</div>
+            <div id="landing-brand-sub" style="font-size:0.75rem;color:var(--text-muted);">Lembaga Pelatihan Klinis</div>
           </div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;">
-          <button class="btn btn-outline btn-sm" onclick="openVerifyModal()">Cek Sertifikat</button>
-          <button class="btn btn-outline btn-sm" onclick="openRegisterModal()">Daftar Peserta</button>
-          <button class="btn btn-primary btn-sm" onclick="openLoginModal()">Masuk Akun</button>
+          <button class="btn btn-outline btn-sm" onclick="openVerifyModal()">Verifikasi Sertifikat</button>
+          <button class="btn btn-outline btn-sm" onclick="openRegisterModal()">Pendaftaran</button>
+          <button class="btn btn-primary btn-sm" onclick="openLoginModal()">Masuk</button>
         </div>
       </div>
     </header>
 
     <main class="landing-container">
-      <!-- Hero Showcase dengan Video Auto-Play Unmuted (Hanya di Dashboard Awal) -->
+      <!-- Hero Showcase -->
       <section class="hero-showcase">
         <div>
-          <span style="display:inline-block;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,0.18);font-size:0.76rem;font-weight:700;margin-bottom:12px;">
-            PORTAL AKADEMIK, SERTIFIKASI & KOMUNITAS PROFESIONAL
+          <span style="display:inline-block;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,0.18);font-size:0.74rem;font-weight:700;letter-spacing:0.04em;margin-bottom:12px;">
+            PORTAL AKADEMIK & SERTIFIKASI
           </span>
           <h1 id="hero-title" style="font-size:1.85rem;line-height:1.25;margin-bottom:12px;">
-            Mencetak Tenaga Kesehatan Kompeten, Tersertifikasi, dan Siap Praktik Mandiri
+            Pengembangan Kompetensi Klinis & Sertifikasi Tenaga Kesehatan
           </h1>
           <p id="hero-desc" style="font-size:0.95rem;opacity:0.92;margin-bottom:20px;">
-            Akses sertifikat digital terverifikasi barcode, cetak ID Card resmi, modul buku digital offline, konsultasi klinis Telenursing SOAP/SBAR, serta jejaring alumni HAI Link dalam satu ekosistem terintegrasi.
+            Platform terpadu untuk sertifikasi kompetensi, modul digital, konsultasi klinis, dan jejaring alumni.
           </p>
           <div style="display:flex;flex-wrap:wrap;gap:10px;">
-            <button class="btn" style="background:#ffffff;color:#0f4c81;" onclick="openLoginModal()">Masuk Portal Peserta / Admin</button>
-            <button class="btn" style="background:rgba(255,255,255,0.18);color:#ffffff;border:1px solid rgba(255,255,255,0.35);" onclick="openRegisterModal()">Registrasi Peserta Baru</button>
+            <button class="btn" style="background:#ffffff;color:#0f4c81;" onclick="openLoginModal()">Masuk Portal</button>
+            <button class="btn" style="background:rgba(255,255,255,0.18);color:#ffffff;border:1px solid rgba(255,255,255,0.35);" onclick="openRegisterModal()">Registrasi Peserta</button>
           </div>
         </div>
 
-        <div class="hero-video-wrapper" id="landing-video-container">
-          <!-- Video di-inject secara dinamis dari database dan dihentikan saat login -->
-        </div>
+        <div class="hero-video-wrapper" id="landing-video-container"></div>
       </section>
 
-      <!-- Verifikasi Cepat Sertifikat QR / Nomor -->
+      <!-- Verifikasi Sertifikat -->
       <section class="card-box" style="margin-bottom:26px;">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
-          <div>
-            <h3 style="font-size:1.05rem;">Validasi Keaslian Sertifikat Digital</h3>
-            <p style="font-size:0.83rem;color:var(--text-muted);">Masukkan nomor registrasi sertifikat atau pindai QR Code pada lembar sertifikat.</p>
-          </div>
+          <h3 style="font-size:1.05rem;">Verifikasi Sertifikat</h3>
           <div style="display:flex;gap:8px;flex:1;max-width:440px;">
-            <input type="text" id="quick-verify-input" class="form-control" placeholder="Contoh: 001/HI-SKP/XII/2026" />
+            <input type="text" id="quick-verify-input" class="form-control" placeholder="Nomor sertifikat" />
             <button class="btn btn-primary" onclick="verifyCertificateCode(document.getElementById('quick-verify-input').value)">Verifikasi</button>
           </div>
         </div>
         <div id="quick-verify-result" style="margin-top:12px;"></div>
       </section>
 
-      <!-- Berita & Pengumuman Resmi -->
+      <!-- Berita & Pengumuman -->
       <section style="margin-bottom:30px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-          <div>
-            <h2 style="font-size:1.25rem;">Berita & Informasi Pelatihan</h2>
-            <p style="font-size:0.83rem;color:var(--text-muted);">Pembaruan kegiatan akademik, jadwal pelatihan, dan pengumuman resmi lembaga.</p>
-          </div>
-        </div>
+        <h2 style="font-size:1.22rem;margin-bottom:14px;">Berita & Pengumuman</h2>
         <div id="landing-news-grid" class="news-grid"></div>
       </section>
 
-      <!-- Galeri Foto & Kegiatan -->
+      <!-- Galeri Kegiatan -->
       <section style="margin-bottom:30px;">
-        <div style="margin-bottom:14px;">
-          <h2 style="font-size:1.25rem;">Galeri Foto & Dokumentasi Kegiatan</h2>
-          <p style="font-size:0.83rem;color:var(--text-muted);">Dokumentasi praktik laboratorium klinis, bimbingan teknis, dan wisuda kelulusan peserta.</p>
-        </div>
+        <h2 style="font-size:1.22rem;margin-bottom:14px;">Galeri Kegiatan</h2>
         <div id="landing-gallery-grid" class="gallery-precision-grid"></div>
       </section>
 
-      <!-- Profil Singkat & Struktur Lembaga -->
+      <!-- Profil Lembaga -->
       <section class="card-box" id="landing-org-profile">
-        <h3 style="font-size:1.1rem;margin-bottom:8px;">Profil & Struktur Lembaga</h3>
-        <div id="landing-org-details" style="font-size:0.88rem;color:var(--text-muted);"></div>
+        <h3 style="font-size:1.08rem;margin-bottom:10px;">Profil Lembaga</h3>
+        <div id="landing-org-details" style="font-size:0.88rem;color:var(--text-muted);line-height:1.7;"></div>
       </section>
     </main>
   </div>
 
-  <!-- ======================================================================
-       2. WORKSPACE APLIKASI UTAMA (AKUN PESERTA & AKUN ADMIN)
-       ====================================================================== -->
+  <!-- WORKSPACE VIEW -->
   <div id="app-view" class="hidden">
-    <!-- Top Header Compact -->
     <header class="app-topbar">
       <div class="app-topbar-inner">
         <div class="brand-lockup">
           <div id="app-logo-box" class="brand-logo-img" style="width:36px;height:36px;font-size:0.95rem;">HI</div>
           <div>
             <div id="app-brand-name" style="font-weight:800;font-size:0.95rem;line-height:1.1;">Haura Institute</div>
-            <div id="app-role-badge" style="font-size:0.7rem;color:var(--text-muted);font-weight:600;">Portal Peserta</div>
+            <div id="app-role-badge" style="font-size:0.7rem;color:var(--text-muted);font-weight:600;">Peserta</div>
           </div>
         </div>
 
         <div style="display:flex;align-items:center;gap:8px;">
-          <div class="sync-badge" title="Status Sinkronisasi Otomatis Google Drive">
+          <div class="sync-badge">
             <span class="sync-dot" id="sync-status-dot"></span>
             <span id="sync-status-text">Tersinkron</span>
           </div>
-          <button class="btn btn-outline btn-sm" onclick="switchTab('meeting')" title="Video Meeting Tanpa Batas Waktu">📹 Meet</button>
-          <button class="btn btn-outline btn-sm" onclick="manualForceSync()" title="Sinkronkan Sekarang">↻</button>
+          <button class="btn btn-outline btn-sm" onclick="switchTab('meeting')">📹 Meet</button>
+          <button class="btn btn-outline btn-sm" onclick="manualForceSync()" title="Sinkronkan">↻</button>
         </div>
       </div>
     </header>
 
     <main class="app-main-container">
-      <!-- Banner Profil Atas + Foto Profil Kiri + Nama & Angkatan -->
+      <!-- Banner Profil -->
       <section class="profile-banner-card">
         <div class="profile-banner-cover" id="user-banner-cover">
           <div class="profile-banner-overlay">
             <div class="profile-banner-identity">
-              <div class="profile-avatar-trigger" onclick="toggleAvatarPopover(event)" title="Klik untuk menu profil">
+              <div class="profile-avatar-trigger" onclick="toggleAvatarPopover(event)">
                 <img id="user-avatar-img" src="" alt="Foto Profil" />
                 <div class="profile-avatar-edit-badge">☰</div>
               </div>
@@ -150,29 +132,28 @@
           </div>
         </div>
 
-        <!-- Menu Pop-up Saat Foto Profil Ditekan -->
+        <!-- Menu Pop-up Foto Profil -->
         <div id="avatar-popover" class="avatar-popover-menu hidden">
-          <button class="popover-item" onclick="openProfilePhotoPreview()">🖼️ Lihat Foto Profil</button>
-          <button class="popover-item" onclick="openEditPhotoBannerModal()">📷 Edit Foto Profil & Banner</button>
-          <button class="popover-item" onclick="backupUserDataToPDF()">📄 Backup Data ke PDF (Lokal)</button>
-          <button class="popover-item" onclick="openEditBiodataModal()">📝 Edit Biodata Lengkap</button>
-          <button class="popover-item" onclick="openThemeModal()">🎨 Pengaturan Tema Aplikasi</button>
+          <button class="popover-item" onclick="openProfilePhotoPreview()">Lihat Foto Profil</button>
+          <button class="popover-item" onclick="openEditPhotoBannerModal()">Ubah Foto & Sampul</button>
+          <button class="popover-item" onclick="backupUserDataToPDF()">Unduh Arsip PDF</button>
+          <button class="popover-item" onclick="openEditBiodataModal()">Edit Biodata</button>
+          <button class="popover-item" onclick="openThemeModal()">Tema Tampilan</button>
           <hr style="border:none;border-top:1px solid var(--border-subtle);margin:6px 0;" />
-          <button class="popover-item danger" onclick="logoutUser()">🚪 Keluar Akun</button>
+          <button class="popover-item danger" onclick="logoutUser()">Keluar</button>
         </div>
       </section>
 
-      <!-- Container Dinamis Halaman Aktif (Persist saat Refresh) -->
       <div id="tab-content-mount"></div>
     </main>
 
-    <!-- Persistent Floating Music Mini-Player (Tetap Bekerja Saat Pindah Menu / Minimize) -->
+    <!-- Floating Music Mini-Player -->
     <div id="floating-music-bar" class="floating-music-bar hidden">
       <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
         <div id="music-disc-icon" class="music-disc-spin">🎵</div>
         <div style="min-width:0;">
           <div id="mini-music-title" style="font-size:0.82rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Tidak ada lagu diputar</div>
-          <div id="mini-music-artist" style="font-size:0.7rem;opacity:0.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">HAI Music Player</div>
+          <div id="mini-music-artist" style="font-size:0.7rem;opacity:0.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">HAI Music</div>
         </div>
       </div>
       <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
@@ -183,24 +164,21 @@
       </div>
     </div>
 
-    <!-- Hidden Audio & YouTube Background Bridge untuk Pemutaran Latar Belakang -->
     <audio id="bg-audio-player" preload="none"></audio>
     <div id="yt-hidden-container" style="position:fixed;width:1px;height:1px;opacity:0.01;pointer-events:none;bottom:0;left:0;"></div>
 
-    <!-- Floating iOS-Style Bottom Navigation Bar -->
+    <!-- Bottom Navigation Dock -->
     <nav class="ios-floating-dock-wrapper">
       <div id="ios-bottom-dock" class="ios-floating-dock"></div>
     </nav>
   </div>
 
-  <!-- ======================================================================
-       3. MODALS & OVERLAYS
-       ====================================================================== -->
+  <!-- Global Modal -->
   <div id="global-modal" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event)">
     <div class="modal-box" id="global-modal-body"></div>
   </div>
 
-  <!-- Area Khusus Cetak Resmi (Sertifikat, ID Card, Backup PDF, Laporan Keuangan) -->
+  <!-- Print Area -->
   <div id="print-area" class="hidden"></div>
 
   <script src="app.js"></script>
