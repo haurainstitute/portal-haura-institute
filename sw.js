@@ -1,18 +1,20 @@
-const CACHE_NAME = "haura-institute-pwa-v3-launch";
-const STATIC_ASSETS = [
-  "./",
-  "./index.html",
-  "./app.js"
+const CACHE_NAME = 'haura-institute-pwa-v1';
+const APP_ASSETS = [
+  './',
+  './index.html',
+  './style.css',
+  './app.js',
+  './manifest.json'
 ];
 
-self.addEventListener("install", (event) => {
+self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_ASSETS))
   );
   self.skipWaiting();
 });
 
-self.addEventListener("activate", (event) => {
+self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
@@ -23,22 +25,32 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-self.addEventListener("fetch", (event) => {
-  const reqUrl = event.request.url;
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
 
-  if (reqUrl.includes("script.google.com") || event.request.method !== "GET") {
+  // Network-first for API calls, Cache-first for app shell & offline books
+  if (req.url.includes('script.google.com') || req.url.includes('itunes.apple.com')) {
+    event.respondWith(
+      fetch(req).catch(() => new Response(JSON.stringify({ offline: true }), {
+        headers: { 'Content-Type': 'application/json' }
+      }))
+    );
     return;
   }
 
   event.respondWith(
-    fetch(event.request)
-      .then((networkRes) => {
-        if (networkRes && networkRes.status === 200 && reqUrl.startsWith(self.location.origin)) {
-          const clone = networkRes.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-        }
-        return networkRes;
-      })
-      .catch(() => caches.match(event.request))
+    caches.match(req).then((cached) => {
+      const fetchPromise = fetch(req)
+        .then((networkRes) => {
+          if (networkRes && networkRes.status === 200 && networkRes.type === 'basic') {
+            const copy = networkRes.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
+          return networkRes;
+        })
+        .catch(() => cached);
+      return cached || fetchPromise;
+    })
   );
 });
