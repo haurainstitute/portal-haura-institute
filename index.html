@@ -1,200 +1,1268 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="emerald">
+<html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0d9488" />
-  <title>Haura Institute — Portal Pelatihan, E-Sertifikat & HAI Link</title>
-  <link rel="manifest" href="./manifest.json" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Haura Institute — Pelatihan Keterampilan Klinis Keperawatan</title>
+
+  <!-- Dynamic Favicon, Apple Touch Icon & PWA Manifest (Diperbarui otomatis saat upload logo) -->
+  <link id="dynamic-favicon" rel="icon" type="image/png" href="" />
+  <link id="dynamic-apple-icon" rel="apple-touch-icon" href="" />
+  <link id="dynamic-manifest" rel="manifest" href="" />
+
+  <!-- Fonts & Icons -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --primary-light: #ccfbf1;
+      --accent: #0284c7;
+      --bg-base: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --glass-bg: rgba(255, 255, 255, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.75);
+      --glass-shadow: 0 10px 30px -8px rgba(15, 23, 42, 0.08);
+      --radius-card: 22px;
+      --radius-input: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(circle at 10% 10%, rgba(20, 184, 166, 0.14), transparent 38%),
+        radial-gradient(circle at 90% 15%, rgba(2, 132, 199, 0.12), transparent 40%),
+        linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding-bottom: 112px;
+      overflow-x: hidden;
+    }
+
+    /* Top Executive Header */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+      padding: 12px 16px;
+    }
+
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-logo-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand-logo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .brand-title h1 {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      line-height: 1.2;
+    }
+
+    .brand-title p {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Live Sync Pill */
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(241, 245, 249, 0.9);
+      border: 1px solid rgba(203, 213, 225, 0.8);
+      color: var(--text-muted);
+      transition: all 0.25s ease;
+    }
+
+    .sync-badge.synced {
+      background: rgba(204, 251, 241, 0.65);
+      border-color: rgba(20, 184, 166, 0.35);
+      color: #0f766e;
+    }
+
+    .sync-badge.syncing {
+      background: rgba(224, 242, 254, 0.8);
+      border-color: rgba(2, 132, 199, 0.35);
+      color: #0369a1;
+    }
+
+    .sync-badge.offline {
+      background: rgba(254, 243, 199, 0.85);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #b45309;
+    }
+
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .sync-badge.syncing .sync-dot {
+      animation: pulseDot 1s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.75); }
+    }
+
+    /* Container & Liquid Glass Cards */
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 18px 16px;
+    }
+
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-card);
+      box-shadow: var(--glass-shadow);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .hero-card {
+      background: linear-gradient(135deg, rgba(15, 118, 110, 0.94), rgba(14, 116, 144, 0.92));
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      top: -60px;
+      right: -50px;
+      pointer-events: none;
+    }
+
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .hero-card h2 {
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1.3;
+      margin-bottom: 8px;
+    }
+
+    .hero-card p {
+      font-size: 13px;
+      line-height: 1.6;
+      opacity: 0.92;
+      margin-bottom: 16px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 14px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+      text-decoration: none;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(15, 118, 110, 0.26);
+    }
+
+    .btn-white {
+      background: #fff;
+      color: var(--primary-dark);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+    }
+
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--text-main);
+      border: 1px solid rgba(203, 213, 225, 0.9);
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 12px;
+      border-radius: 11px;
+    }
+
+    /* Video Wrapper - Eksklusif Dashboard Awal */
+    .video-frame-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #0f172a;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+    }
+
+    .video-frame-wrap iframe,
+    .video-frame-wrap video {
+      width: 100%;
+      height: 100%;
+      border: none;
+      object-fit: cover;
+    }
+
+    /* Section Headings */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .section-head h3 {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-head h3 i {
+      color: var(--primary);
+    }
+
+    /* Grid Presisi untuk Berita & Galeri Kegiatan */
+    .media-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+      gap: 16px;
+    }
+
+    .precision-card {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(226, 232, 240, 0.95);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .precision-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px rgba(15, 23, 42, 0.09);
+    }
+
+    .precision-thumb {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #e2e8f0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .precision-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .precision-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+
+    .precision-body {
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .precision-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .precision-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--text-main);
+      margin-bottom: 7px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .precision-excerpt {
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      flex: 1;
+    }
+
+    /* Kurikulum 10 Sesi List */
+    .curriculum-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .module-box {
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(203, 213, 225, 0.7);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .module-box h4 {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin-bottom: 6px;
+    }
+
+    .module-box ul {
+      padding-left: 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* Forms */
+    .form-group {
+      margin-bottom: 13px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 5px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: var(--radius-input);
+      border: 1px solid rgba(203, 213, 225, 0.95);
+      background: rgba(255, 255, 255, 0.92);
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text-main);
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .form-control:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+
+    /* FLOATING ROUNDED BOTTOM NAVIGATION BAR (Melayang & Melengkung di Keempat Sudut) */
+    .floating-nav-wrapper {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      z-index: 50;
+      display: flex;
+      justify-content: center;
+      padding: 0 14px;
+      pointer-events: none;
+    }
+
+    .floating-nav {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 520px;
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(22px) saturate(190%);
+      -webkit-backdrop-filter: blur(22px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 28px;
+      box-shadow:
+        0 14px 34px -6px rgba(15, 23, 42, 0.18),
+        0 4px 12px -2px rgba(15, 23, 42, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      padding: 7px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 4px;
+    }
+
+    .nav-item {
+      flex: 1;
+      border: none;
+      background: transparent;
+      border-radius: 20px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: #64748b;
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      min-width: 0;
+    }
+
+    .nav-item i {
+      font-size: 16px;
+      transition: transform 0.2s ease;
+    }
+
+    .nav-item span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .nav-item.active {
+      background: linear-gradient(135deg, rgba(15, 118, 110, 0.14), rgba(2, 132, 199, 0.12));
+      color: var(--primary-dark);
+      font-weight: 800;
+      box-shadow: inset 0 0 0 1px rgba(15, 118, 110, 0.22);
+    }
+
+    .nav-item.active i {
+      color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    /* Modals & Lightbox */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(6px);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #fff;
+      border-radius: 24px;
+      max-width: 580px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 24px 48px rgba(15, 23, 42, 0.25);
+      position: relative;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: #f1f5f9;
+      color: var(--text-main);
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    /* Toast */
+    .toast-box {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.24);
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+    }
+
+    .toast-box.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-tile {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      border-radius: 16px;
+      padding: 13px;
+    }
+
+    .stat-tile .val {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .stat-tile .lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 10px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    th {
+      font-weight: 700;
+      color: var(--text-muted);
+      background: #f8fafc;
+    }
+  </style>
 </head>
 <body>
 
-  <!-- GLOBAL AUDIO PLAYER (Persistent when minimized - Point 3) -->
-  <audio id="globalAudioPlayer" preload="none"></audio>
-
-  <!-- TOP INSTITUTIONAL BAR -->
-  <header class="top-bar no-print">
-    <div class="top-bar-inner">
-      <div class="brand-box">
-        <img id="topBrandLogo" class="brand-logo" src="" alt="Logo" />
-        <div>
-          <div id="topAppName" class="font-bold text-sm">Haura Institute</div>
-          <div id="topSyncBadge" class="text-xs text-muted">Offline Ready • PWA</div>
+  <!-- TOP HEADER -->
+  <header class="top-header">
+    <div class="header-inner">
+      <div class="brand-wrap">
+        <div class="brand-logo-box" id="header-logo-container">
+          <img id="header-logo-img" class="brand-logo-img hidden" alt="Logo Haura Institute" />
+          <span id="header-logo-fallback">HI</span>
+        </div>
+        <div class="brand-title">
+          <h1 id="app-brand-name">Haura Institute</h1>
+          <p id="app-brand-tagline">Pelatihan Keterampilan Klinis Keperawatan</p>
         </div>
       </div>
-      <div class="flex items-center gap-2">
-        <button class="btn btn-soft btn-sm" onclick="openQrVerifyModal()" title="Scan / Cek Keaslian Sertifikat">
-          🔍 Cek Sertifikat
+
+      <div class="header-actions">
+        <div id="sync-status-badge" class="sync-badge synced" title="Status Sinkronisasi Otomatis">
+          <span class="sync-dot"></span>
+          <span id="sync-status-text">Tersinkronisasi</span>
+        </div>
+        <button id="btn-header-login" class="btn btn-primary btn-sm" onclick="openLoginModal()">
+          <i class="fa-solid fa-right-to-bracket"></i> Masuk
         </button>
-        <button id="btnManualSync" class="btn btn-outline btn-sm hidden" onclick="syncWithGoogleDrive(true)" title="Sinkronisasi Google Drive">
-          ☁️ Sync
+        <button id="btn-header-logout" class="btn btn-outline btn-sm hidden" onclick="logoutAccount()">
+          <i class="fa-solid fa-right-from-bracket"></i> Keluar
         </button>
       </div>
     </div>
   </header>
 
-  <!-- AUTHENTICATION & PUBLIC VERIFICATION VIEW -->
-  <main id="authView" class="app-shell mt-4">
-    <div class="card">
-      <div class="flex items-center justify-between mb-3">
-        <div>
-          <h1 id="authOrgTitle" class="text-lg font-bold">Haura Institute</h1>
-          <p id="authOrgSub" class="text-xs text-muted">Sistem Informasi Pelatihan Keperawatan, E-Sertifikat QR & HAI Link</p>
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-box" class="toast-box"></div>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 1: DASHBOARD AWAL / PUBLIK (SIAP LAUNCHING)          -->
+  <!-- ========================================================= -->
+  <main id="public-view" class="container">
+
+    <!-- TAB: BERANDA PUBLIK -->
+    <section id="pub-tab-beranda" class="tab-pane">
+      <div class="glass-card hero-card">
+        <span class="hero-tag"><i class="fa-solid fa-stethoscope"></i> Official Clinical Training Portal</span>
+        <h2>Tingkatkan Kompetensi & Keterampilan Klinis Keperawatan</h2>
+        <p>Program pelatihan intensif 10 pertemuan berbasis praktik langsung bersama <strong>Ns. Ahmad Fudhali, S.Kep., M.Tr.Kep.</strong> dan tim instruktur klinis Haura Institute.</p>
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <button class="btn btn-white" onclick="switchPublicTab('daftar')">
+            <i class="fa-solid fa-user-plus"></i> Daftar Pelatihan
+          </button>
+          <a class="btn btn-outline" style="background:rgba(255,255,255,0.16); color:#fff; border-color:rgba(255,255,255,0.35);" href="https://wa.me/6281337593523" target="_blank">
+            <i class="fa-brands fa-whatsapp"></i> Hubungi 081337593523
+          </a>
         </div>
-        <span class="badge badge-info">PWA v2.0</span>
       </div>
 
-      <div class="flex gap-2 mb-3">
-        <button id="tabLoginBtn" class="btn btn-primary btn-sm" onclick="switchAuthTab('login')">Masuk Akun</button>
-        <button id="tabRegisterBtn" class="btn btn-outline btn-sm" onclick="switchAuthTab('register')">Daftar Peserta Baru</button>
-        <button class="btn btn-soft btn-sm" onclick="openQrVerifyModal()">Scan QR Sertifikat</button>
+      <!-- VIDEO PROFIL & PELATIHAN (HANYA DI DASHBOARD AWAL, TIDAK DI DALAM AKUN) -->
+      <div id="landing-video-card" class="glass-card">
+        <div class="section-head">
+          <h3><i class="fa-solid fa-circle-play"></i> Video Profil & Dokumentasi Pelatihan</h3>
+        </div>
+        <div class="video-frame-wrap" id="landing-video-container">
+          <!-- Diisi dinamis dari pengaturan atau default embed -->
+        </div>
       </div>
 
-      <!-- LOGIN FORM -->
-      <form id="loginForm" onsubmit="handleLogin(event)">
-        <div class="mb-2">
-          <label class="field-label">Email atau No. WhatsApp</label>
-          <input type="text" id="loginIdentity" class="input" placeholder="Contoh: admin@haura.id atau 0812..." required />
+      <!-- STRUKTUR KURIKULUM 10 SESI -->
+      <div class="glass-card">
+        <div class="section-head">
+          <h3><i class="fa-solid fa-layer-group"></i> Alur Pelatihan 10 Pertemuan</h3>
         </div>
-        <div class="mb-3">
-          <label class="field-label">Kata Sandi</label>
-          <input type="password" id="loginPassword" class="input" placeholder="Masukkan kata sandi" required />
+        <div class="curriculum-grid">
+          <div class="module-box">
+            <h4><i class="fa-solid fa-calendar-day"></i> Hari 1: Bimtek & Orientasi Klinis</h4>
+            <ul>
+              <li>Pembekalan standar keselamatan pasien & pencegahan infeksi</li>
+              <li>Pengenalan instrumen medis & alur evaluasi kompetensi</li>
+            </ul>
+          </div>
+          <div class="module-box">
+            <h4><i class="fa-solid fa-syringe"></i> Tindakan Kolaboratif + Evaluasi Teori</h4>
+            <ul>
+              <li>Pemasangan Infus (IV Cannulation) & terapi cairan</li>
+              <li>Injeksi IV, IM, SC, dan IC</li>
+              <li>Pengambilan sampel darah vena & arteri (AGD)</li>
+              <li><strong>Evaluasi teori langsung</strong> setelah modul selesai</li>
+            </ul>
+          </div>
+          <div class="module-box">
+            <h4><i class="fa-solid fa-kit-medical"></i> Tindakan Mandiri + Evaluasi Teori</h4>
+            <ul>
+              <li>Perawatan luka modern (Wound Care) akut & kronis</li>
+              <li>Teknik penjahitan luka (Suturing) dasar & lanjutan</li>
+              <li><strong>Evaluasi teori langsung</strong> setelah modul selesai</li>
+            </ul>
+          </div>
         </div>
-        <button type="submit" class="btn btn-primary btn-block">Masuk ke Portal</button>
+      </div>
 
-        <div class="mt-3 text-xs text-muted" style="background: var(--primary-light); padding: 0.65rem; border-radius: 10px;">
-          <strong>Akun Demo Siap Uji Coba:</strong><br/>
-          • <b>Admin:</b> <code>admin@haura.id</code> | Sandi: <code>admin123</code><br/>
-          • <b>Peserta:</b> <code>peserta@haura.id</code> | Sandi: <code>peserta123</code>
+      <!-- CUPLIKAN BERITA TERBARU DI BERANDA -->
+      <div class="glass-card">
+        <div class="section-head">
+          <h3><i class="fa-solid fa-newspaper"></i> Berita & Informasi Terbaru</h3>
+          <button class="btn btn-outline btn-sm" onclick="switchPublicTab('berita')">Lihat Semua</button>
         </div>
-      </form>
+        <div id="home-berita-preview" class="media-grid"></div>
+      </div>
 
-      <!-- REGISTRATION FORM (Biodata lengkap otomatis ke Sertifikat, ID Card & HAI Link - Point 7) -->
-      <form id="registerForm" class="hidden" onsubmit="handleRegister(event)">
-        <p class="text-xs text-muted mb-3">Lengkapi biodata dengan benar. Data ini otomatis digunakan untuk pencetakan <b>Sertifikat</b>, <b>ID Card</b>, dan profil <b>HAI Link</b>.</p>
-        <div class="grid-2">
-          <div>
-            <label class="field-label">Nama Lengkap & Gelar (untuk Sertifikat)</label>
-            <input type="text" id="regName" class="input" placeholder="Ns. Nama Lengkap, S.Kep." required />
-          </div>
-          <div>
-            <label class="field-label">NIK / No. Identitas / NIM</label>
-            <input type="text" id="regNik" class="input" placeholder="5202xxxxxxxxxxxx" required />
-          </div>
-          <div>
-            <label class="field-label">Tempat Lahir</label>
-            <input type="text" id="regBirthPlace" class="input" placeholder="Mataram" required />
-          </div>
-          <div>
-            <label class="field-label">Tanggal Lahir</label>
-            <input type="date" id="regBirthDate" class="input" required />
-          </div>
-          <div>
-            <label class="field-label">Jenis Kelamin</label>
-            <select id="regGender" class="input">
-              <option value="Laki-laki">Laki-laki</option>
-              <option value="Perempuan">Perempuan</option>
-            </select>
-          </div>
-          <div>
-            <label class="field-label">Pendidikan Terakhir</label>
-            <input type="text" id="regEducation" class="input" placeholder="S1 Keperawatan / Profesi Ners / D3" required />
-          </div>
-          <div>
-            <label class="field-label">Instansi / Kampus / Rumah Sakit</label>
-            <input type="text" id="regInstitution" class="input" placeholder="RSUD / Universitas..." required />
-          </div>
-          <div>
-            <label class="field-label">No. WhatsApp Aktif</label>
-            <input type="tel" id="regWhatsapp" class="input" placeholder="0813xxxxxxxx" required />
-          </div>
-          <div>
-            <label class="field-label">Email</label>
-            <input type="email" id="regEmail" class="input" placeholder="nama@email.com" required />
-          </div>
-          <div>
-            <label class="field-label">Kata Sandi</label>
-            <input type="password" id="regPassword" class="input" placeholder="Minimal 6 karakter" required />
-          </div>
+      <!-- CUPLIKAN GALERI KEGIATAN DI BERANDA -->
+      <div class="glass-card">
+        <div class="section-head">
+          <h3><i class="fa-solid fa-images"></i> Galeri Foto & Kegiatan</h3>
+          <button class="btn btn-outline btn-sm" onclick="switchPublicTab('galeri')">Lihat Galeri</button>
         </div>
-        <div class="mt-2">
-          <label class="field-label">Alamat Lengkap</label>
-          <input type="text" id="regAddress" class="input" placeholder="Dusun/Jalan, Desa, Kecamatan, Kabupaten" required />
+        <div id="home-galeri-preview" class="media-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB: BERITA (PUBLIK) -->
+    <section id="pub-tab-berita" class="tab-pane hidden">
+      <div class="glass-card">
+        <div class="section-head">
+          <h3><i class="fa-solid fa-newspaper"></i> Berita & Pengumuman Resmi</h3>
         </div>
-        <div class="mt-2 mb-3">
-          <label class="field-label">Foto Profil Resmi (Otomatis terpasang di ID Card & HAI Link)</label>
-          <input type="file" id="regPhoto" class="input" accept="image/*" />
+        <div id="public-berita-list" class="media-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB: GALERI FOTO & KEGIATAN (PUBLIK) -->
+    <section id="pub-tab-galeri" class="tab-pane hidden">
+      <div class="glass-card">
+        <div class="section-head">
+          <h3><i class="fa-solid fa-camera-retro"></i> Galeri Foto & Kegiatan Pelatihan</h3>
         </div>
-        <button type="submit" class="btn btn-primary btn-block">Daftar & Gabung Otomatis ke HAI Link</button>
-      </form>
-    </div>
+        <div id="public-galeri-list" class="media-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB: PENDAFTARAN & CEK SERTIFIKAT (PUBLIK) -->
+    <section id="pub-tab-daftar" class="tab-pane hidden">
+      <div class="glass-card">
+        <div class="section-head">
+          <h3><i class="fa-solid fa-file-signature"></i> Formulir Pendaftaran Batch Pelatihan</h3>
+        </div>
+        <form id="form-pendaftaran-publik" onsubmit="handlePublicRegistration(event)">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Nama Lengkap & Gelar</label>
+              <input type="text" id="reg-nama" class="form-control" placeholder="Contoh: Ns. Budi Santoso, S.Kep." required />
+            </div>
+            <div class="form-group">
+              <label>NIM / NIK / NIRA</label>
+              <input type="text" id="reg-nik" class="form-control" placeholder="Masukkan NIM atau NIK" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Nomor WhatsApp Aktif</label>
+              <input type="tel" id="reg-hp" class="form-control" placeholder="08xxxxxxxxxx" required />
+            </div>
+            <div class="form-group">
+              <label>Pilihan Kelompok / Batch</label>
+              <select id="reg-batch" class="form-control">
+                <option value="Batch Reguler - 10 Pertemuan Klinis">Batch Reguler - 10 Pertemuan Klinis</option>
+                <option value="Batch Intensif Weekend">Batch Intensif Weekend</option>
+                <option value="Workshop Perawatan Luka & Suturing">Workshop Perawatan Luka & Suturing</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">
+            <i class="fa-solid fa-paper-plane"></i> Kirim Pendaftaran & Sinkronkan
+          </button>
+        </form>
+      </div>
+
+      <div class="glass-card">
+        <div class="section-head">
+          <h3><i class="fa-solid fa-certificate"></i> Verifikasi E-Sertifikat</h3>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="cek-sertifikat-input" class="form-control" placeholder="Masukkan Nomor Sertifikat atau Nama Peserta..." />
+          <button class="btn btn-primary" onclick="verifyCertificatePublic()">Cek</button>
+        </div>
+        <div id="hasil-cek-sertifikat" style="margin-top:12px; font-size:13px;"></div>
+      </div>
+    </section>
+
   </main>
 
-  <!-- MAIN AUTHENTICATED PORTAL -->
-  <div id="portalView" class="app-shell hidden">
+  <!-- ========================================================= -->
+  <!-- VIEW 2: DASHBOARD DALAM AKUN (ADMIN / PESERTA - TANPA VIDEO) -->
+  <!-- ========================================================= -->
+  <main id="auth-view" class="container hidden">
 
-    <!-- PROFILE BANNER HEADER (Point 21: Banner, Foto Kiri di dalam Banner, Nama & Angkatan di sebelahnya) -->
-    <section class="profile-banner-wrap no-print">
-      <img id="headerBannerImg" class="profile-banner-img" src="" alt="Banner" />
-      <div class="profile-banner-overlay"></div>
-      <div class="profile-banner-content">
-        <img id="headerAvatarImg" class="profile-avatar-trigger" src="" alt="Foto Profil" onclick="openProfileMenuModal()" title="Klik untuk menu profil, backup PDF, tema & keluar" />
-        <div class="profile-banner-meta">
-          <div id="headerUserName" class="profile-banner-name">Nama Peserta</div>
-          <div class="flex items-center gap-2 mt-2" style="flex-wrap:wrap;">
-            <span id="headerUserBatch" class="profile-banner-batch">🎓 Angkatan I</span>
-            <span id="headerUserRoleBadge" class="badge badge-success">Peserta</span>
+    <!-- SUB-TAB AKUN: RINGKASAN / DASHBOARD -->
+    <section id="auth-tab-dashboard" class="tab-pane">
+      <div class="glass-card">
+        <div class="section-head">
+          <h3><i class="fa-solid fa-gauge-high"></i> <span id="auth-welcome-title">Panel Akun Haura Institute</span></h3>
+          <span id="auth-role-badge" class="sync-badge synced">Admin</span>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-tile">
+            <div class="val" id="stat-peserta">0</div>
+            <div class="lbl">Total Peserta</div>
           </div>
+          <div class="stat-tile">
+            <div class="val" id="stat-berita">0</div>
+            <div class="lbl">Artikel Berita</div>
+          </div>
+          <div class="stat-tile">
+            <div class="val" id="stat-galeri">0</div>
+            <div class="lbl">Foto Kegiatan</div>
+          </div>
+          <div class="stat-tile">
+            <div class="val" id="stat-sertifikat">0</div>
+            <div class="lbl">E-Sertifikat</div>
+          </div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button class="btn btn-primary btn-sm" onclick="manualForceSync()">
+            <i class="fa-solid fa-rotate"></i> Sinkronkan Sekarang
+          </button>
+          <button class="btn btn-outline btn-sm" onclick="switchAuthTab('sbar')">
+            <i class="fa-solid fa-notes-medical"></i> Konsultasi SBAR
+          </button>
+          <button class="btn btn-outline btn-sm" onclick="switchAuthTab('alkes')">
+            <i class="fa-solid fa-bag-shopping"></i> Pemesanan Alkes
+          </button>
+        </div>
+      </div>
+
+      <!-- DAFTAR PESERTA -->
+      <div class="glass-card">
+        <div class="section-head">
+          <h3><i class="fa-solid fa-users"></i> Data Peserta Pelatihan</h3>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nama</th>
+                <th>Batch</th>
+                <th>No. HP</th>
+                <th>Status</th>
+                <th class="admin-only">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-peserta"></tbody>
+          </table>
         </div>
       </div>
     </section>
 
-    <!-- AUTOPLAY UNMUTED INSTITUTIONAL VIDEO (Point 18) -->
-    <section id="promoVideoSection" class="promo-video-card no-print">
-      <video id="promoVideo" autoplay playsinline loop preload="auto"></video>
-      <div class="promo-video-controls">
-        <button id="btnToggleVideoSound" class="btn btn-primary btn-sm" onclick="togglePromoVideoMute()">🔊 Suara Aktif</button>
-        <button class="btn btn-outline btn-sm" style="background:rgba(15,23,42,0.75);color:#fff;" onclick="document.getElementById('promoVideoSection').classList.add('hidden')">✕</button>
+    <!-- SUB-TAB AKUN: KELOLA BERITA (ADMIN) -->
+    <section id="auth-tab-berita" class="tab-pane hidden">
+      <div class="glass-card admin-only">
+        <div class="section-head">
+          <h3><i class="fa-solid fa-pen-to-square"></i> Publikasi & Update Berita</h3>
+        </div>
+        <form id="form-admin-berita" onsubmit="saveBeritaAdmin(event)">
+          <input type="hidden" id="berita-edit-id" />
+          <div class="form-row">
+            <div class="form-group">
+              <label>Judul Berita</label>
+              <input type="text" id="berita-judul" class="form-control" placeholder="Judul berita atau pengumuman..." required />
+            </div>
+            <div class="form-group">
+              <label>Kategori</label>
+              <select id="berita-kategori" class="form-control">
+                <option value="Pelatihan Klinis">Pelatihan Klinis</option>
+                <option value="Pengumuman Batch">Pengumuman Batch</option>
+                <option value="Edukasi Keperawatan">Edukasi Keperawatan</option>
+                <option value="Info Lembaga">Info Lembaga</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Tanggal Publikasi</label>
+              <input type="date" id="berita-tanggal" class="form-control" required />
+            </div>
+            <div class="form-group">
+              <label>Foto Sampul Berita (Otomatis Terkompresi & Tersimpan ke Drive)</label>
+              <input type="file" id="berita-foto-file" class="form-control" accept="image/*" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Ringkasan Singkat</label>
+            <input type="text" id="berita-ringkasan" class="form-control" placeholder="Ringkasan 1-2 kalimat..." required />
+          </div>
+          <div class="form-group">
+            <label>Isi Berita Lengkap</label>
+            <textarea id="berita-isi" class="form-control" rows="4" placeholder="Tulis isi lengkap berita di sini..." required></textarea>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="submit" class="btn btn-primary">
+              <i class="fa-solid fa-floppy-disk"></i> Simpan & Publikasikan Berita
+            </button>
+            <button type="button" class="btn btn-outline" onclick="resetBeritaForm()">Reset</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="glass-card">
+        <div class="section-head">
+          <h3><i class="fa-solid fa-newspaper"></i> Daftar Berita Terbit</h3>
+        </div>
+        <div id="admin-berita-list" class="media-grid"></div>
       </div>
     </section>
 
-    <!-- QUICK SHORTCUTS BAR (Access secondary modules seamlessly) -->
-    <div id="quickModuleStrip" class="flex gap-2 mb-3 no-print" style="overflow-x:auto; padding-bottom:4px;"></div>
-
-    <!-- DYNAMIC VIEWPORT CONTAINER -->
-    <main id="mainViewport"></main>
-
-  </div>
-
-  <!-- FLOATING PERSISTENT MINI MUSIC PLAYER (Point 3) -->
-  <div id="miniMusicBar" class="mini-music-bar hidden no-print">
-    <div class="flex items-center gap-2" style="min-width:0; flex:1;" id="miniMusicInfo">
-      <img id="miniMusicCover" src="" alt="Cover" style="width:38px;height:38px;border-radius:8px;object-fit:cover;background:#0f172a;" />
-      <div style="min-width:0;">
-        <div id="miniMusicTitle" class="text-xs font-bold" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Belum ada lagu</div>
-        <div id="miniMusicArtist" class="text-xs text-muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">HAI Music</div>
+    <!-- SUB-TAB AKUN: KELOLA GALERI FOTO & KEGIATAN (ADMIN) -->
+    <section id="auth-tab-galeri" class="tab-pane hidden">
+      <div class="glass-card admin-only">
+        <div class="section-head">
+          <h3><i class="fa-solid fa-cloud-arrow-up"></i> Unggah Foto & Dokumentasi Kegiatan</h3>
+        </div>
+        <form id="form-admin-galeri" onsubmit="saveGaleriAdmin(event)">
+          <input type="hidden" id="galeri-edit-id" />
+          <div class="form-row">
+            <div class="form-group">
+              <label>Judul Kegiatan</label>
+              <input type="text" id="galeri-judul" class="form-control" placeholder="Contoh: Praktik Pemasangan Infus & Injeksi Kelompok 7" required />
+            </div>
+            <div class="form-group">
+              <label>Tanggal Kegiatan</label>
+              <input type="date" id="galeri-tanggal" class="form-control" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Pilih Foto Kegiatan</label>
+            <input type="file" id="galeri-foto-file" class="form-control" accept="image/*" />
+          </div>
+          <div class="form-group">
+            <label>Deskripsi Kegiatan</label>
+            <textarea id="galeri-deskripsi" class="form-control" rows="2" placeholder="Keterangan singkat dokumentasi kegiatan..." required></textarea>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="submit" class="btn btn-primary">
+              <i class="fa-solid fa-image"></i> Simpan ke Galeri & Sinkronkan
+            </button>
+            <button type="button" class="btn btn-outline" onclick="resetGaleriForm()">Reset</button>
+          </div>
+        </form>
       </div>
-    </div>
-    <div class="flex items-center gap-2">
-      <button class="btn btn-soft btn-sm" onclick="prevTrack()">⏮</button>
-      <button id="btnMiniPlayPause" class="btn btn-primary btn-sm" onclick="togglePlayPause()">▶️</button>
-      <button class="btn btn-soft btn-sm" onclick="nextTrack()">⏭</button>
-      <button id="btnMinimizeMusic" class="btn btn-outline btn-sm" onclick="toggleMinimizeMusic()" title="Minimize/Expand">🗕</button>
+
+      <div class="glass-card">
+        <div class="section-head">
+          <h3><i class="fa-solid fa-images"></i> Arsip Galeri Kegiatan</h3>
+        </div>
+        <div id="admin-galeri-list" class="media-grid"></div>
+      </div>
+    </section>
+
+    <!-- SUB-TAB AKUN: KONSULTASI SBAR & ALKES -->
+    <section id="auth-tab-sbar" class="tab-pane hidden">
+      <div class="glass-card">
+        <div class="section-head">
+          <h3><i class="fa-solid fa-notes-medical"></i> Konsultasi Klinis SBAR</h3>
+        </div>
+        <form onsubmit="submitSbarForm(event)">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Nama Pengirim</label>
+              <input type="text" id="sbar-nama" class="form-control" required />
+            </div>
+            <div class="form-group">
+              <label>No. WhatsApp</label>
+              <input type="tel" id="sbar-hp" class="form-control" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>S - Situation (Situasi Klinis)</label>
+            <textarea id="sbar-s" class="form-control" rows="2" required></textarea>
+          </div>
+          <div class="form-group">
+            <label>B - Background (Latar Belakang)</label>
+            <textarea id="sbar-b" class="form-control" rows="2" required></textarea>
+          </div>
+          <div class="form-group">
+            <label>A - Assessment (Pengkajian)</label>
+            <textarea id="sbar-a" class="form-control" rows="2" required></textarea>
+          </div>
+          <div class="form-group">
+            <label>R - Recommendation (Rekomendasi / Pertanyaan)</label>
+            <textarea id="sbar-r" class="form-control" rows="2" required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary">Kirim Konsultasi SBAR</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- SUB-TAB AKUN: PEMESANAN ALKES -->
+    <section id="auth-tab-alkes" class="tab-pane hidden">
+      <div class="glass-card">
+        <div class="section-head">
+          <h3><i class="fa-solid fa-kit-medical"></i> Pemesanan Paket Alat Kesehatan</h3>
+        </div>
+        <form onsubmit="submitAlkesForm(event)">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Nama Pemesan</label>
+              <input type="text" id="alkes-nama" class="form-control" required />
+            </div>
+            <div class="form-group">
+              <label>No. WhatsApp</label>
+              <input type="tel" id="alkes-hp" class="form-control" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Paket / Item Alkes</label>
+              <select id="alkes-item" class="form-control">
+                <option value="Set Minor Surgery & Suturing Lengkap">Set Minor Surgery & Suturing Lengkap</option>
+                <option value="Paket Praktik IV Cannulation & Injeksi">Paket Praktik IV Cannulation & Injeksi</option>
+                <option value="Paket Modern Wound Care Dressing">Paket Modern Wound Care Dressing</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Jumlah Paket</label>
+              <input type="number" id="alkes-jumlah" class="form-control" value="1" min="1" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Alamat Pengiriman</label>
+            <textarea id="alkes-alamat" class="form-control" rows="2" required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary">Kirim Pesanan Alkes</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- SUB-TAB AKUN: PENGATURAN BRANDING LOGO PWA, VIDEO & SERTIFIKAT (ADMIN) -->
+    <section id="auth-tab-pengaturan" class="tab-pane hidden">
+      <div class="glass-card admin-only">
+        <div class="section-head">
+          <h3><i class="fa-solid fa-sliders"></i> Pengaturan Aplikasi, Logo PWA & Video Dashboard Awal</h3>
+        </div>
+
+        <div class="form-group">
+          <label>Upload Logo Aplikasi (Otomatis jadi Logo PWA & Icon Tab Browser)</label>
+          <input type="file" id="setting-logo-file" class="form-control" accept="image/*" onchange="handleLogoUpload(event)" />
+          <small style="color:var(--text-muted); display:block; margin-top:4px;">Gunakan rasio persegi (1:1) agar ikon tab browser dan ikon layar utama PWA tampak presisi.</small>
+        </div>
+
+        <form onsubmit="saveAppSettings(event)">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Nama Aplikasi / Lembaga</label>
+              <input type="text" id="setting-app-name" class="form-control" value="Haura Institute" required />
+            </div>
+            <div class="form-group">
+              <label>Subjudul / Tagline</label>
+              <input type="text" id="setting-app-tagline" class="form-control" value="Pelatihan Keterampilan Klinis Keperawatan" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>URL Video Dashboard Awal (YouTube Embed / Link MP4 — Hanya Tampil di Halaman Awal)</label>
+            <input type="url" id="setting-video-url" class="form-control" placeholder="https://www.youtube.com/embed/..." />
+          </div>
+          <button type="submit" class="btn btn-primary">
+            <i class="fa-solid fa-check"></i> Simpan Pengaturan & Sinkronkan
+          </button>
+        </form>
+      </div>
+
+      <!-- TERBITKAN E-SERTIFIKAT (ADMIN) -->
+      <div class="glass-card admin-only">
+        <div class="section-head">
+          <h3><i class="fa-solid fa-award"></i> Terbitkan E-Sertifikat Peserta</h3>
+        </div>
+        <form onsubmit="issueCertificateAdmin(event)">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Nomor Sertifikat</label>
+              <input type="text" id="cert-nomor" class="form-control" placeholder="HI/2026/SKP/001" required />
+            </div>
+            <div class="form-group">
+              <label>Nama Lengkap Peserta</label>
+              <input type="text" id="cert-nama" class="form-control" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Nama Program Pelatihan</label>
+              <input type="text" id="cert-program" class="form-control" value="Pelatihan Keterampilan Klinis Keperawatan (10 Pertemuan)" required />
+            </div>
+            <div class="form-group">
+              <label>Tanggal Terbit</label>
+              <input type="date" id="cert-tanggal" class="form-control" required />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Terbitkan Sertifikat</button>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- FLOATING ROUNDED BOTTOM NAVIGATION BAR (MELAYANG)         -->
+  <!-- ========================================================= -->
+  <div class="floating-nav-wrapper">
+    <!-- Nav Publik -->
+    <nav id="public-bottom-nav" class="floating-nav" aria-label="Menu Navigasi Utama">
+      <button class="nav-item active" data-tab="beranda" onclick="switchPublicTab('beranda')">
+        <i class="fa-solid fa-house"></i>
+        <span>Beranda</span>
+      </button>
+      <button class="nav-item" data-tab="berita" onclick="switchPublicTab('berita')">
+        <i class="fa-solid fa-newspaper"></i>
+        <span>Berita</span>
+      </button>
+      <button class="nav-item" data-tab="galeri" onclick="switchPublicTab('galeri')">
+        <i class="fa-solid fa-images"></i>
+        <span>Galeri</span>
+      </button>
+      <button class="nav-item" data-tab="daftar" onclick="switchPublicTab('daftar')">
+        <i class="fa-solid fa-file-signature"></i>
+        <span>Daftar</span>
+      </button>
+    </nav>
+
+    <!-- Nav Dalam Akun (Admin / Peserta) -->
+    <nav id="auth-bottom-nav" class="floating-nav hidden" aria-label="Menu Navigasi Akun">
+      <button class="nav-item active" data-tab="dashboard" onclick="switchAuthTab('dashboard')">
+        <i class="fa-solid fa-gauge"></i>
+        <span>Panel</span>
+      </button>
+      <button class="nav-item" data-tab="berita" onclick="switchAuthTab('berita')">
+        <i class="fa-solid fa-newspaper"></i>
+        <span>Berita</span>
+      </button>
+      <button class="nav-item" data-tab="galeri" onclick="switchAuthTab('galeri')">
+        <i class="fa-solid fa-images"></i>
+        <span>Galeri</span>
+      </button>
+      <button class="nav-item" data-tab="sbar" onclick="switchAuthTab('sbar')">
+        <i class="fa-solid fa-stethoscope"></i>
+        <span>SBAR</span>
+      </button>
+      <button class="nav-item admin-only" data-tab="pengaturan" onclick="switchAuthTab('pengaturan')">
+        <i class="fa-solid fa-sliders"></i>
+        <span>Pengaturan</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL LOGIN RESMI (TANPA TEKS AKUN DEMO) -->
+  <div id="login-modal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:420px;">
+      <button class="modal-close" onclick="closeModal('login-modal')"><i class="fa-solid fa-xmark"></i></button>
+      <h3 style="font-size:18px; font-weight:800; margin-bottom:6px;">Masuk ke Portal Akun</h3>
+      <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:16px;">Silakan masuk menggunakan akun Admin atau Nomor WhatsApp Peserta terdaftar.</p>
+      <form onsubmit="handleLoginSubmit(event)">
+        <div class="form-group">
+          <label>ID Pengguna / Nomor WhatsApp</label>
+          <input type="text" id="login-username" class="form-control" placeholder="Masukkan ID Admin atau No. HP" required />
+        </div>
+        <div class="form-group">
+          <label>Kata Sandi / PIN</label>
+          <input type="password" id="login-password" class="form-control" placeholder="Masukkan kata sandi" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">
+          <i class="fa-solid fa-lock-open"></i> Masuk Sekarang
+        </button>
+      </form>
     </div>
   </div>
 
-  <!-- BOTTOM NAVIGATION BAR (Points 25, 26, 27) -->
-  <nav id="bottomNav" class="bottom-nav hidden no-print"></nav>
-
-  <!-- UNIVERSAL MODAL CONTAINER -->
-  <div id="modalBackdrop" class="modal-backdrop hidden no-print" onclick="if(event.target===this) closeModal()">
-    <div id="modalContent" class="modal-box"></div>
+  <!-- MODAL BACA BERITA LENGKAP / PREVIEW GALERI -->
+  <div id="detail-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <button class="modal-close" onclick="closeModal('detail-modal')"><i class="fa-solid fa-xmark"></i></button>
+      <div id="detail-modal-content"></div>
+    </div>
   </div>
 
-  <script src="./app.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
