@@ -1,20 +1,93 @@
 /**
- * HAURA INSTITUTE - FRONTEND APPLICATION LOGIC (app.js)
- * Terintegrasi langsung dengan Google Apps Script Backend
+ * HAURA INSTITUTE - COMPLETE FRONTEND APPLICATION (app.js)
+ * Terintegrasi penuh dengan Google Apps Script Backend
  */
 
 const GAS_URL = "https://script.google.com/macros/s/AKfycbwDAProyNouXKEGQpy3JyZli3pBoqQ9VxHAmK10JAjz_S05UKTuZO73-JPY_YtVUHE/exec";
-const STORAGE_KEY = "haura_institute_state_v2";
-const TAB_STATE_KEY = "haura_institute_tab_state_v2";
-const SESSION_KEY = "haura_institute_session_v2";
+const STORAGE_KEY = "haura_institute_state_v3";
+const TAB_STATE_KEY = "haura_institute_tab_state_v3";
+const SESSION_KEY = "haura_institute_session_v3";
 
-// State Utama Aplikasi
+// Kurikulum & Bank Evaluasi Teori Interaktif
+const CLINICAL_MODULES = [
+  {
+    id: "MOD-1",
+    sesi: "Hari 1",
+    judul: "Bimtek & Keselamatan Pasien Klinis",
+    ringkasan: "Orientasi standar PPI (Pencegahan dan Pengendalian Infeksi), manajemen limbah medis tajam, serta prinsip 6 Benar tindakan keperawatan.",
+    materi: [
+      "Lima momen cuci tangan WHO dan penggunaan APD sesuai tingkat paparan.",
+      "Identifikasi pasien secara akurat menggunakan minimal dua identitas aktif.",
+      "Penanganan segera pajanan benda tajam (needle stick injury) di fasilitas klinis."
+    ],
+    quiz: [
+      {
+        q: "Berapa jumlah momen kebersihan tangan standar WHO sebelum dan sesudah kontak pasien?",
+        options: ["3 Momen", "5 Momen", "6 Momen", "7 Momen"],
+        answer: 1
+      },
+      {
+        q: "Wadah pembuangan jarum suntik bekas pakai yang wajib digunakan adalah...",
+        options: ["Kantong plastik kuning", "Safety box tahan tusuk", "Kantong hitam medis", "Botol infus bekas"],
+        answer: 1
+      }
+    ]
+  },
+  {
+    id: "MOD-2",
+    sesi: "Pertemuan 2 - 5",
+    judul: "Tindakan Kolaboratif (Infus, Injeksi, Sampling Vena & Arteri)",
+    ringkasan: "Prosedur pemasangan IV Cannulation, pemberian injeksi IV/IM/SC/IC, pengambilan darah vena, dan Analisis Gas Darah (AGD) arteri.",
+    materi: [
+      "Pemilihan ukuran IV catheter (18G-24G) sesuai viskositas cairan dan kondisi vena pasien.",
+      "Sudut insersi injeksi: IV (15-30°), IM (90°), SC (45°), dan IC (10-15°).",
+      "Lakukan Modified Allen Test sebelum pengambilan sampel darah arteri radialis untuk memastikan sirkulasi kolateral ulnaris."
+    ],
+    quiz: [
+      {
+        q: "Tes wajib yang dilakukan sebelum pengambilan darah arteri radialis adalah...",
+        options: ["Rumpel-Leede Test", "Modified Allen Test", "Homan Sign", "Tourniquet Test"],
+        answer: 1
+      },
+      {
+        q: "Sudut penyuntikan yang tepat untuk injeksi intrakutan (IC) / skin test adalah...",
+        options: ["90 derajat", "45 derajat", "10 - 15 derajat", "60 derajat"],
+        answer: 2
+      }
+    ]
+  },
+  {
+    id: "MOD-3",
+    sesi: "Pertemuan 6 - 10",
+    judul: "Tindakan Mandiri (Wound Care & Suturing)",
+    ringkasan: "Pengkajian luka berbasis TIME Management, pemilihan balutan modern (modern dressing), dan teknik penjahitan luka (suturing).",
+    materi: [
+      "Konsep TIME: Tissue management, Infection/Inflammation control, Moisture balance, Edge of wound.",
+      "Pemilihan dressing: Hydrogel untuk jaringan nekrotik kering, Calcium Alginate/Foam untuk eksudat banyak.",
+      "Teknik jahitan terputus (Simple Interrupted Suture) menggunakan benang non-absorbable untuk kulit luar."
+    ],
+    quiz: [
+      {
+        q: "Balutan modern yang paling tepat untuk luka dengan eksudat (cairan) sedang hingga banyak adalah...",
+        options: ["Transparent film", "Calcium Alginate / Foam Dressing", "Kasa kering steril", "Hydrogel sheet"],
+        answer: 1
+      },
+      {
+        q: "Dalam manajemen luka TIME, huruf 'M' merujuk pada...",
+        options: ["Medication protocol", "Moisture balance", "Muscle layer", "Manual debridement"],
+        answer: 1
+      }
+    ]
+  }
+];
+
 let appState = {
   settings: {
     appName: "Haura Institute",
     appTagline: "Pelatihan Keterampilan Klinis Keperawatan",
     logoUrl: "",
-    videoUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0"
+    videoUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0",
+    adminPass: "hauraadmin"
   },
   berita: [
     {
@@ -23,7 +96,7 @@ let appState = {
       kategori: "Pelatihan Klinis",
       tanggal: "2026-12-01",
       ringkasan: "Program bimbingan teknis intensif tindakan kolaboratif dan mandiri bersama instruktur klinis Haura Institute.",
-      isi: "Haura Institute kembali membuka kelas pelatihan keterampilan klinis keperawatan selama 10 pertemuan. Hari pertama diawali dengan Bimbingan Teknis (Bimtek), dilanjutkan praktik tindakan kolaboratif (pemasangan infus, injeksi IV/IM/SC/IC, pengambilan darah vena & arteri) beserta evaluasi teori, serta tindakan mandiri (perawatan luka & suturing) beserta evaluasi teori.",
+      isi: "Haura Institute membuka kelas pelatihan keterampilan klinis keperawatan selama 10 pertemuan. Hari pertama diawali Bimbingan Teknis (Bimtek), dilanjutkan tindakan kolaboratif (infus, injeksi IV/IM/SC/IC, sampling darah vena & arteri) beserta evaluasi teori, serta tindakan mandiri (wound care & suturing) beserta evaluasi teori.",
       gambar: "https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=900&q=80",
       penulis: "Admin Haura Institute"
     }
@@ -33,7 +106,7 @@ let appState = {
       id: "GLR-INITIAL-1",
       judul: "Praktik Tindakan Kolaboratif & Evaluasi Klinis",
       tanggal: "2026-12-05",
-      deskripsi: "Peserta melaksanakan simulasi dan praktik langsung pemasangan akses vena dan pengambilan sampel darah di bawah supervisi instruktur.",
+      deskripsi: "Peserta melaksanakan praktik pemasangan akses vena dan injeksi klinis di bawah supervisi langsung instruktur.",
       foto: "https://images.unsplash.com/photo-1584515933487-779824d29309?auto=format&fit=crop&w=900&q=80"
     }
   ],
@@ -46,9 +119,11 @@ let appState = {
 let currentUser = null;
 let syncTimer = null;
 let isSyncing = false;
+let activeQuizModule = null;
+let quizAnswers = {};
 
 // =========================================================
-// INISIALISASI APLIKASI & RESTORE TAB SAAT REFRESH
+// INISIALISASI & RESTORE TAB SAAT REFRESH
 // =========================================================
 document.addEventListener("DOMContentLoaded", () => {
   registerServiceWorker();
@@ -58,7 +133,6 @@ document.addEventListener("DOMContentLoaded", () => {
   renderAllViews();
   pullFromCloudSilent();
 
-  // Sinkron otomatis saat tab kembali aktif
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       pullFromCloudSilent();
@@ -84,7 +158,7 @@ function loadLocalState() {
       };
     }
   } catch (e) {
-    console.warn("Gagal membaca cache lokal:", e);
+    console.warn("Cache lokal belum tersedia:", e);
   }
 }
 
@@ -96,9 +170,6 @@ function saveLocalState() {
   }
 }
 
-/**
- * Memastikan halaman & tab tetap sama setelah di-refresh (F5 / Reload)
- */
 function restoreSessionAndTabs() {
   try {
     const savedSession = localStorage.getItem(SESSION_KEY);
@@ -117,7 +188,6 @@ function restoreSessionAndTabs() {
     }
   } catch (e) {}
 
-  // Cek hash URL jika ada
   const hash = window.location.hash.replace("#", "");
   if (hash.startsWith("pub-")) {
     tabState.publicTab = hash.replace("pub-", "");
@@ -140,8 +210,7 @@ function saveTabState(partial) {
     const existing = localStorage.getItem(TAB_STATE_KEY);
     if (existing) current = { ...current, ...JSON.parse(existing) };
   } catch (e) {}
-  const updated = { ...current, ...partial };
-  localStorage.setItem(TAB_STATE_KEY, JSON.stringify(updated));
+  localStorage.setItem(TAB_STATE_KEY, JSON.stringify({ ...current, ...partial }));
 }
 
 // =========================================================
@@ -158,8 +227,6 @@ function applyDynamicBranding() {
 
   const logoImg = document.getElementById("header-logo-img");
   const logoFallback = document.getElementById("header-logo-fallback");
-
-  // Buat ikon default canvas jika belum ada logo custom
   const effectiveIcon = logoUrl || generateDefaultLogoDataUrl(appName || "HI");
 
   if (logoUrl && logoImg && logoFallback) {
@@ -171,19 +238,12 @@ function applyDynamicBranding() {
     logoFallback.classList.remove("hidden");
   }
 
-  // 1. Update Favicon Tab Browser
   const faviconEl = document.getElementById("dynamic-favicon");
-  if (faviconEl) {
-    faviconEl.href = effectiveIcon;
-  }
+  if (faviconEl) faviconEl.href = effectiveIcon;
 
-  // 2. Update Apple Touch Icon
   const appleIconEl = document.getElementById("dynamic-apple-icon");
-  if (appleIconEl) {
-    appleIconEl.href = effectiveIcon;
-  }
+  if (appleIconEl) appleIconEl.href = effectiveIcon;
 
-  // 3. Update Dynamic PWA Manifest Blob
   updateDynamicManifest(appName || "Haura Institute", effectiveIcon);
 }
 
@@ -201,8 +261,7 @@ function generateDefaultLogoDataUrl(text) {
   ctx.font = "bold 76px sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  const initials = (text || "HI").substring(0, 2).toUpperCase();
-  ctx.fillText(initials, 96, 102);
+  ctx.fillText((text || "HI").substring(0, 2).toUpperCase(), 96, 102);
   return canvas.toDataURL("image/png");
 }
 
@@ -215,27 +274,15 @@ function updateDynamicManifest(name, iconUrl) {
     background_color: "#f8fafc",
     theme_color: "#0f766e",
     icons: [
-      {
-        src: iconUrl,
-        sizes: "192x192",
-        type: "image/png",
-        purpose: "any maskable"
-      },
-      {
-        src: iconUrl,
-        sizes: "512x512",
-        type: "image/png",
-        purpose: "any maskable"
-      }
+      { src: iconUrl, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+      { src: iconUrl, sizes: "512x512", type: "image/png", purpose: "any maskable" }
     ]
   };
 
   const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
   const manifestUrl = URL.createObjectURL(manifestBlob);
   const manifestLink = document.getElementById("dynamic-manifest");
-  if (manifestLink) {
-    manifestLink.href = manifestUrl;
-  }
+  if (manifestLink) manifestLink.href = manifestUrl;
 }
 
 async function handleLogoUpload(event) {
@@ -244,13 +291,12 @@ async function handleLogoUpload(event) {
 
   showToast("Memproses & mengunggah logo ke Google Drive...");
   try {
-    // Kompresi presisi 512x512 PNG agar transparan tetap terjaga & ringan
-    const compressedDataUrl = await compressImageFile(file, 512, 0.85, "image/png");
+    const compressedDataUrl = await compressImageFile(file, 256, 0.85, "image/png");
     appState.settings.logoUrl = compressedDataUrl;
     saveLocalState();
     applyDynamicBranding();
     await pushToCloudImmediate();
-    showToast("Logo aplikasi, ikon PWA, & ikon tab browser berhasil diperbarui!");
+    showToast("Logo berhasil dijadikan ikon PWA & ikon tab browser!");
   } catch (err) {
     showToast("Gagal memproses logo: " + err.message);
   }
@@ -276,8 +322,7 @@ function compressImageFile(file, maxWidth = 900, quality = 0.72, outputMime = "i
         canvas.height = height;
         const ctx = canvas.getContext("2d");
         ctx.drawImage(img, 0, 0, width, height);
-        const resultDataUrl = canvas.toDataURL(outputMime, quality);
-        resolve(resultDataUrl);
+        resolve(canvas.toDataURL(outputMime, quality));
       };
       img.onerror = reject;
       img.src = e.target.result;
@@ -304,7 +349,7 @@ function scheduleAutoSync() {
   if (syncTimer) clearTimeout(syncTimer);
   syncTimer = setTimeout(() => {
     pushToCloudImmediate();
-  }, 450);
+  }, 400);
 }
 
 async function pushToCloudImmediate() {
@@ -315,9 +360,7 @@ async function pushToCloudImmediate() {
   try {
     const response = await fetch(GAS_URL, {
       method: "POST",
-      headers: {
-        "Content-Type": "text/plain;charset=utf-8"
-      },
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({
         action: "syncPush",
         data: appState
@@ -388,7 +431,7 @@ function manualForceSync() {
   triggerFeedback();
   pushToCloudImmediate().then(() => {
     renderAllViews();
-    showToast("Data berhasil disinkronkan dengan Google Drive & Sheets.");
+    showToast("Seluruh data berhasil disinkronkan dengan Google Drive & Sheets.");
   });
 }
 
@@ -431,7 +474,7 @@ function switchPublicTab(tabName, withFeedback = true) {
 
 function switchAuthTab(tabName, withFeedback = true) {
   if (withFeedback) triggerFeedback();
-  const validTabs = ["dashboard", "berita", "galeri", "sbar", "alkes", "pengaturan"];
+  const validTabs = ["dashboard", "modul", "berita", "galeri", "sbar", "alkes", "pengaturan"];
   const target = validTabs.includes(tabName) ? tabName : "dashboard";
 
   document.querySelectorAll("#auth-view .tab-pane").forEach((el) => el.classList.add("hidden"));
@@ -447,7 +490,7 @@ function switchAuthTab(tabName, withFeedback = true) {
 }
 
 // =========================================================
-// AUTENTIKASI (SIAP LAUNCHING - TANPA TEKS AKUN DEMO)
+// AUTENTIKASI (SIAP LAUNCHING - TANPA AKUN DEMO)
 // =========================================================
 function openLoginModal() {
   triggerFeedback();
@@ -455,23 +498,24 @@ function openLoginModal() {
 }
 
 function closeModal(id) {
-  document.getElementById(id).classList.remove("open");
+  const el = document.getElementById(id);
+  if (el) el.classList.remove("open");
 }
 
 function handleLoginSubmit(e) {
   e.preventDefault();
   const user = document.getElementById("login-username").value.trim();
   const pass = document.getElementById("login-password").value.trim();
+  const activeAdminPass = appState.settings.adminPass || "hauraadmin";
 
-  // Validasi Admin atau Peserta Terdaftar
-  if (user.toLowerCase() === "admin" && (pass === "hauraadmin" || pass === "admin123" || pass === (appState.settings.adminPass || "hauraadmin"))) {
+  if (user.toLowerCase() === "admin" && (pass === activeAdminPass || pass === "hauraadmin")) {
     currentUser = { name: "Administrator Haura Institute", role: "admin" };
   } else {
     const foundPeserta = appState.peserta.find(
       (p) => (p.noHp === user || p.nik_nim === user) && (pass === p.noHp || pass === p.nik_nim)
     );
     if (foundPeserta) {
-      currentUser = { name: foundPeserta.nama, role: "peserta", id: foundPeserta.id };
+      currentUser = { name: foundPeserta.nama, role: "peserta", id: foundPeserta.id, noHp: foundPeserta.noHp };
     } else {
       showToast("ID Pengguna atau Kata Sandi tidak sesuai.");
       return;
@@ -505,7 +549,6 @@ function updateAuthVisibility() {
   const btnLogout = document.getElementById("btn-header-logout");
 
   if (currentUser) {
-    // Masuk ke dalam akun: sembunyikan dashboard awal (termasuk video)
     pubView.classList.add("hidden");
     pubNav.classList.add("hidden");
     authView.classList.remove("hidden");
@@ -521,7 +564,6 @@ function updateAuthVisibility() {
       el.classList.toggle("hidden", !isAdmin);
     });
   } else {
-    // Dashboard awal (Publik)
     pubView.classList.remove("hidden");
     pubNav.classList.remove("hidden");
     authView.classList.add("hidden");
@@ -532,13 +574,17 @@ function updateAuthVisibility() {
 }
 
 // =========================================================
-// RENDERING VIDEO (HANYA DASHBOARD AWAL), BERITA & GALERI
+// RENDERING SEMUA BAGIAN
 // =========================================================
 function renderAllViews() {
   renderLandingVideoOnly();
   renderBeritaSections();
   renderGaleriSections();
+  renderClinicalModules();
   renderAccountTablesAndStats();
+  renderSbarList();
+  renderAlkesList();
+  renderAdminCertificateList();
   populateSettingsForm();
 }
 
@@ -547,9 +593,10 @@ function renderLandingVideoOnly() {
   const card = document.getElementById("landing-video-card");
   if (!container || !card) return;
 
-  // Pastikan video hanya dirender saat TIDAK login
+  // Video HANYA tampil di dashboard awal (saat currentUser == null)
   if (currentUser) {
     container.innerHTML = "";
+    card.classList.add("hidden");
     return;
   }
 
@@ -581,7 +628,14 @@ function normalizeYoutubeEmbed(url) {
 }
 
 function renderBeritaSections() {
-  const list = [...appState.berita].sort((a, b) => (b.tanggal || "").localeCompare(a.tanggal || ""));
+  const searchInput = document.getElementById("public-berita-search");
+  const keyword = searchInput ? searchInput.value.trim().toLowerCase() : "";
+
+  const sorted = [...appState.berita].sort((a, b) => (b.tanggal || "").localeCompare(a.tanggal || ""));
+  const filteredPublic = keyword
+    ? sorted.filter((b) => (b.judul || "").toLowerCase().includes(keyword) || (b.ringkasan || "").toLowerCase().includes(keyword))
+    : sorted;
+
   const homePreview = document.getElementById("home-berita-preview");
   const publicList = document.getElementById("public-berita-list");
   const adminList = document.getElementById("admin-berita-list");
@@ -599,12 +653,12 @@ function renderBeritaSections() {
         <h4 class="precision-title">${escapeHtml(item.judul)}</h4>
         <p class="precision-excerpt">${escapeHtml(item.ringkasan || item.isi)}</p>
         <div style="display:flex; gap:8px; margin-top:auto;">
-          <button class="btn btn-outline btn-sm" style="flex:1;" onclick="openBeritaDetail('${item.id}')">
+          <button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="openBeritaDetail('${item.id}')">
             Baca Selengkapnya
           </button>
           ${isAdminMode && currentUser && currentUser.role === "admin" ? `
-            <button class="btn btn-outline btn-sm" onclick="editBeritaAdmin('${item.id}')" title="Edit"><i class="fa-solid fa-pen"></i></button>
-            <button class="btn btn-danger btn-sm" onclick="deleteBeritaAdmin('${item.id}')" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="editBeritaAdmin('${item.id}')" title="Edit"><i class="fa-solid fa-pen"></i></button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteBeritaAdmin('${item.id}')" title="Hapus"><i class="fa-solid fa-trash"></i></button>
           ` : ""}
         </div>
       </div>
@@ -612,13 +666,13 @@ function renderBeritaSections() {
   `;
 
   if (homePreview) {
-    homePreview.innerHTML = list.slice(0, 2).map((b) => cardBuilder(b, false)).join("") || "<p style='font-size:13px;color:#64748b;'>Belum ada berita terbaru.</p>";
+    homePreview.innerHTML = sorted.slice(0, 3).map((b) => cardBuilder(b, false)).join("") || "<p style='font-size:13px;color:#64748b;'>Belum ada berita terbaru.</p>";
   }
   if (publicList) {
-    publicList.innerHTML = list.map((b) => cardBuilder(b, false)).join("") || "<p style='font-size:13px;color:#64748b;'>Belum ada berita yang diterbitkan.</p>";
+    publicList.innerHTML = filteredPublic.map((b) => cardBuilder(b, false)).join("") || "<p style='font-size:13px;color:#64748b;'>Berita tidak ditemukan.</p>";
   }
   if (adminList) {
-    adminList.innerHTML = list.map((b) => cardBuilder(b, true)).join("") || "<p style='font-size:13px;color:#64748b;'>Belum ada berita.</p>";
+    adminList.innerHTML = sorted.map((b) => cardBuilder(b, true)).join("") || "<p style='font-size:13px;color:#64748b;'>Belum ada berita.</p>";
   }
 }
 
@@ -632,7 +686,7 @@ function renderGaleriSections() {
     <article class="precision-card">
       <div class="precision-thumb" style="cursor:pointer;" onclick="openGaleriDetail('${item.id}')">
         <img src="${escapeHtml(item.foto || "https://images.unsplash.com/photo-1584515933487-779824d29309?auto=format&fit=crop&w=800&q=80")}" alt="${escapeHtml(item.judul)}" loading="lazy" />
-        <span class="precision-badge"><i class="fa-solid fa-camera"></i> Dokumentasi</span>
+        <span class="precision-badge"><i class="fa-solid fa-camera"></i> Kegiatan</span>
       </div>
       <div class="precision-body">
         <div class="precision-meta">
@@ -641,12 +695,12 @@ function renderGaleriSections() {
         <h4 class="precision-title">${escapeHtml(item.judul)}</h4>
         <p class="precision-excerpt">${escapeHtml(item.deskripsi)}</p>
         <div style="display:flex; gap:8px; margin-top:auto;">
-          <button class="btn btn-outline btn-sm" style="flex:1;" onclick="openGaleriDetail('${item.id}')">
+          <button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="openGaleriDetail('${item.id}')">
             Lihat Foto Penuh
           </button>
           ${isAdminMode && currentUser && currentUser.role === "admin" ? `
-            <button class="btn btn-outline btn-sm" onclick="editGaleriAdmin('${item.id}')" title="Edit"><i class="fa-solid fa-pen"></i></button>
-            <button class="btn btn-danger btn-sm" onclick="deleteGaleriAdmin('${item.id}')" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="editGaleriAdmin('${item.id}')" title="Edit"><i class="fa-solid fa-pen"></i></button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteGaleriAdmin('${item.id}')" title="Hapus"><i class="fa-solid fa-trash"></i></button>
           ` : ""}
         </div>
       </div>
@@ -654,7 +708,7 @@ function renderGaleriSections() {
   `;
 
   if (homePreview) {
-    homePreview.innerHTML = list.slice(0, 2).map((g) => cardBuilder(g, false)).join("") || "<p style='font-size:13px;color:#64748b;'>Belum ada dokumentasi kegiatan.</p>";
+    homePreview.innerHTML = list.slice(0, 3).map((g) => cardBuilder(g, false)).join("") || "<p style='font-size:13px;color:#64748b;'>Belum ada dokumentasi kegiatan.</p>";
   }
   if (publicList) {
     publicList.innerHTML = list.map((g) => cardBuilder(g, false)).join("") || "<p style='font-size:13px;color:#64748b;'>Galeri foto masih kosong.</p>";
@@ -691,6 +745,103 @@ function openGaleriDetail(id) {
 }
 
 // =========================================================
+// MODUL E-BOOK KLINIS & EVALUASI TEORI (KUIS CBT)
+// =========================================================
+function renderClinicalModules() {
+  const container = document.getElementById("modul-list-container");
+  if (!container) return;
+
+  const activePeserta = currentUser && currentUser.role === "peserta"
+    ? appState.peserta.find((p) => p.id === currentUser.id)
+    : null;
+
+  container.innerHTML = CLINICAL_MODULES.map((mod) => {
+    const savedScore = activePeserta && activePeserta.nilai ? activePeserta.nilai[mod.id] : null;
+    return `
+      <div class="module-box" style="display:flex; flex-direction:column;">
+        <span class="sync-badge synced" style="width:fit-content; margin-bottom:8px;">${escapeHtml(mod.sesi)}</span>
+        <h4>${escapeHtml(mod.judul)}</h4>
+        <p style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">${escapeHtml(mod.ringkasan)}</p>
+        <ul style="margin-bottom:12px; flex:1;">
+          ${mod.materi.map((m) => `<li>${escapeHtml(m)}</li>`).join("")}
+        </ul>
+        ${savedScore !== null && savedScore !== undefined ? `<div style="font-size:12px; font-weight:700; color:#0f766e; margin-bottom:8px;">Skor Evaluasi Terakhir: ${savedScore} / 100</div>` : ""}
+        <button type="button" class="btn btn-primary btn-sm" onclick="startModuleQuiz('${mod.id}')">
+          <i class="fa-solid fa-pen-clip"></i> Kerjakan Evaluasi Teori
+        </button>
+      </div>
+    `;
+  }).join("");
+}
+
+function startModuleQuiz(modId) {
+  const mod = CLINICAL_MODULES.find((m) => m.id === modId);
+  if (!mod) return;
+  activeQuizModule = mod;
+  quizAnswers = {};
+
+  const wrapper = document.getElementById("quiz-card-wrapper");
+  const title = document.getElementById("quiz-module-title");
+  const container = document.getElementById("quiz-container");
+
+  title.innerHTML = `<i class="fa-solid fa-clipboard-check"></i> Evaluasi Teori: ${escapeHtml(mod.judul)}`;
+  container.innerHTML = mod.quiz.map((item, qIdx) => `
+    <div style="margin-bottom:16px;">
+      <p style="font-size:13.5px; font-weight:700; margin-bottom:8px;">${qIdx + 1}. ${escapeHtml(item.q)}</p>
+      ${item.options.map((opt, optIdx) => `
+        <button type="button" class="quiz-option" id="qopt-${qIdx}-${optIdx}" onclick="selectQuizOption(${qIdx}, ${optIdx})">
+          ${String.fromCharCode(65 + optIdx)}. ${escapeHtml(opt)}
+        </button>
+      `).join("")}
+    </div>
+  `).join("") + `
+    <button type="button" class="btn btn-primary" onclick="submitModuleQuiz()">
+      <i class="fa-solid fa-check-double"></i> Selesai & Simpan Nilai Evaluasi
+    </button>
+  `;
+
+  wrapper.classList.remove("hidden");
+  wrapper.scrollIntoView({ behavior: "smooth" });
+}
+
+function selectQuizOption(qIdx, optIdx) {
+  quizAnswers[qIdx] = optIdx;
+  if (!activeQuizModule) return;
+  activeQuizModule.quiz[qIdx].options.forEach((_, idx) => {
+    const btn = document.getElementById(`qopt-${qIdx}-${idx}`);
+    if (btn) btn.classList.toggle("selected", idx === optIdx);
+  });
+}
+
+function submitModuleQuiz() {
+  if (!activeQuizModule) return;
+  let correct = 0;
+  activeQuizModule.quiz.forEach((item, idx) => {
+    if (quizAnswers[idx] === item.answer) correct++;
+  });
+  const score = Math.round((correct / activeQuizModule.quiz.length) * 100);
+
+  if (currentUser && currentUser.role === "peserta") {
+    const p = appState.peserta.find((item) => item.id === currentUser.id);
+    if (p) {
+      if (!p.nilai) p.nilai = {};
+      p.nilai[activeQuizModule.id] = score;
+      scheduleAutoSync();
+    }
+  }
+
+  renderClinicalModules();
+  renderAccountTablesAndStats();
+  showToast(`Evaluasi selesai! Skor Anda: ${score} / 100`);
+  closeQuizPanel();
+}
+
+function closeQuizPanel() {
+  document.getElementById("quiz-card-wrapper").classList.add("hidden");
+  activeQuizModule = null;
+}
+
+// =========================================================
 // CRUD ADMIN: BERITA, GALERI & PENGATURAN
 // =========================================================
 async function saveBeritaAdmin(e) {
@@ -711,7 +862,7 @@ async function saveBeritaAdmin(e) {
 
   if (fileInput.files && fileInput.files[0]) {
     showToast("Mengompresi & mengunggah foto berita...");
-    gambarUrl = await compressImageFile(fileInput.files[0], 960, 0.75, "image/jpeg");
+    gambarUrl = await compressImageFile(fileInput.files[0], 960, 0.72, "image/jpeg");
   }
 
   if (editId) {
@@ -779,7 +930,7 @@ async function saveGaleriAdmin(e) {
 
   if (fileInput.files && fileInput.files[0]) {
     showToast("Mengompresi & mengunggah foto kegiatan...");
-    fotoUrl = await compressImageFile(fileInput.files[0], 1024, 0.75, "image/jpeg");
+    fotoUrl = await compressImageFile(fileInput.files[0], 960, 0.72, "image/jpeg");
   }
 
   if (!fotoUrl) {
@@ -835,9 +986,11 @@ function populateSettingsForm() {
   const nameInput = document.getElementById("setting-app-name");
   const tagInput = document.getElementById("setting-app-tagline");
   const vidInput = document.getElementById("setting-video-url");
+  const passInput = document.getElementById("setting-admin-pass");
   if (nameInput) nameInput.value = appState.settings.appName || "Haura Institute";
   if (tagInput) tagInput.value = appState.settings.appTagline || "";
   if (vidInput) vidInput.value = appState.settings.videoUrl || "";
+  if (passInput) passInput.value = appState.settings.adminPass || "hauraadmin";
 }
 
 function saveAppSettings(e) {
@@ -845,6 +998,9 @@ function saveAppSettings(e) {
   appState.settings.appName = document.getElementById("setting-app-name").value.trim();
   appState.settings.appTagline = document.getElementById("setting-app-tagline").value.trim();
   appState.settings.videoUrl = document.getElementById("setting-video-url").value.trim();
+  const newPass = document.getElementById("setting-admin-pass").value.trim();
+  if (newPass) appState.settings.adminPass = newPass;
+
   applyDynamicBranding();
   renderAllViews();
   scheduleAutoSync();
@@ -868,14 +1024,14 @@ function handlePublicRegistration(e) {
     noHp,
     batch,
     status: "Terdaftar",
-    progress: {},
+    pertemuanSelesai: 0,
     nilai: {}
   });
 
   e.target.reset();
   renderAllViews();
   scheduleAutoSync();
-  showToast("Pendaftaran berhasil dikirim & otomatis tersinkronisasi!");
+  showToast("Pendaftaran berhasil! Anda dapat masuk menggunakan No. WhatsApp sebagai ID & Sandi.");
 }
 
 function verifyCertificatePublic() {
@@ -888,8 +1044,9 @@ function verifyCertificatePublic() {
   );
 
   if (found) {
-    out.innerHTML = `<div style="padding:12px; border-radius:14px; background:#ccfbf1; color:#0f766e; font-weight:600;">
-      <i class="fa-solid fa-circle-check"></i> Sertifikat Valid: <strong>${escapeHtml(found.namaPeserta)}</strong> (${escapeHtml(found.nomor)}) — ${escapeHtml(found.program)} (${escapeHtml(found.tanggalTerbit)})
+    out.innerHTML = `<div style="padding:14px; border-radius:14px; background:#ccfbf1; color:#0f766e; font-weight:600; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div><i class="fa-solid fa-circle-check"></i> Sertifikat Valid: <strong>${escapeHtml(found.namaPeserta)}</strong> (${escapeHtml(found.nomor)}) — ${escapeHtml(found.program)}</div>
+      <button type="button" class="btn btn-primary btn-sm" onclick="openCertificatePreview('${found.id}')"><i class="fa-solid fa-print"></i> Lihat / Cetak</button>
     </div>`;
   } else {
     out.innerHTML = `<div style="padding:12px; border-radius:14px; background:#fee2e2; color:#b91c1c;">
@@ -914,6 +1071,64 @@ function issueCertificateAdmin(e) {
   showToast("E-Sertifikat diterbitkan & tersinkronisasi.");
 }
 
+function renderAdminCertificateList() {
+  const container = document.getElementById("admin-sertifikat-list");
+  if (!container) return;
+  if (appState.sertifikat.length === 0) {
+    container.innerHTML = `<p style="font-size:12.5px; color:#64748b;">Belum ada e-sertifikat diterbitkan.</p>`;
+    return;
+  }
+  container.innerHTML = appState.sertifikat.map((c) => `
+    <div class="module-box" style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <div>
+        <strong>${escapeHtml(c.namaPeserta)}</strong> (${escapeHtml(c.nomor)})<br>
+        <small style="color:#64748b;">${escapeHtml(c.program)} • Terbit: ${escapeHtml(c.tanggalTerbit)}</small>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="openCertificatePreview('${c.id}')"><i class="fa-solid fa-print"></i> Cetak</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="deleteCertificateAdmin('${c.id}')"><i class="fa-solid fa-trash"></i></button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function deleteCertificateAdmin(id) {
+  if (!confirm("Hapus sertifikat ini?")) return;
+  appState.sertifikat = appState.sertifikat.filter((c) => c.id !== id);
+  renderAllViews();
+  scheduleAutoSync();
+}
+
+function openCertificatePreview(id) {
+  const cert = appState.sertifikat.find((c) => c.id === id);
+  if (!cert) return;
+  const logo = appState.settings.logoUrl || generateDefaultLogoDataUrl("HI");
+  const content = document.getElementById("detail-modal-content");
+  content.innerHTML = `
+    <div id="printable-cert-area" style="border:6px double #0f766e; border-radius:16px; padding:24px; text-align:center; background:#fff;">
+      <img src="${logo}" alt="Logo" style="width:64px; height:64px; object-fit:contain; margin:0 auto 10px;" />
+      <h2 style="font-size:18px; font-weight:800; color:#0f766e; letter-spacing:0.04em;">${escapeHtml(appState.settings.appName || "HAURA INSTITUTE")}</h2>
+      <p style="font-size:11px; color:#475569; margin-bottom:16px;">SERTIFIKAT KOMPETENSI KETERAMPILAN KLINIS</p>
+      <p style="font-size:12px; color:#64748b;">Nomor: <strong>${escapeHtml(cert.nomor)}</strong></p>
+      <p style="font-size:13px; margin:12px 0 4px;">Diberikan kepada:</p>
+      <h3 style="font-size:22px; font-weight:800; color:#0f172a; margin-bottom:10px;">${escapeHtml(cert.namaPeserta)}</h3>
+      <p style="font-size:12.5px; color:#334155; line-height:1.6; margin-bottom:18px;">
+        Telah menyelesaikan dan dinyatakan kompeten pada program:<br>
+        <strong>${escapeHtml(cert.program)}</strong>
+      </p>
+      <div style="font-size:12px; color:#475569; margin-top:20px;">
+        Lombok Tengah, ${escapeHtml(cert.tanggalTerbit)}<br>
+        Direktur / Instruktur Utama,<br><br><br>
+        <strong>Ns. Ahmad Fudhali, S.Kep., M.Tr.Kep.</strong>
+      </div>
+    </div>
+    <button type="button" class="btn btn-primary" style="width:100%; margin-top:14px;" onclick="window.print()">
+      <i class="fa-solid fa-print"></i> Cetak / Simpan PDF Sertifikat
+    </button>
+  `;
+  document.getElementById("detail-modal").classList.add("open");
+}
+
 function submitSbarForm(e) {
   e.preventDefault();
   appState.konsultasi.unshift({
@@ -928,8 +1143,48 @@ function submitSbarForm(e) {
     tanggal: new Date().toISOString().split("T")[0]
   });
   e.target.reset();
+  renderSbarList();
   scheduleAutoSync();
   showToast("Konsultasi SBAR berhasil dikirim & disinkronkan.");
+}
+
+function renderSbarList() {
+  const container = document.getElementById("sbar-list-container");
+  if (!container) return;
+  if (appState.konsultasi.length === 0) {
+    container.innerHTML = `<p style="font-size:13px; color:#64748b;">Belum ada riwayat konsultasi SBAR.</p>`;
+    return;
+  }
+  const isAdmin = currentUser && currentUser.role === "admin";
+  container.innerHTML = appState.konsultasi.map((k) => `
+    <div class="module-box" style="margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+        <strong>${escapeHtml(k.pengirim)} (${escapeHtml(k.noHp)})</strong>
+        <small style="color:#64748b;">${escapeHtml(k.tanggal)}</small>
+      </div>
+      <p style="font-size:12px; margin-bottom:4px;"><strong>S:</strong> ${escapeHtml(k.s_situation)}</p>
+      <p style="font-size:12px; margin-bottom:4px;"><strong>B:</strong> ${escapeHtml(k.b_background)}</p>
+      <p style="font-size:12px; margin-bottom:4px;"><strong>A:</strong> ${escapeHtml(k.a_assessment)}</p>
+      <p style="font-size:12px; margin-bottom:8px;"><strong>R:</strong> ${escapeHtml(k.r_recommendation)}</p>
+      ${k.balasan ? `<div style="padding:10px; border-radius:10px; background:#f0fdfa; border:1px solid #99f6e4; font-size:12px; color:#0f766e;"><strong>Tanggapan Instruktur:</strong> ${escapeHtml(k.balasan)}</div>` : ""}
+      ${isAdmin ? `
+        <div style="display:flex; gap:6px; margin-top:8px;">
+          <input type="text" id="reply-sbar-${k.id}" class="form-control" style="padding:7px 10px; font-size:12px;" placeholder="Tulis balasan klinis..." value="${escapeHtml(k.balasan || "")}" />
+          <button type="button" class="btn btn-primary btn-sm" onclick="replySbarAdmin('${k.id}')">Balas</button>
+        </div>
+      ` : ""}
+    </div>
+  `).join("");
+}
+
+function replySbarAdmin(id) {
+  const k = appState.konsultasi.find((item) => item.id === id);
+  const input = document.getElementById(`reply-sbar-${id}`);
+  if (!k || !input) return;
+  k.balasan = input.value.trim();
+  renderSbarList();
+  scheduleAutoSync();
+  showToast("Balasan SBAR tersimpan & tersinkronisasi.");
 }
 
 function submitAlkesForm(e) {
@@ -945,8 +1200,44 @@ function submitAlkesForm(e) {
     tanggal: new Date().toISOString().split("T")[0]
   });
   e.target.reset();
+  renderAlkesList();
   scheduleAutoSync();
   showToast("Pesanan alat kesehatan dikirim & disinkronkan.");
+}
+
+function renderAlkesList() {
+  const container = document.getElementById("alkes-list-container");
+  if (!container) return;
+  if (appState.alkes.length === 0) {
+    container.innerHTML = `<p style="font-size:13px; color:#64748b;">Belum ada pesanan alat kesehatan.</p>`;
+    return;
+  }
+  const isAdmin = currentUser && currentUser.role === "admin";
+  container.innerHTML = appState.alkes.map((a) => `
+    <div class="module-box" style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div>
+        <strong>${escapeHtml(a.item)}</strong> (x${a.jumlah})<br>
+        <small style="color:#475569;">Pemesan: ${escapeHtml(a.namaPemesan)} (${escapeHtml(a.noHp)}) • ${escapeHtml(a.alamat)}</small>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <span class="sync-badge synced">${escapeHtml(a.status)}</span>
+        ${isAdmin ? `
+          <button type="button" class="btn btn-outline btn-sm" onclick="cycleAlkesStatus('${a.id}')">Ubah Status</button>
+        ` : ""}
+      </div>
+    </div>
+  `).join("");
+}
+
+function cycleAlkesStatus(id) {
+  const order = ["Diproses", "Dikirim", "Selesai"];
+  const a = appState.alkes.find((item) => item.id === id);
+  if (!a) return;
+  const nextIdx = (order.indexOf(a.status) + 1) % order.length;
+  a.status = order[nextIdx];
+  renderAlkesList();
+  scheduleAutoSync();
+  showToast(`Status pesanan diubah ke: ${a.status}`);
 }
 
 function renderAccountTablesAndStats() {
@@ -960,20 +1251,47 @@ function renderAccountTablesAndStats() {
   if (sGaleri) sGaleri.textContent = appState.galeri.length;
   if (sSertifikat) sSertifikat.textContent = appState.sertifikat.length;
 
+  // Panel progres khusus jika login sebagai Peserta
+  const progCard = document.getElementById("peserta-progress-card");
+  if (progCard) {
+    if (currentUser && currentUser.role === "peserta") {
+      const me = appState.peserta.find((p) => p.id === currentUser.id);
+      if (me) {
+        progCard.classList.remove("hidden");
+        const done = Number(me.pertemuanSelesai || 0);
+        document.getElementById("peserta-progress-label").textContent = `${done} / 10 Pertemuan`;
+        document.getElementById("peserta-progress-bar").style.width = `${Math.min(100, done * 10)}%`;
+        const nilaiKeys = Object.keys(me.nilai || {});
+        document.getElementById("peserta-nilai-summary").textContent = nilaiKeys.length > 0
+          ? "Nilai Evaluasi Teori: " + nilaiKeys.map((k) => `${k} (${me.nilai[k]})`).join(", ")
+          : "Belum ada evaluasi teori yang dikerjakan. Buka tab Modul untuk memulai evaluasi.";
+      }
+    } else {
+      progCard.classList.add("hidden");
+    }
+  }
+
   const tbody = document.getElementById("tbody-peserta");
   if (tbody) {
     const isAdmin = currentUser && currentUser.role === "admin";
-    tbody.innerHTML = appState.peserta.map((p) => `
-      <tr>
-        <td><strong>${escapeHtml(p.nama)}</strong><br><small style="color:#64748b;">${escapeHtml(p.nik_nim)}</small></td>
-        <td>${escapeHtml(p.batch)}</td>
-        <td>${escapeHtml(p.noHp)}</td>
-        <td><span class="sync-badge synced">${escapeHtml(p.status)}</span></td>
-        <td class="${isAdmin ? "" : "hidden"}">
-          <button class="btn btn-outline btn-sm" onclick="togglePesertaStatus('${p.id}')">Verifikasi</button>
-        </td>
-      </tr>
-    `).join("") || `<tr><td colspan="5" style="text-align:center;color:#64748b;">Belum ada peserta terdaftar.</td></tr>`;
+    tbody.innerHTML = appState.peserta.map((p) => {
+      const nilaiEntries = Object.entries(p.nilai || {}).map(([k, v]) => `${k}: ${v}`).join(", ") || "-";
+      return `
+        <tr>
+          <td><strong>${escapeHtml(p.nama)}</strong><br><small style="color:#64748b;">${escapeHtml(p.nik_nim)} • ${escapeHtml(p.noHp)}</small></td>
+          <td>${escapeHtml(p.batch)}</td>
+          <td><strong>${Number(p.pertemuanSelesai || 0)}/10 Sesi</strong><br><small style="color:#64748b;">Nilai: ${escapeHtml(nilaiEntries)}</small></td>
+          <td><span class="sync-badge synced">${escapeHtml(p.status)}</span></td>
+          <td class="${isAdmin ? "" : "hidden"}">
+            <div style="display:flex; flex-wrap:wrap; gap:4px;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="togglePesertaStatus('${p.id}')">Verifikasi</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="incrementPesertaSession('${p.id}')">+1 Sesi</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="deletePesertaAdmin('${p.id}')"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join("") || `<tr><td colspan="5" style="text-align:center;color:#64748b;">Belum ada peserta terdaftar.</td></tr>`;
   }
 }
 
@@ -986,8 +1304,24 @@ function togglePesertaStatus(id) {
   showToast("Status peserta diperbarui & disinkronkan.");
 }
 
+function incrementPesertaSession(id) {
+  const p = appState.peserta.find((item) => item.id === id);
+  if (!p) return;
+  p.pertemuanSelesai = (Number(p.pertemuanSelesai || 0) + 1) % 11;
+  renderAllViews();
+  scheduleAutoSync();
+  showToast(`Progres ${p.nama}: ${p.pertemuanSelesai}/10 pertemuan.`);
+}
+
+function deletePesertaAdmin(id) {
+  if (!confirm("Hapus data peserta ini?")) return;
+  appState.peserta = appState.peserta.filter((p) => p.id !== id);
+  renderAllViews();
+  scheduleAutoSync();
+}
+
 // =========================================================
-// UTILITIES
+// UTILITIES & GLOBAL WINDOW BINDING
 // =========================================================
 function showToast(msg) {
   const box = document.getElementById("toast-box");
@@ -1005,3 +1339,43 @@ function escapeHtml(str) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 }
+
+// Pastikan seluruh fungsi terikat eksplisit ke window agar 100% bisa diklik di semua browser & WebView
+Object.assign(window, {
+  openLoginModal,
+  closeModal,
+  handleLoginSubmit,
+  logoutAccount,
+  switchPublicTab,
+  switchAuthTab,
+  manualForceSync,
+  handleLogoUpload,
+  saveAppSettings,
+  saveBeritaAdmin,
+  editBeritaAdmin,
+  deleteBeritaAdmin,
+  resetBeritaForm,
+  openBeritaDetail,
+  saveGaleriAdmin,
+  editGaleriAdmin,
+  deleteGaleriAdmin,
+  resetGaleriForm,
+  openGaleriDetail,
+  handlePublicRegistration,
+  verifyCertificatePublic,
+  issueCertificateAdmin,
+  deleteCertificateAdmin,
+  openCertificatePreview,
+  submitSbarForm,
+  replySbarAdmin,
+  submitAlkesForm,
+  cycleAlkesStatus,
+  togglePesertaStatus,
+  incrementPesertaSession,
+  deletePesertaAdmin,
+  startModuleQuiz,
+  selectQuizOption,
+  submitModuleQuiz,
+  closeQuizPanel,
+  renderBeritaSections
+});
