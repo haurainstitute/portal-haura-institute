@@ -21,7 +21,7 @@ function createDefaultState() {
       orgAddress: 'Dusun Mesaleng, Desa Bagu, Kec. Pringgarata, Kab. Lombok Tengah, NTB',
       orgStructure: 'Direktur Utama: Ns. Ahmad Fudhali, S.Kep., M.Tr.Kep. | Divisi Diklat & Mutu | Koordinator Praktik Klinis',
       adminWhatsapp: '6281337593523',
-      gasUrl: '',
+      gasUrl: 'https://script.google.com/macros/s/AKfycbwDAProyNouXKEGQpy3JyZli3pBoqQ9VxHAmK10JAjz_S05UKTuZO73-JPY_YtVUHE/exec',
       promoVideoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
       certConfig: {
         numberFormat: 'NO. {SEQ}/HI-SERT/{ROMAN}/{YEAR}',
