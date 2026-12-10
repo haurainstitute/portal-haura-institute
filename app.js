@@ -1,5 +1,5 @@
 /* ==========================================================================
-   HAURA INSTITUTE PORTAL - CORE APPLICATION ENGINE (v2.5)
+   HAURA INSTITUTE PORTAL - CORE APPLICATION ENGINE (v2.6 Anti-Overwrite & Per-ID Upsert)
    ========================================================================== */
 
 const APP_CFG = window.HAURA_DB_CONFIG || {};
@@ -283,6 +283,9 @@ let currentUser = loadSession();
 let currentTab = localStorage.getItem(TAB_KEY) || 'hailink';
 let currentAdminSubTab = localStorage.getItem(ADMIN_SUBTAB_KEY) || 'settings';
 let isSyncing = false;
+let hasInitialCloudSync = false;
+let pendingSyncCollections = new Set();
+let pendingDeletedIds = {};
 let heartbeatTimer = null;
 let bgPollTimer = null;
 
@@ -383,14 +386,36 @@ function setSyncIndicator(state, label) {
   }
 }
 
-async function syncCollection(collectionName) {
+async function syncCollection(collectionName, deletedIds = []) {
   saveLocalDB();
+  if (Array.isArray(deletedIds) && deletedIds.length > 0) {
+    if (!pendingDeletedIds[collectionName]) pendingDeletedIds[collectionName] = [];
+    deletedIds.forEach(id => {
+      const cleanId = String(id || '').trim();
+      if (cleanId && !pendingDeletedIds[collectionName].includes(cleanId)) {
+        pendingDeletedIds[collectionName].push(cleanId);
+      }
+    });
+  }
+
+  // PENGAMAN ANTI-TIMPA: Blokir push ke server sebelum pullFromCloud() pertama selesai
+  if (!hasInitialCloudSync) {
+    pendingSyncCollections.add(collectionName);
+    setSyncIndicator('syncing', 'Sinkron Awal...');
+    if (!isSyncing) {
+      pullFromCloud(true);
+    }
+    return;
+  }
+
+  const delToSend = pendingDeletedIds[collectionName] ? [...pendingDeletedIds[collectionName]] : [];
   setSyncIndicator('syncing', 'Sinkron...');
   try {
     const payload = {
       action: 'saveCollection',
       collection: collectionName,
-      items: DB[collectionName]
+      items: DB[collectionName],
+      deletedIds: delToSend
     };
     const res = await fetch(GAS_WEBAPP_URL, {
       method: 'POST',
@@ -399,11 +424,13 @@ async function syncCollection(collectionName) {
     });
     const json = await res.json();
     if (json && json.status === 'ok') {
+      delete pendingDeletedIds[collectionName];
       setSyncIndicator('synced', 'Aktif');
     } else {
       setSyncIndicator('synced', 'Tersimpan');
     }
   } catch (err) {
+    pendingSyncCollections.add(collectionName);
     setSyncIndicator('synced', 'Offline');
   }
 }
@@ -421,15 +448,38 @@ async function pullFromCloud(silent = true) {
       Object.keys(DEFAULT_DB).forEach(key => {
         if (cloud[key] !== undefined) {
           if (key === 'settings' && Object.keys(cloud.settings || {}).length > 0) {
-            DB.settings = { ...DB.settings, ...cloud.settings };
-          } else if (Array.isArray(cloud[key]) && cloud[key].length > 0) {
-            DB[key] = cloud[key];
+            if (pendingSyncCollections.has('settings')) {
+              DB.settings = { ...DEFAULT_DB.settings, ...cloud.settings, ...DB.settings };
+            } else {
+              DB.settings = { ...DEFAULT_DB.settings, ...cloud.settings };
+            }
+          } else if (Array.isArray(cloud[key])) {
+            const deletedSet = new Set((pendingDeletedIds[key] || []).map(String));
+            if (pendingSyncCollections.has(key)) {
+              const mergedMap = new Map();
+              cloud[key].forEach(item => {
+                if (item && item.id && !deletedSet.has(String(item.id))) {
+                  mergedMap.set(String(item.id), item);
+                }
+              });
+              (DB[key] || []).forEach(localItem => {
+                if (localItem && localItem.id && !deletedSet.has(String(localItem.id))) {
+                  mergedMap.set(String(localItem.id), localItem);
+                }
+              });
+              if (mergedMap.size > 0 || cloud[key].length > 0) {
+                DB[key] = Array.from(mergedMap.values());
+              }
+            } else if (cloud[key].length > 0) {
+              DB[key] = cloud[key].filter(item => !item || !item.id || !deletedSet.has(String(item.id)));
+            }
           }
         }
       });
       if (!DB.users.some(u => u.username === 'admin')) {
         DB.users.unshift(DEFAULT_DB.users[0]);
       }
+      hasInitialCloudSync = true;
       saveLocalDB();
       applyDynamicBranding();
       if (currentUser) {
@@ -440,11 +490,19 @@ async function pullFromCloud(silent = true) {
       } else {
         renderLandingPage();
       }
+
+      if (pendingSyncCollections.size > 0) {
+        const toFlush = Array.from(pendingSyncCollections);
+        pendingSyncCollections.clear();
+        setTimeout(() => {
+          toFlush.forEach(col => syncCollection(col));
+        }, 250);
+      }
     }
   } catch (e) {
   } finally {
     isSyncing = false;
-    setSyncIndicator('synced', 'Aktif');
+    setSyncIndicator('synced', hasInitialCloudSync ? 'Aktif' : 'Menunggu Server');
   }
 }
 
@@ -978,26 +1036,40 @@ function openLoginModal() {
   `);
 }
 
-function handleLoginSubmit(e) {
+async function handleLoginSubmit(e) {
   e.preventDefault();
   const uInput = document.getElementById('login-user').value.trim().toLowerCase();
   const pInput = document.getElementById('login-pass').value.trim();
+  const errEl = document.getElementById('login-error');
 
-  const found = DB.users.find(u =>
+  const findAccount = () => DB.users.find(u =>
     ((u.username && u.username.toLowerCase() === uInput) ||
      (u.email && u.email.toLowerCase() === uInput) ||
      (u.phone && u.phone === uInput)) &&
     u.password === pInput
   );
 
+  let found = findAccount();
+  if (!found && !hasInitialCloudSync) {
+    if (errEl) {
+      errEl.style.color = 'var(--primary)';
+      errEl.textContent = 'Menghubungkan ke database server, mohon tunggu...';
+    }
+    await pullFromCloud(true);
+    found = findAccount();
+  }
+
   if (!found) {
-    document.getElementById('login-error').textContent = 'Username atau kata sandi tidak sesuai.';
+    if (errEl) {
+      errEl.style.color = 'var(--danger)';
+      errEl.textContent = 'Username atau kata sandi tidak sesuai.';
+    }
     return;
   }
 
   found.lastSeen = Date.now();
+  saveLocalDB();
   saveSession(found);
-  syncCollection('users');
   closeModal();
   enterWorkspace();
 }
@@ -1072,6 +1144,9 @@ function openRegisterModal() {
 
 async function handleRegisterSubmit(e) {
   e.preventDefault();
+  if (!hasInitialCloudSync) {
+    await pullFromCloud(true);
+  }
   const username = document.getElementById('reg-username').value.trim();
   if (DB.users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
     alert('Username sudah digunakan.');
@@ -1717,7 +1792,7 @@ function repostHaiPost(postId) {
 
 function deleteHaiPost(postId) {
   DB.posts = DB.posts.filter(p => p.id !== postId);
-  syncCollection('posts');
+  syncCollection('posts', [postId]);
   renderActiveTab(false);
 }
 
@@ -2205,7 +2280,7 @@ async function updateExistingShopItem(e, itemId) {
 function deleteShopItem(itemId) {
   if (!confirm('Hapus produk Alkes ini?')) return;
   DB.shop_items = (DB.shop_items || []).filter(x => x.id !== itemId);
-  syncCollection('shop_items');
+  syncCollection('shop_items', [itemId]);
   renderActiveTab(false);
 }
 
@@ -3637,7 +3712,7 @@ function updateMeetScheduleStatus(meetId, status) {
 function deleteMeetSchedule(meetId) {
   if (!confirm('Hapus jadwal pertemuan ini?')) return;
   DB.meetings = (DB.meetings || []).filter(x => x.id !== meetId);
-  syncCollection('meetings');
+  syncCollection('meetings', [meetId]);
   renderActiveTab(false);
 }
 
@@ -4175,7 +4250,7 @@ function toggleUserTelenursing(userId) {
 function deleteUserAccount(userId) {
   if (!confirm('Hapus data peserta ini?')) return;
   DB.users = DB.users.filter(u => u.id !== userId);
-  syncCollection('users');
+  syncCollection('users', [userId]);
   renderActiveTab(false);
 }
 
@@ -4437,7 +4512,7 @@ function previewManualCertificateModal(manualId) {
 function deleteManualCertificate(manualId) {
   if (!confirm('Hapus data sertifikat manual ini?')) return;
   DB.manual_certificates = (DB.manual_certificates || []).filter(m => m.id !== manualId);
-  syncCollection('manual_certificates');
+  syncCollection('manual_certificates', [manualId]);
   renderActiveTab(false);
 }
 
@@ -4499,7 +4574,7 @@ function addNewTrainingProgram(e) {
 
 function deleteTraining(id) {
   DB.trainings = DB.trainings.filter(t => t.id !== id);
-  syncCollection('trainings');
+  syncCollection('trainings', [id]);
   renderActiveTab(false);
 }
 
@@ -4739,7 +4814,7 @@ function submitNewHtmlBook(e) {
 
 function deleteDigitalBook(id) {
   DB.books = DB.books.filter(b => b.id !== id);
-  syncCollection('books');
+  syncCollection('books', [id]);
   renderActiveTab(false);
 }
 
@@ -4803,7 +4878,7 @@ function addNewExamQuestion(e) {
 
 function deleteExamQuestion(id) {
   DB.exams = DB.exams.filter(q => q.id !== id);
-  syncCollection('exams');
+  syncCollection('exams', [id]);
   renderActiveTab(false);
 }
 
@@ -4928,7 +5003,7 @@ function addFinanceRecord(e) {
 
 function deleteFinanceRecord(id) {
   DB.finance = DB.finance.filter(f => f.id !== id);
-  syncCollection('finance');
+  syncCollection('finance', [id]);
   renderActiveTab(false);
 }
 
@@ -5040,7 +5115,7 @@ async function addNewsItem(e) {
 
 function deleteNewsItem(id) {
   DB.news = DB.news.filter(n => n.id !== id);
-  syncCollection('news');
+  syncCollection('news', [id]);
   renderActiveTab(false);
 }
 
@@ -5060,7 +5135,7 @@ async function addGalleryItem(e) {
 
 function deleteGalleryItem(id) {
   DB.gallery = DB.gallery.filter(g => g.id !== id);
-  syncCollection('gallery');
+  syncCollection('gallery', [id]);
   renderActiveTab(false);
 }
 
