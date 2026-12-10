@@ -1,24 +1,28 @@
 /* ==========================================================================
-   HAURA INSTITUTE PORTAL - CORE APPLICATION ENGINE (v3.0)
+   HAURA INSTITUTE PORTAL - CORE APPLICATION ENGINE (v2.5)
    ========================================================================== */
 
-const CFG = window.HAURA_DB_CONFIG || {};
-const GAS_WEBAPP_URL = CFG.GAS_WEBAPP_URL || 'https://script.google.com/macros/s/AKfycbwDAProyNouXKEGQpy3JyZli3pBoqQ9VxHAmK10JAjz_S05UKTuZO73-JPY_YtVUHE/exec';
-const STORAGE_KEY = CFG.STORAGE_KEY || 'haura_institute_master_db_v3';
-const SESSION_KEY = CFG.SESSION_KEY || 'haura_institute_session_v3';
-const TAB_KEY = CFG.TAB_KEY || 'haura_institute_active_tab_v3';
-const GEMINI_API_KEY = (CFG.GEMINI_API_KEY || '').trim();
-const GEMINI_MODEL = CFG.GEMINI_MODEL || 'gemini-2.5-flash';
-const APP_VERSION = CFG.APP_VERSION || '3.0.0';
+const APP_CFG = window.HAURA_DB_CONFIG || {};
+const GAS_WEBAPP_URL = APP_CFG.GAS_WEBAPP_URL || 'https://script.google.com/macros/s/AKfycbwDAProyNouXKEGQpy3JyZli3pBoqQ9VxHAmK10JAjz_S05UKTuZO73-JPY_YtVUHE/exec';
+const GEMINI_API_KEY_CFG = APP_CFG.GEMINI_API_KEY || '';
+const BG_SYNC_INTERVAL = Number(APP_CFG.BACKGROUND_SYNC_INTERVAL) || 15000;
+
+// Kunci penyimpanan dipertahankan 100% agar seluruh data peserta & foto profil lama tetap aman
+const STORAGE_KEY = 'haura_institute_master_db_v2';
+const SESSION_KEY = 'haura_institute_session_v2';
+const TAB_KEY = 'haura_institute_active_tab_v2';
+const ADMIN_SUBTAB_KEY = 'haura_institute_admin_subtab_v2';
+const CART_KEY = 'haura_institute_shop_cart_v2';
+const NOTIF_KEY = 'haura_institute_notifs_v2';
 
 const DEFAULT_DB = {
   settings: {
     appName: 'Haura Institute',
     companyName: 'Haura Institute',
     tagline: 'Pengembangan Kompetensi Klinis & Sertifikasi Tenaga Kesehatan',
-    address: 'Jln. TGH. Turmudzi Badaruddin, Dusun Mesaleng, Desa Bagu, Kec. Pringgarata, Kab. Lombok Tengah, NTB',
+    address: 'Dusun Mesaleng, Desa Bagu, Kec. Pringgarata, Kab. Lombok Tengah, NTB',
     phoneWA: '6281337593523',
-    email: 'haurainstitut@gmail.com',
+    email: 'admin@haurainstitute.id',
     orgStructure: 'Direktur: Ns. Ahmad Fudhali, S.Kep., M.Tr.Kep. | Divisi Akademik & Kurikulum Klinis | Divisi Sertifikasi & Kemitraan',
     logoUrl: '',
     landingVideoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
@@ -27,9 +31,11 @@ const DEFAULT_DB = {
     certIntro: 'Diberikan kepada:',
     certBody: 'Telah mengikuti dan dinyatakan KOMPETEN dalam program pelatihan klinis dan bimbingan teknis keperawatan yang diselenggarakan secara resmi oleh lembaga.',
     certCity: 'Lombok Tengah',
-    certDate: '11 Desember 2026',
-    certPaperSize: 'A4', // Pilihan: A5, A4, F4
-    certBgUrl: '',       // Background manual sertifikat
+    certDate: '10 Desember 2026',
+    certPaperSize: 'A4',
+    certOrientation: 'landscape',
+    certBgImage: '',
+    certBgOpacity: 0.88,
     certLeftRole: 'Direktur Haura Institute',
     certLeftName: 'Ns. Ahmad Fudhali, S.Kep., M.Tr.Kep.',
     certLeftSign: '',
@@ -42,6 +48,7 @@ const DEFAULT_DB = {
     partnerSignRole: 'Pimpinan Lembaga Mitra',
     partnerSignName: 'Pimpinan Mitra, M.Kes.',
     partnerSignImg: '',
+    geminiApiKey: '',
     telenursingFee: 150000,
     telenursingWA: '6281337593523',
     telenursingDefaultReply: 'Laporan klinis SOAP/SBAR telah diterima oleh Tim Ners Spesialis Haura Institute. Lakukan monitoring tanda-tanda vital (TD, Nadi, RR, Suhu, SpO2) setiap 15-30 menit, pastikan patensi jalan napas dan akses vaskular adekuat, serta dokumentasikan respon pasien sambil menunggu arahan kolaboratif Ners Spesialis.',
@@ -67,7 +74,7 @@ const DEFAULT_DB = {
       gender: 'Laki-laki',
       address: 'Dusun Mesaleng, Desa Bagu, Kec. Pringgarata, Kab. Lombok Tengah, NTB',
       phone: '081337593523',
-      email: 'haurainstitut@gmail.com',
+      email: 'admin@haurainstitute.id',
       institution: 'Haura Institute',
       photoUrl: '',
       bannerUrl: '',
@@ -86,7 +93,7 @@ const DEFAULT_DB = {
     {
       id: 'trn-001',
       title: 'Pelatihan Keperawatan Klinis Terpadu (Tindakan Kolaboratif & Mandiri)',
-      description: 'Pelatihan intensif meliputi Bimtek hari pertama, pemasangan infus, injeksi IV/IM/SC/IC, pengambilan darah vena & arteri, perawatan luka modern, dan hecting dengan evaluasi teori & praktik.',
+      description: 'Pelatihan intensif 10 hari meliputi Bimtek hari pertama, pemasangan infus, injeksi IV/IM/SC/IC, pengambilan darah vena & arteri, perawatan luka modern, dan hecting dengan evaluasi teori & praktik.',
       price: 1500000,
       schedule: '10 Pertemuan (Bimtek + Praktik Laboratorium & Evaluasi)',
       competencies: [
@@ -135,6 +142,10 @@ const DEFAULT_DB = {
       title: 'Modul Saku Tindakan Kolaboratif & Mandiri Keperawatan',
       category: 'Modul Klinis Utama',
       updatedAt: '2026-12-01',
+      accessType: 'all',
+      accessTrainingId: '',
+      accessBatch: '',
+      accessUserIds: [],
       htmlContent: `<div style="font-family:sans-serif;line-height:1.7;padding:12px;">
         <h2 style="color:#0f4c81;border-bottom:2px solid #0d9488;padding-bottom:8px;">Modul Saku Tindakan Keperawatan Klinis</h2>
         <p><strong>1. Prinsip Dasar Pemasangan Infus (IV Cannulation):</strong> Pastikan verifikasi 6 benar obat/cairan, kebersihan tangan 5 momen WHO, pemilihan vena distal yang lurus dan elastis, serta fiksasi transparan yang aman.</p>
@@ -184,7 +195,7 @@ const DEFAULT_DB = {
     {
       id: 'news-001',
       title: 'Pembukaan Pendaftaran Pelatihan Keterampilan Klinis & Perawatan Luka Angkatan Terbaru',
-      date: '11 Desember 2026',
+      date: '10 Desember 2026',
       imageUrl: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=900&q=80',
       summary: 'Pendaftaran peserta pelatihan tindakan kolaboratif & mandiri keperawatan dilengkapi sertifikat kompetensi 2 lembar terverifikasi QR Code.',
       content: 'Haura Institute membuka pendaftaran bagi mahasiswa keperawatan, profesi Ners, dan perawat klinis untuk mengikuti pelatihan keterampilan klinis terpadu. Setiap peserta mendapatkan modul buku digital offline, ID Card resmi, serta sertifikat kompetensi 2 halaman yang tervalidasi QR Code.'
@@ -212,70 +223,89 @@ const DEFAULT_DB = {
       imageUrl: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=700&q=80'
     }
   ],
-  // FITUR BARU 1: SHOP / PO ALKES
-  shop_products: [
+  shop_items: [
     {
       id: 'alk-001',
-      name: 'Hecting Set Instrumen Bedah Minor Lengkap (Stainless)',
-      category: 'Instrumen Tindakan',
-      status: 'Ready Stock',
-      price: 385000,
-      stock: 15,
-      description: 'Terdiri dari Needle Holder, Pinset Anatomis, Pinset Sirurgis, Gunting Jaringan, Klem Arteri, Bisturi Handle + Blade, dan Bak Instrumen.',
-      imageUrl: 'https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=700&q=80'
+      name: 'Set Hecting & Bedah Minor Stainless Steril (12 Pcs)',
+      category: 'Instrumen Bedah Minor',
+      price: 285000,
+      orderType: 'Ready Stock',
+      poEstimate: 'Siap Kirim',
+      stock: 25,
+      imageUrl: 'https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=700&q=80',
+      description: 'Lengkap dengan Needle Holder, Gunting Jaringan, Pinset Anatomis & Chirurgis, Klem Arteri, Scalpel Handle, dan Bak Instrumen Stainless.'
     },
     {
       id: 'alk-002',
-      name: 'Paket Infus & Phlebotomy Practice Kit Lengkap',
-      category: 'Paket Praktik Klinis',
-      status: 'Pre-Order (PO)',
-      price: 275000,
-      stock: 25,
-      description: 'Tourniquet medis, IV Catheter berbagai ukuran, Infus Set makro/mikro, Alkohol Swab, Plester Transparan, Spuit 3cc/5cc/10cc, dan Safety Box mini.',
-      imageUrl: 'https://images.unsplash.com/photo-1579154204601-01588f351e67?auto=format&fit=crop&w=700&q=80'
+      name: 'Modern Wound Care Dressing Starter Kit',
+      category: 'Perawatan Luka',
+      price: 340000,
+      orderType: 'Pre-Order (PO)',
+      poEstimate: 'Estimasi 3-5 Hari Kerja',
+      stock: 50,
+      imageUrl: 'https://images.unsplash.com/photo-1603398938378-e54eab446dde?auto=format&fit=crop&w=700&q=80',
+      description: 'Paket lengkap balutan luka modern: Hydrocolloid, Calcium Alginate, Foam Dressing, Transparent Film, dan cairan pencuci luka.'
     },
     {
       id: 'alk-003',
-      name: 'Nurse Tactical Backpack & Emergency Kit Bag',
-      category: 'Tas & Perlengkapan',
-      status: 'Pre-Order (PO)',
-      price: 450000,
-      stock: 10,
-      description: 'Tas ransel khusus perawat homecare & praktik mandiri dengan kompartemen steril anti air dan slot instrumen medis.',
-      imageUrl: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=700&q=80'
+      name: 'Nurse Clinical Kit (Tensimeter, Stetoskop, Penlight & Tas)',
+      category: 'Pemeriksaan Fisik',
+      price: 420000,
+      orderType: 'Ready Stock',
+      poEstimate: 'Siap Kirim',
+      stock: 15,
+      imageUrl: 'https://images.unsplash.com/photo-1584982751601-97dcc096659c?auto=format&fit=crop&w=700&q=80',
+      description: 'Paket pemeriksaan tanda-tanda vital dan praktik lapangan perawat lengkap dengan tas perlengkapan klinis.'
     }
   ],
   shop_orders: [],
-  // FITUR BARU 5: DATA PESERTA SERTIFIKAT MANUAL (TANPA AKUN)
-  manual_certs: []
+  meetings: [
+    {
+      id: 'meet-001',
+      title: 'Bimbingan Teknis & Diskusi Kasus Klinis Terpadu',
+      date: '2026-12-15',
+      startTime: '19:30',
+      endTime: '21:00',
+      description: 'Sesi konferensi video langsung bersama instruktur klinis Haura Institute.',
+      accessType: 'all',
+      accessBatch: '',
+      accessTrainingId: '',
+      accessUserIds: [],
+      status: 'Terjadwal',
+      createdBy: 'admin-001'
+    }
+  ],
+  manual_certificates: []
 };
 
 let DB = loadLocalDB();
 let currentUser = loadSession();
 let currentTab = localStorage.getItem(TAB_KEY) || 'hailink';
+let currentAdminSubTab = localStorage.getItem(ADMIN_SUBTAB_KEY) || 'settings';
 let isSyncing = false;
 let heartbeatTimer = null;
 let bgPollTimer = null;
-let swRegistrationRef = null;
-let waitingSwWorker = null;
 
-// Keranjang Belanja Lokal per Pengguna
-let shopCart = JSON.parse(localStorage.getItem('haura_shop_cart_v3') || '[]');
+// Shop Cart State
+let shopCart = loadShopCart();
+let shopFilterMode = 'ALL';
+let shopSubView = 'catalog'; // 'catalog' | 'orders'
 
-// Riwayat Notifikasi Aplikasi
-let appNotifications = JSON.parse(localStorage.getItem('haura_app_notifications_v3') || '[]');
+// Notifications State
+let appNotifications = loadAppNotifications();
+let lastKnownSnapshot = null;
 
-// HAI Music State (Mendukung Durasi Penuh via MP3 / Audio URL / YouTube Full / File Upload)
-let musicPlaylist = JSON.parse(localStorage.getItem('haura_music_playlist_v3') || '[]');
+// Music State
+let musicPlaylist = JSON.parse(localStorage.getItem('haura_music_playlist') || '[]');
 let musicSearchResults = [];
 let currentTrackIndex = -1;
 let isPlayingMusic = false;
 let ytPlayerInstance = null;
-let ytApiReady = false;
-let musicProgressTimer = null;
+let ytProgressTimer = null;
+let activeAudioMode = 'html5'; // 'html5' | 'youtube'
 
 // ==========================================================================
-// 1. STORAGE & CLOUD SYNC ENGINE + BACKGROUND NOTIFICATION MONITOR
+// 1. STORAGE & CLOUD SYNC ENGINE (SAFE BACKWARD-COMPATIBLE MERGE)
 // ==========================================================================
 function loadLocalDB() {
   try {
@@ -285,14 +315,17 @@ function loadLocalDB() {
       return JSON.parse(JSON.stringify(DEFAULT_DB));
     }
     const parsed = JSON.parse(raw);
-    return {
+    const merged = {
       ...DEFAULT_DB,
       ...parsed,
-      settings: { ...DEFAULT_DB.settings, ...(parsed.settings || {}) },
-      shop_products: Array.isArray(parsed.shop_products) ? parsed.shop_products : DEFAULT_DB.shop_products,
-      shop_orders: Array.isArray(parsed.shop_orders) ? parsed.shop_orders : [],
-      manual_certs: Array.isArray(parsed.manual_certs) ? parsed.manual_certs : []
+      settings: { ...DEFAULT_DB.settings, ...(parsed.settings || {}) }
     };
+    ['shop_items', 'shop_orders', 'meetings', 'manual_certificates'].forEach(col => {
+      if (!Array.isArray(parsed[col])) {
+        merged[col] = JSON.parse(JSON.stringify(DEFAULT_DB[col]));
+      }
+    });
+    return merged;
   } catch (e) {
     return JSON.parse(JSON.stringify(DEFAULT_DB));
   }
@@ -322,22 +355,37 @@ function saveSession(userObj) {
   }
 }
 
+function loadShopCart() {
+  try {
+    const raw = localStorage.getItem(CART_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveShopCart() {
+  try {
+    localStorage.setItem(CART_KEY, JSON.stringify(shopCart));
+  } catch (e) {}
+}
+
 function setSyncIndicator(state, label) {
   const dot = document.getElementById('sync-status-dot');
   const text = document.getElementById('sync-status-text');
   if (!dot || !text) return;
   if (state === 'syncing') {
     dot.classList.add('syncing');
-    text.textContent = label || 'Menyinkronkan...';
+    text.textContent = label || 'Sinkron...';
   } else {
     dot.classList.remove('syncing');
-    text.textContent = label || 'Tersinkron';
+    text.textContent = label || 'Aktif';
   }
 }
 
 async function syncCollection(collectionName) {
   saveLocalDB();
-  setSyncIndicator('syncing', 'Menyinkronkan...');
+  setSyncIndicator('syncing', 'Sinkron...');
   try {
     const payload = {
       action: 'saveCollection',
@@ -351,12 +399,12 @@ async function syncCollection(collectionName) {
     });
     const json = await res.json();
     if (json && json.status === 'ok') {
-      setSyncIndicator('synced', 'Tersinkron');
+      setSyncIndicator('synced', 'Aktif');
     } else {
       setSyncIndicator('synced', 'Tersimpan');
     }
   } catch (err) {
-    setSyncIndicator('synced', 'Tersimpan');
+    setSyncIndicator('synced', 'Offline');
   }
 }
 
@@ -364,16 +412,12 @@ async function pullFromCloud(silent = true) {
   if (isSyncing) return;
   isSyncing = true;
   if (!silent) setSyncIndicator('syncing', 'Memuat...');
-  const prevMsgCount = (DB.messages || []).length;
-  const prevPostCount = (DB.posts || []).length;
-  const prevNewsCount = (DB.news || []).length;
-  const prevOrderCount = (DB.shop_orders || []).length;
-
   try {
     const res = await fetch(GAS_WEBAPP_URL + '?action=syncAll&t=' + Date.now());
     const json = await res.json();
     if (json && json.status === 'ok' && json.data) {
       const cloud = json.data;
+      detectBackgroundUpdates(cloud);
       Object.keys(DEFAULT_DB).forEach(key => {
         if (cloud[key] !== undefined) {
           if (key === 'settings' && Object.keys(cloud.settings || {}).length > 0) {
@@ -388,39 +432,11 @@ async function pullFromCloud(silent = true) {
       }
       saveLocalDB();
       applyDynamicBranding();
-
-      // Deteksi perubahan baru di latar belakang untuk kirim notifikasi
       if (currentUser) {
-        if ((DB.messages || []).length > prevMsgCount) {
-          const latestMsg = DB.messages[DB.messages.length - 1];
-          if (latestMsg && latestMsg.toId === currentUser.id) {
-            const sender = DB.users.find(u => u.id === latestMsg.fromId);
-            triggerSystemNotification(
-              `Pesan Baru dari ${sender ? sender.fullName : 'Sejawat'}`,
-              latestMsg.text
-            );
-          }
-        }
-        if ((DB.posts || []).length > prevPostCount) {
-          const latestPost = DB.posts[0];
-          if (latestPost && latestPost.authorId !== currentUser.id) {
-            triggerSystemNotification(
-              `Kiriman Baru di HAI Link`,
-              `${latestPost.authorName}: ${(latestPost.caption || '').slice(0, 80)}`
-            );
-          }
-        }
-        if ((DB.news || []).length > prevNewsCount) {
-          triggerSystemNotification('Pengumuman Baru', DB.news[0].title);
-        }
-        if (currentUser.role === 'admin' && (DB.shop_orders || []).length > prevOrderCount) {
-          triggerSystemNotification('Pesanan PO Alkes Baru', `Pesanan dari ${DB.shop_orders[0].customerName}`);
-        }
-
         const refreshedUser = DB.users.find(u => u.id === currentUser.id);
         if (refreshedUser) saveSession(refreshedUser);
         renderProfileBanner();
-        renderActiveTab(false);
+        if (!silent) renderActiveTab(false);
       } else {
         renderLandingPage();
       }
@@ -428,182 +444,15 @@ async function pullFromCloud(silent = true) {
   } catch (e) {
   } finally {
     isSyncing = false;
-    setSyncIndicator('synced', 'Tersinkron');
+    setSyncIndicator('synced', 'Aktif');
   }
 }
 
 function manualForceSync() {
   pullFromCloud(false);
+  pushAppNotification('Sinkronisasi', 'Data diperbarui dari server.', 'sync');
 }
 
-// ==========================================================================
-// 2. PWA BACKGROUND SERVICE & SYSTEM NOTIFICATIONS ENGINE
-// ==========================================================================
-function initPwaBackgroundEngine() {
-  // Cek pembaruan versi aplikasi
-  const lastKnownVersion = localStorage.getItem('haura_last_app_version');
-  if (lastKnownVersion && lastKnownVersion !== APP_VERSION) {
-    pushInternalNotification('Pembaruan Aplikasi', `Aplikasi berhasil diperbarui ke versi ${APP_VERSION}.`);
-    triggerSystemNotification('Aplikasi Diperbarui', `Portal ${DB.settings.appName} telah diperbarui ke v${APP_VERSION}.`);
-  }
-  localStorage.setItem('haura_last_app_version', APP_VERSION);
-
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').then((reg) => {
-      swRegistrationRef = reg;
-
-      // Deteksi update Service Worker baru secara otomatis
-      reg.addEventListener('updatefound', () => {
-        const newWorker = reg.installing;
-        if (!newWorker) return;
-        newWorker.addEventListener('statechange', () => {
-          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-            waitingSwWorker = newWorker;
-            const toast = document.getElementById('pwa-update-toast');
-            if (toast) toast.classList.remove('hidden');
-            triggerSystemNotification('Pembaruan Aplikasi Tersedia', 'Ketuk untuk memuat versi terbaru aplikasi.');
-          }
-        });
-      });
-
-      // Daftarkan Periodic Background Sync jika browser mendukung
-      if ('periodicSync' in reg) {
-        reg.periodicSync.register('haura-bg-sync', { minInterval: 15 * 60 * 1000 }).catch(() => {});
-      }
-    }).catch(() => {});
-
-    navigator.serviceWorker.addEventListener('message', (event) => {
-      if (!event.data) return;
-      if (event.data.type === 'TRIGGER_CLOUD_POLL') {
-        pullFromCloud(true);
-      }
-      if (event.data.type === 'SW_UPDATED') {
-        pushInternalNotification('Sistem Diperbarui', 'Cache offline aplikasi telah diperbarui.');
-      }
-    });
-  }
-
-  // Polling latar belakang berkala saat aplikasi terbuka atau berjalan di background tab
-  if (bgPollTimer) clearInterval(bgPollTimer);
-  const pollMs = CFG.BACKGROUND_POLL_INTERVAL_MS || 20000;
-  bgPollTimer = setInterval(() => {
-    pullFromCloud(true);
-  }, pollMs);
-
-  // Sinkronisasi segera ketika layar HP kembali menyala / tab kembali aktif
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
-      pullFromCloud(true);
-      if (swRegistrationRef) swRegistrationRef.update().catch(() => {});
-    }
-  });
-
-  updateNotificationBadge();
-}
-
-function applyPwaUpdateNow() {
-  if (waitingSwWorker) {
-    waitingSwWorker.postMessage({ type: 'SKIP_WAITING' });
-  }
-  window.location.reload();
-}
-
-async function enableBackgroundNotifications(showFeedback = false) {
-  const pop = document.getElementById('avatar-popover');
-  if (pop) pop.classList.add('hidden');
-
-  if (!('Notification' in window)) {
-    if (showFeedback) alert('Perangkat atau browser ini belum mendukung notifikasi sistem.');
-    return;
-  }
-  const perm = await Notification.requestPermission();
-  if (perm === 'granted') {
-    triggerSystemNotification(
-      `${DB.settings.appName} Aktif`,
-      'Notifikasi latar belakang untuk pesan, pengumuman, dan pembaruan aplikasi telah aktif.'
-    );
-    if (showFeedback) alert('Notifikasi latar belakang berhasil diaktifkan.');
-  } else if (showFeedback) {
-    alert('Izin notifikasi ditolak. Aktifkan melalui pengaturan browser/HP Anda.');
-  }
-}
-
-function pushInternalNotification(title, body) {
-  appNotifications.unshift({
-    id: 'ntf-' + Date.now(),
-    title,
-    body,
-    time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
-    read: false
-  });
-  if (appNotifications.length > 40) appNotifications.pop();
-  localStorage.setItem('haura_app_notifications_v3', JSON.stringify(appNotifications));
-  updateNotificationBadge();
-}
-
-function triggerSystemNotification(title, body) {
-  pushInternalNotification(title, body);
-  if ('Notification' in window && Notification.permission === 'granted') {
-    if (navigator.serviceWorker && navigator.serviceWorker.controller) {
-      navigator.serviceWorker.controller.postMessage({
-        type: 'SHOW_NOTIFICATION',
-        title,
-        body,
-        url: window.location.href
-      });
-    } else {
-      try {
-        new Notification(title, { body });
-      } catch (e) {}
-    }
-  }
-}
-
-function updateNotificationBadge() {
-  const badge = document.getElementById('notif-unread-badge');
-  if (!badge) return;
-  const unread = appNotifications.filter(n => !n.read).length;
-  if (unread > 0) {
-    badge.textContent = unread;
-    badge.classList.remove('hidden');
-  } else {
-    badge.classList.add('hidden');
-  }
-}
-
-function openNotificationsModal() {
-  appNotifications.forEach(n => n.read = true);
-  localStorage.setItem('haura_app_notifications_v3', JSON.stringify(appNotifications));
-  updateNotificationBadge();
-
-  showModal(`
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-      <h3>Pusat Notifikasi</h3>
-      <button class="btn btn-outline btn-sm" onclick="enableBackgroundNotifications(true)">🔔 Izin Notif HP</button>
-    </div>
-    <div style="max-height:340px;overflow-y:auto;">
-      ${appNotifications.length === 0 ? `<p style="font-size:0.85rem;color:var(--text-muted);text-align:center;padding:24px;">Belum ada notifikasi.</p>` :
-        appNotifications.map(n => `
-          <div style="padding:10px 12px;border-bottom:1px solid var(--border-subtle);">
-            <div style="display:flex;justify-content:space-between;font-size:0.85rem;">
-              <strong>${escapeHtml(n.title)}</strong>
-              <span style="font-size:0.72rem;color:var(--text-muted);">${n.time}</span>
-            </div>
-            <div style="font-size:0.8rem;color:var(--text-muted);margin-top:3px;">${escapeHtml(n.body)}</div>
-          </div>
-        `).join('')
-      }
-    </div>
-    <div style="margin-top:14px;display:flex;justify-content:space-between;">
-      <button class="btn btn-danger btn-sm" onclick="appNotifications=[];localStorage.setItem('haura_app_notifications_v3','[]');updateNotificationBadge();closeModal();">Bersihkan</button>
-      <button class="btn btn-primary btn-sm" onclick="closeModal()">Tutup</button>
-    </div>
-  `);
-}
-
-// ==========================================================================
-// 3. FILE UPLOAD & IMAGE COMPRESSION
-// ==========================================================================
 async function uploadFileToGoogleDrive(fileName, mimeType, content, isBase64 = true) {
   try {
     const res = await fetch(GAS_WEBAPP_URL, {
@@ -653,7 +502,203 @@ function compressImageFile(file, maxWidth = 720, quality = 0.72) {
 }
 
 // ==========================================================================
-// 4. DYNAMIC BRANDING & THEME
+// 2. BACKGROUND PWA ENGINE & PRECISION COMPACT NOTIFICATIONS (ITEMS 2 & 12)
+// ==========================================================================
+function loadAppNotifications() {
+  try {
+    const raw = localStorage.getItem(NOTIF_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveAppNotifications() {
+  try {
+    localStorage.setItem(NOTIF_KEY, JSON.stringify(appNotifications.slice(0, 40)));
+  } catch (e) {}
+  updateNotifBadgeUI();
+}
+
+function updateNotifBadgeUI() {
+  const unread = appNotifications.filter(n => !n.read).length;
+  const badge = document.getElementById('notif-unread-badge');
+  if (badge) {
+    if (unread > 0) {
+      badge.textContent = unread > 9 ? '9+' : String(unread);
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  }
+  const listEl = document.getElementById('notif-list-body');
+  if (listEl) {
+    if (appNotifications.length === 0) {
+      listEl.innerHTML = `<div style="padding:14px;text-align:center;font-size:0.75rem;color:var(--text-muted);">Belum ada notifikasi.</div>`;
+    } else {
+      listEl.innerHTML = appNotifications.map(n => `
+        <div onclick="handleNotificationClick('${n.id}', '${n.targetTab || ''}')" style="padding:7px 9px;border-radius:9px;margin-bottom:4px;cursor:pointer;background:${n.read ? 'transparent' : 'var(--primary-soft)'};border-bottom:1px solid var(--border-subtle);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+            <strong style="font-size:0.74rem;color:var(--primary);">${escapeHtml(n.title)}</strong>
+            <span style="font-size:0.64rem;color:var(--text-light);">${n.timeLabel}</span>
+          </div>
+          <div style="font-size:0.72rem;color:var(--text-main);line-height:1.3;margin-top:2px;">${escapeHtml(n.body)}</div>
+        </div>
+      `).join('');
+    }
+  }
+}
+
+function showMicroToast(title, body) {
+  const box = document.getElementById('micro-toast-container');
+  if (!box) return;
+  const pill = document.createElement('div');
+  pill.className = 'micro-toast-pill';
+  pill.innerHTML = `<strong>${escapeHtml(title)}</strong><div style="opacity:0.9;">${escapeHtml(body)}</div>`;
+  box.appendChild(pill);
+  setTimeout(() => {
+    pill.style.opacity = '0';
+    pill.style.transition = 'opacity 0.25s';
+    setTimeout(() => pill.remove(), 260);
+  }, 3800);
+}
+
+function pushAppNotification(title, body, targetTab = '', sendSystemPush = true) {
+  const item = {
+    id: 'ntf-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+    title,
+    body,
+    targetTab,
+    read: false,
+    timeLabel: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+  };
+  appNotifications.unshift(item);
+  saveAppNotifications();
+  showMicroToast(title, body);
+
+  if (sendSystemPush && 'serviceWorker' in navigator && Notification.permission === 'granted') {
+    navigator.serviceWorker.ready.then(reg => {
+      if (reg.active) {
+        reg.active.postMessage({
+          type: 'SHOW_NOTIFICATION',
+          title: `${DB.settings.appName}: ${title}`,
+          body,
+          tag: item.id
+        });
+      }
+    }).catch(() => {});
+  }
+}
+
+function toggleNotifPopover(e) {
+  if (e) e.stopPropagation();
+  const panel = document.getElementById('notif-popover');
+  if (!panel) return;
+  panel.classList.toggle('hidden');
+  if (!panel.classList.contains('hidden')) {
+    appNotifications.forEach(n => { n.read = true; });
+    saveAppNotifications();
+  }
+}
+
+function handleNotificationClick(notifId, targetTab) {
+  const n = appNotifications.find(x => x.id === notifId);
+  if (n) n.read = true;
+  saveAppNotifications();
+  const panel = document.getElementById('notif-popover');
+  if (panel) panel.classList.add('hidden');
+  if (targetTab) switchTab(targetTab);
+}
+
+function clearAllNotifications() {
+  appNotifications = [];
+  saveAppNotifications();
+}
+
+async function requestBgNotificationPermission() {
+  if (!('Notification' in window)) {
+    showMicroToast('Info', 'Browser tidak mendukung notifikasi sistem.');
+    return;
+  }
+  const perm = await Notification.requestPermission();
+  if (perm === 'granted') {
+    pushAppNotification('Notifikasi Aktif', 'Aplikasi siap mengirim notifikasi pesan & pembaruan di latar belakang.', '', true);
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.ready;
+      if ('periodicSync' in reg) {
+        try {
+          await reg.periodicSync.register('haura-bg-sync', { minInterval: 15 * 60 * 1000 });
+        } catch (e) {}
+      }
+    }
+  } else {
+    showMicroToast('Izin Ditolak', 'Aktifkan izin notifikasi di pengaturan browser.');
+  }
+}
+
+function detectBackgroundUpdates(cloudData) {
+  if (!currentUser) return;
+  const newMsgCount = (cloudData.messages || []).filter(m => m.toId === currentUser.id).length;
+  const oldMsgCount = (DB.messages || []).filter(m => m.toId === currentUser.id).length;
+  if (newMsgCount > oldMsgCount) {
+    const latestMsg = (cloudData.messages || []).filter(m => m.toId === currentUser.id).pop();
+    const sender = DB.users.find(u => u.id === (latestMsg && latestMsg.fromId));
+    pushAppNotification('Pesan Baru', `${sender ? sender.fullName : 'Sejawat'}: ${(latestMsg && latestMsg.text) || 'Mengirim pesan'}`, 'hailink', true);
+  }
+
+  const newPostsCount = (cloudData.posts || []).length;
+  const oldPostsCount = (DB.posts || []).length;
+  if (newPostsCount > oldPostsCount && oldPostsCount > 0) {
+    const latestPost = cloudData.posts[0];
+    if (latestPost && latestPost.authorId !== currentUser.id) {
+      pushAppNotification('Kiriman Baru HAI Link', `${latestPost.authorName}: ${(latestPost.caption || '').slice(0, 60)}`, 'hailink', true);
+    }
+  }
+
+  const newMeetCount = (cloudData.meetings || []).length;
+  const oldMeetCount = (DB.meetings || []).length;
+  if (newMeetCount > oldMeetCount && oldMeetCount > 0) {
+    const latestMeet = cloudData.meetings[0];
+    if (latestMeet && canUserAccessMeeting(latestMeet, currentUser)) {
+      pushAppNotification('Jadwal Meet Baru', `${latestMeet.title} (${latestMeet.date} ${latestMeet.startTime})`, 'meeting', true);
+    }
+  }
+
+  if (currentUser.role === 'admin') {
+    const newOrders = (cloudData.shop_orders || []).length;
+    const oldOrders = (DB.shop_orders || []).length;
+    if (newOrders > oldOrders && oldOrders > 0) {
+      const ord = cloudData.shop_orders[0];
+      pushAppNotification('Pesanan Alkes Baru', `${ord.userName} memesan Alkes (Rp ${formatRupiah(ord.totalAmount)})`, 'shop', true);
+    }
+  } else {
+    const myCloudOrders = (cloudData.shop_orders || []).filter(o => o.userId === currentUser.id);
+    const myLocalOrders = (DB.shop_orders || []).filter(o => o.userId === currentUser.id);
+    myCloudOrders.forEach(co => {
+      const lo = myLocalOrders.find(x => x.id === co.id);
+      if (lo && lo.status !== co.status) {
+        pushAppNotification('Status PO Alkes', `Pesanan #${co.id.slice(-5)} diperbarui: ${co.status}`, 'shop', true);
+      }
+    });
+  }
+}
+
+document.addEventListener('click', (e) => {
+  const pop = document.getElementById('avatar-popover');
+  if (pop && !pop.classList.contains('hidden') && !e.target.closest('.profile-avatar-trigger') && !e.target.closest('#avatar-popover')) {
+    pop.classList.add('hidden');
+  }
+  const nPop = document.getElementById('notif-popover');
+  if (nPop && !nPop.classList.contains('hidden') && !e.target.closest('#notif-bell-btn') && !e.target.closest('#notif-popover')) {
+    nPop.classList.add('hidden');
+  }
+  if (!e.target.closest('.compact-dropdown-wrap')) {
+    document.querySelectorAll('.compact-dropdown-menu').forEach(el => el.classList.add('hidden'));
+  }
+});
+
+// ==========================================================================
+// 3. DYNAMIC BRANDING & THEME
 // ==========================================================================
 function applyDynamicBranding() {
   const s = DB.settings;
@@ -704,13 +749,12 @@ function applyDynamicBranding() {
 
   const savedTheme = localStorage.getItem('haura_theme') || 'executive';
   document.documentElement.setAttribute('data-theme', savedTheme);
-  updateCartBadge();
 }
 
 // ==========================================================================
-// 5. QR CODE GENERATOR
+// 4. QR CODE GENERATOR
 // ==========================================================================
-function generateQRCodeSVG(text, size = 104) {
+function generateQRCodeSVG(text, size = 110) {
   const cells = 25;
   let hash = 2166136261;
   for (let i = 0; i < text.length; i++) {
@@ -746,11 +790,11 @@ function generateQRCodeSVG(text, size = 104) {
       }
     }
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${cells} ${cells}" width="${size}" height="${size}" style="background:#fff;padding:4px;border:1.5px solid #0f4c81;border-radius:6px;display:block;">${rects}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${cells} ${cells}" width="${size}" height="${size}" style="background:#fff;padding:4px;border:1px solid #cbd5e1;border-radius:6px;">${rects}</svg>`;
 }
 
 // ==========================================================================
-// 6. LANDING PAGE & CERTIFICATE VERIFICATION (AKUN + SERTIFIKAT MANUAL)
+// 5. LANDING PAGE & CERTIFICATE VERIFICATION (ACCOUNTS + MANUAL CERTS)
 // ==========================================================================
 function renderLandingPage() {
   document.getElementById('landing-view').classList.remove('hidden');
@@ -797,12 +841,12 @@ function renderLandingPage() {
   const newsGrid = document.getElementById('landing-news-grid');
   newsGrid.innerHTML = (DB.news || []).map(item => `
     <article class="news-card">
-      <img src="${item.imageUrl || 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=800&q=80'}" alt="${item.title}" />
+      <img src="${item.imageUrl || 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=800&q=80'}" alt="${escapeHtml(item.title)}" />
       <div style="padding:16px;flex:1;display:flex;flex-direction:column;justify-content:space-between;">
         <div>
-          <div style="font-size:0.74rem;color:var(--accent);font-weight:700;margin-bottom:4px;">${item.date}</div>
-          <h4 style="font-size:1rem;margin-bottom:8px;">${item.title}</h4>
-          <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:14px;">${item.summary}</p>
+          <div style="font-size:0.74rem;color:var(--accent);font-weight:700;margin-bottom:4px;">${escapeHtml(item.date)}</div>
+          <h4 style="font-size:1rem;margin-bottom:8px;">${escapeHtml(item.title)}</h4>
+          <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:14px;">${escapeHtml(item.summary)}</p>
         </div>
         <button class="btn btn-outline btn-sm" onclick="openNewsDetail('${item.id}')">Selengkapnya</button>
       </div>
@@ -818,10 +862,10 @@ function renderLandingPage() {
   `).join('');
 
   document.getElementById('landing-org-details').innerHTML = `
-    <p><strong>Lembaga:</strong> ${DB.settings.companyName}</p>
-    <p><strong>Alamat:</strong> ${DB.settings.address}</p>
-    <p><strong>Pimpinan:</strong> ${DB.settings.orgStructure}</p>
-    <p><strong>Kontak:</strong> +${DB.settings.phoneWA} | ${DB.settings.email}</p>
+    <p><strong>Lembaga:</strong> ${escapeHtml(DB.settings.companyName)}</p>
+    <p><strong>Alamat:</strong> ${escapeHtml(DB.settings.address)}</p>
+    <p><strong>Pimpinan:</strong> ${escapeHtml(DB.settings.orgStructure)}</p>
+    <p><strong>Kontak:</strong> +${escapeHtml(DB.settings.phoneWA)} | ${escapeHtml(DB.settings.email)}</p>
   `;
 }
 
@@ -841,9 +885,9 @@ function openNewsDetail(newsId) {
   if (!item) return;
   showModal(`
     <img src="${item.imageUrl}" style="width:100%;height:220px;object-fit:cover;border-radius:14px;margin-bottom:14px;" />
-    <div style="font-size:0.78rem;color:var(--accent);font-weight:700;">${item.date}</div>
-    <h3 style="margin:6px 0 12px;">${item.title}</h3>
-    <p style="font-size:0.9rem;line-height:1.7;color:var(--text-main);">${item.content}</p>
+    <div style="font-size:0.78rem;color:var(--accent);font-weight:700;">${escapeHtml(item.date)}</div>
+    <h3 style="margin:6px 0 12px;">${escapeHtml(item.title)}</h3>
+    <p style="font-size:0.9rem;line-height:1.7;color:var(--text-main);">${escapeHtml(item.content)}</p>
     <div style="margin-top:18px;text-align:right;">
       <button class="btn btn-primary" onclick="closeModal()">Tutup</button>
     </div>
@@ -867,34 +911,32 @@ function verifyCertificateCode(code) {
     if (resBox) resBox.innerHTML = `<span style="color:var(--danger);font-size:0.84rem;">Masukkan nomor sertifikat.</span>`;
     return;
   }
-
-  // Cek di akun pengguna terdaftar maupun di data sertifikat manual
   const user = DB.users.find(u => u.certPublished && ((u.certNumber && u.certNumber.toLowerCase() === clean.toLowerCase()) || u.id === clean));
-  const manual = (DB.manual_certs || []).find(m => (m.certNumber && m.certNumber.toLowerCase() === clean.toLowerCase()) || m.id === clean);
+  const manual = (DB.manual_certificates || []).find(m => (m.certNumber && m.certNumber.toLowerCase() === clean.toLowerCase()) || m.id === clean);
   const record = user || manual;
 
   if (record) {
-    const trn = DB.trainings.find(t => t.id === record.trainingId) || DB.trainings[0];
-    const progTitle = record.trainingTitle || (trn ? trn.title : '-');
+    const trn = DB.trainings.find(t => t.id === record.trainingId);
+    const progTitle = record.programTitle || (trn ? trn.title : 'Pelatihan Kompetensi Klinis');
     const html = `
       <div style="padding:14px;border-radius:14px;background:rgba(5,150,105,0.1);border:1.5px solid #059669;">
         <div style="color:#059669;font-weight:800;font-size:0.92rem;margin-bottom:6px;">
-          ✓ SERTIFIKAT TERVERIFIKASI ASLI
+          ✓ SERTIFIKAT TERVERIFIKASI RESMI
         </div>
         <div style="font-size:0.85rem;line-height:1.6;">
-          <div><strong>Nomor Sertifikat:</strong> ${escapeHtml(record.certNumber)}</div>
-          <div><strong>Nama Pemegang:</strong> ${escapeHtml(record.fullName)}</div>
-          <div><strong>NIK/NIM/STR:</strong> ${escapeHtml(record.nik || '-')}</div>
-          <div><strong>Instansi / Angkatan:</strong> ${escapeHtml(record.institution || '-')} (${escapeHtml(record.angkatan || '-')})</div>
-          <div><strong>Program Pelatihan:</strong> ${escapeHtml(progTitle)}</div>
-          <div><strong>Penerbit Resmi:</strong> ${escapeHtml(DB.settings.companyName)}</div>
+          <div><strong>Nomor:</strong> ${escapeHtml(record.certNumber)}</div>
+          <div><strong>Nama:</strong> ${escapeHtml(record.fullName)}</div>
+          <div><strong>Instansi:</strong> ${escapeHtml(record.institution || '-')}</div>
+          <div><strong>Angkatan:</strong> ${escapeHtml(record.angkatan || '-')}</div>
+          <div><strong>Program:</strong> ${escapeHtml(progTitle)}</div>
+          <div><strong>Penerbit:</strong> ${escapeHtml(DB.settings.companyName)}</div>
         </div>
       </div>
     `;
     if (resBox) resBox.innerHTML = html;
     return html;
   } else {
-    const errHtml = `<div style="padding:12px;border-radius:12px;background:rgba(220,38,38,0.1);color:#dc2626;font-size:0.85rem;font-weight:600;">Nomor sertifikat tidak ditemukan dalam basis data resmi.</div>`;
+    const errHtml = `<div style="padding:12px;border-radius:12px;background:rgba(220,38,38,0.1);color:#dc2626;font-size:0.85rem;font-weight:600;">Nomor sertifikat tidak ditemukan.</div>`;
     if (resBox) resBox.innerHTML = errHtml;
     return errHtml;
   }
@@ -902,9 +944,9 @@ function verifyCertificateCode(code) {
 
 function openVerifyModal(prefillCode = '') {
   showModal(`
-    <h3 style="margin-bottom:14px;">Verifikasi Validitas Sertifikat</h3>
+    <h3 style="margin-bottom:14px;">Verifikasi Sertifikat</h3>
     <div style="display:flex;gap:8px;margin-bottom:14px;">
-      <input type="text" id="modal-verify-input" class="form-control" value="${escapeHtml(prefillCode)}" placeholder="Masukkan nomor sertifikat" />
+      <input type="text" id="modal-verify-input" class="form-control" value="${escapeHtml(prefillCode)}" placeholder="Nomor sertifikat" />
       <button class="btn btn-primary" onclick="document.getElementById('modal-verify-out').innerHTML = verifyCertificateCode(document.getElementById('modal-verify-input').value)">Cek</button>
     </div>
     <div id="modal-verify-out">${prefillCode ? verifyCertificateCode(prefillCode) : ''}</div>
@@ -913,7 +955,7 @@ function openVerifyModal(prefillCode = '') {
 }
 
 // ==========================================================================
-// 7. AUTHENTICATION
+// 6. AUTHENTICATION
 // ==========================================================================
 function openLoginModal() {
   showModal(`
@@ -961,7 +1003,7 @@ function handleLoginSubmit(e) {
 }
 
 function openRegisterModal() {
-  const trainingOptions = DB.trainings.map(t => `<option value="${t.id}">${t.title} (Rp ${formatRupiah(t.price)})</option>`).join('');
+  const trainingOptions = DB.trainings.map(t => `<option value="${t.id}">${escapeHtml(t.title)} (Rp ${formatRupiah(t.price)})</option>`).join('');
   showModal(`
     <h3 style="margin-bottom:14px;">Registrasi Peserta</h3>
     <form onsubmit="handleRegisterSubmit(event)">
@@ -1020,7 +1062,7 @@ function openRegisterModal() {
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label">Foto Profil (Otomatis dipakai untuk ID Card & Sertifikat 3x4)</label>
+        <label class="form-label">Foto Profil (3x4 untuk Sertifikat & ID Card)</label>
         <input type="file" id="reg-photo" accept="image/*" class="form-control" />
       </div>
       <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;">Daftar</button>
@@ -1096,13 +1138,15 @@ async function handleRegisterSubmit(e) {
 
 function logoutUser() {
   if (heartbeatTimer) clearInterval(heartbeatTimer);
+  if (bgPollTimer) clearInterval(bgPollTimer);
+  leaveNativeMeetRoom();
   saveSession(null);
   document.getElementById('avatar-popover').classList.add('hidden');
   renderLandingPage();
 }
 
 // ==========================================================================
-// 8. WORKSPACE ENTRY, PROFILE BANNER & AVATAR MENU
+// 7. WORKSPACE ENTRY, PROFILE BANNER & AVATAR MENU
 // ==========================================================================
 function enterWorkspace() {
   const landingVideo = document.getElementById('landing-video-container');
@@ -1111,10 +1155,11 @@ function enterWorkspace() {
   document.getElementById('landing-view').classList.add('hidden');
   document.getElementById('app-view').classList.remove('hidden');
   applyDynamicBranding();
+  updateNotifBadgeUI();
 
   const roleBadge = document.getElementById('app-role-badge');
   if (roleBadge) {
-    roleBadge.textContent = currentUser.role === 'admin' ? 'Administrator' : 'Peserta';
+    roleBadge.textContent = currentUser.role === 'admin' ? 'Admin' : 'Peserta';
   }
 
   renderProfileBanner();
@@ -1133,6 +1178,11 @@ function enterWorkspace() {
       saveLocalDB();
     }
   }, 25000);
+
+  if (bgPollTimer) clearInterval(bgPollTimer);
+  bgPollTimer = setInterval(() => {
+    if (currentUser) pullFromCloud(true);
+  }, BG_SYNC_INTERVAL);
 }
 
 function getDefaultAvatar(name) {
@@ -1161,13 +1211,6 @@ function toggleAvatarPopover(e) {
   pop.classList.toggle('hidden');
 }
 
-document.addEventListener('click', (e) => {
-  const pop = document.getElementById('avatar-popover');
-  if (pop && !pop.classList.contains('hidden') && !e.target.closest('.profile-avatar-trigger') && !e.target.closest('#avatar-popover')) {
-    pop.classList.add('hidden');
-  }
-});
-
 function openProfilePhotoPreview() {
   document.getElementById('avatar-popover').classList.add('hidden');
   const src = currentUser.photoUrl || getDefaultAvatar(currentUser.fullName);
@@ -1180,7 +1223,7 @@ function openEditPhotoBannerModal() {
     <h3 style="margin-bottom:14px;">Foto Profil & Sampul</h3>
     <form onsubmit="savePhotoBannerChanges(event)">
       <div class="form-group">
-        <label class="form-label">Foto Profil (Juga tampil otomatis di Sertifikat 3x4)</label>
+        <label class="form-label">Foto Profil (Digunakan juga di Sertifikat 3x4 & ID Card)</label>
         <input type="file" id="edit-avatar-file" accept="image/*" class="form-control" />
       </div>
       <div class="form-group">
@@ -1207,7 +1250,6 @@ async function savePhotoBannerChanges(e) {
   if (idx > -1) DB.users[idx] = { ...currentUser };
   saveSession(currentUser);
   renderProfileBanner();
-  renderActiveTab(false);
   syncCollection('users');
   closeModal();
 }
@@ -1224,8 +1266,8 @@ function backupUserDataToPDF() {
     <div style="padding:28px;font-family:sans-serif;max-width:800px;margin:0 auto;">
       <div style="border-bottom:3px solid #0f4c81;padding-bottom:12px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;">
         <div>
-          <h2 style="margin:0;color:#0f4c81;">${DB.settings.companyName}</h2>
-          <div style="font-size:12px;color:#475569;">${DB.settings.address}</div>
+          <h2 style="margin:0;color:#0f4c81;">${escapeHtml(DB.settings.companyName)}</h2>
+          <div style="font-size:12px;color:#475569;">${escapeHtml(DB.settings.address)}</div>
         </div>
         <div style="text-align:right;font-size:12px;">
           <strong>ARSIP DATA PESERTA</strong><br/>
@@ -1234,23 +1276,23 @@ function backupUserDataToPDF() {
       </div>
 
       <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:20px;">
-        <tr><td style="padding:7px;border:1px solid #cbd5e1;width:35%;"><strong>Nama Lengkap</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${currentUser.fullName}</td></tr>
-        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>No. Registrasi / Angkatan</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${currentUser.regNumber} / ${currentUser.angkatan}</td></tr>
-        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>NIK / NIM / STR</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${currentUser.nik || '-'}</td></tr>
-        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Tempat, Tanggal Lahir</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${currentUser.birthPlace || '-'}, ${currentUser.birthDate || '-'}</td></tr>
-        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Instansi</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${currentUser.institution || '-'}</td></tr>
-        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Alamat</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${currentUser.address || '-'}</td></tr>
-        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Kontak</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${currentUser.phone} / ${currentUser.email}</td></tr>
-        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Program Pelatihan</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${trn ? trn.title : '-'}</td></tr>
-        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Nomor Sertifikat</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${currentUser.certNumber} (${currentUser.certPublished ? 'Terbit' : 'Proses'})</td></tr>
-        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Status Pembayaran</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${currentUser.paymentStatus}</td></tr>
+        <tr><td style="padding:7px;border:1px solid #cbd5e1;width:35%;"><strong>Nama Lengkap</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${escapeHtml(currentUser.fullName)}</td></tr>
+        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>No. Registrasi / Angkatan</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${escapeHtml(currentUser.regNumber)} / ${escapeHtml(currentUser.angkatan)}</td></tr>
+        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>NIK / NIM / STR</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${escapeHtml(currentUser.nik || '-')}</td></tr>
+        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Tempat, Tanggal Lahir</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${escapeHtml(currentUser.birthPlace || '-')}, ${escapeHtml(currentUser.birthDate || '-')}</td></tr>
+        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Instansi</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${escapeHtml(currentUser.institution || '-')}</td></tr>
+        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Alamat</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${escapeHtml(currentUser.address || '-')}</td></tr>
+        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Kontak</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${escapeHtml(currentUser.phone)} / ${escapeHtml(currentUser.email)}</td></tr>
+        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Program Pelatihan</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${trn ? escapeHtml(trn.title) : '-'}</td></tr>
+        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Nomor Sertifikat</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${escapeHtml(currentUser.certNumber)} (${currentUser.certPublished ? 'Terbit' : 'Proses'})</td></tr>
+        <tr><td style="padding:7px;border:1px solid #cbd5e1;"><strong>Status Pembayaran</strong></td><td style="padding:7px;border:1px solid #cbd5e1;">${escapeHtml(currentUser.paymentStatus)}</td></tr>
       </table>
 
       <h4 style="color:#0f4c81;margin-bottom:8px;">Riwayat Evaluasi</h4>
-      <p style="font-size:12px;">${myScores.length ? myScores.map(s => `• ${s.trainingTitle}: ${s.score}% (${s.date})`).join('<br/>') : '-'}</p>
+      <p style="font-size:12px;">${myScores.length ? myScores.map(s => `• ${escapeHtml(s.trainingTitle)}: ${s.score}% (${s.date})`).join('<br/>') : '-'}</p>
 
       <h4 style="color:#0f4c81;margin:14px 0 8px;">Rekap Praktik Mandiri</h4>
-      <p style="font-size:12px;">${myInvest.length ? myInvest.map(iv => `• ${iv.frequency} — Rp ${formatRupiah(iv.totalSaved || iv.amount || 0)} (${iv.status})`).join('<br/>') : '-'}</p>
+      <p style="font-size:12px;">${myInvest.length ? myInvest.map(iv => `• ${escapeHtml(iv.frequency)} — Rp ${formatRupiah(iv.amount || 0)} (${escapeHtml(iv.status)})`).join('<br/>') : '-'}</p>
     </div>
   `;
   setTimeout(() => {
@@ -1343,15 +1385,17 @@ function selectAppTheme(themeId) {
 }
 
 // ==========================================================================
-// 9. BOTTOM NAVIGATION DOCK
+// 8. BOTTOM NAVIGATION DOCK (INCLUDING NEW SHOP / PO ALKES MENU)
 // ==========================================================================
 function renderBottomDock() {
   const dock = document.getElementById('ios-bottom-dock');
   if (!dock || !currentUser) return;
 
+  const cartQty = shopCart.reduce((s, x) => s + Number(x.qty || 1), 0);
+
   const participantMenus = [
     { id: 'hailink', icon: '🌐', label: 'HAI Link' },
-    { id: 'shop', icon: '🛒', label: 'PO Alkes' },
+    { id: 'shop', icon: '🛒', label: cartQty > 0 ? `PO Alkes (${cartQty})` : 'PO Alkes' },
     { id: 'books', icon: '📚', label: 'Modul' },
     { id: 'certificate', icon: '🎓', label: 'Sertifikat' },
     { id: 'idcard', icon: '🪪', label: 'ID Card' },
@@ -1363,11 +1407,9 @@ function renderBottomDock() {
   ];
 
   const adminExtraMenus = [
-    { id: 'admin_shop', icon: '📦', label: 'Kelola Alkes' },
-    { id: 'admin_manual_cert', icon: '✍️', label: 'Sertif Manual' },
     { id: 'admin_settings', icon: '⚙️', label: 'Lembaga' },
     { id: 'admin_users', icon: '👥', label: 'Peserta' },
-    { id: 'admin_cert', icon: '📜', label: 'Konfigurasi' },
+    { id: 'admin_cert', icon: '📜', label: 'Sertifikat & Manual' },
     { id: 'admin_books', icon: '📤', label: 'Upload Modul' },
     { id: 'admin_exams', icon: '📋', label: 'Bank Soal' },
     { id: 'admin_finance', icon: '💰', label: 'Keuangan' },
@@ -1421,8 +1463,6 @@ function renderActiveTab(scrollTop = false) {
     case 'telenursing': mount.innerHTML = renderTelenursingTab(); break;
     case 'future': mount.innerHTML = renderFutureTab(); break;
     case 'meeting': mount.innerHTML = renderMeetingTab(); break;
-    case 'admin_shop': mount.innerHTML = renderAdminShopTab(); break;
-    case 'admin_manual_cert': mount.innerHTML = renderAdminManualCertTab(); break;
     case 'admin_settings': mount.innerHTML = renderAdminSettingsTab(); break;
     case 'admin_users': mount.innerHTML = renderAdminUsersTab(); break;
     case 'admin_cert': mount.innerHTML = renderAdminCertConfigTab(); break;
@@ -1436,380 +1476,7 @@ function renderActiveTab(scrollTop = false) {
 }
 
 // ==========================================================================
-// 10. FITUR BARU 1: SHOP & PO ALKES (PESERTA + KERANJANG + CHECKOUT + ADMIN)
-// ==========================================================================
-let shopSubView = 'catalog'; // 'catalog' | 'cart' | 'orders'
-let shopSearchFilter = '';
-
-function updateCartBadge() {
-  const badge = document.getElementById('cart-count-badge');
-  if (!badge) return;
-  const totalQty = shopCart.reduce((s, item) => s + Number(item.qty || 0), 0);
-  if (totalQty > 0) {
-    badge.textContent = totalQty;
-    badge.classList.remove('hidden');
-  } else {
-    badge.classList.add('hidden');
-  }
-}
-
-function saveShopCart() {
-  localStorage.setItem('haura_shop_cart_v3', JSON.stringify(shopCart));
-  updateCartBadge();
-}
-
-function renderShopTab() {
-  const products = (DB.shop_products || []).filter(p =>
-    !shopSearchFilter ||
-    p.name.toLowerCase().includes(shopSearchFilter.toLowerCase()) ||
-    (p.category || '').toLowerCase().includes(shopSearchFilter.toLowerCase())
-  );
-  const myOrders = (DB.shop_orders || []).filter(o => o.userId === currentUser.id);
-  const totalCartQty = shopCart.reduce((s, item) => s + Number(item.qty || 0), 0);
-
-  return `
-    <div class="card-box">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
-        <div>
-          <h3 style="font-size:1.12rem;">Shop & Pre-Order (PO) Alkes</h3>
-          <div style="font-size:0.78rem;color:var(--text-muted);">Pemesanan alat kesehatan & paket praktik keperawatan resmi</div>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="btn btn-sm ${shopSubView === 'catalog' ? 'btn-primary' : 'btn-outline'}" onclick="shopSubView='catalog';renderActiveTab(false);">Katalog (${(DB.shop_products || []).length})</button>
-          <button class="btn btn-sm ${shopSubView === 'cart' ? 'btn-primary' : 'btn-outline'}" onclick="shopSubView='cart';renderActiveTab(false);">🛒 Keranjang (${totalCartQty})</button>
-          <button class="btn btn-sm ${shopSubView === 'orders' ? 'btn-primary' : 'btn-outline'}" onclick="shopSubView='orders';renderActiveTab(false);">Pesanan Saya (${myOrders.length})</button>
-          ${currentUser.role === 'admin' ? `<button class="btn btn-sm btn-accent" onclick="switchTab('admin_shop')">+ Kelola Produk</button>` : ''}
-        </div>
-      </div>
-
-      ${shopSubView === 'catalog' ? `
-        <div style="margin-bottom:14px;">
-          <input type="text" class="form-control" placeholder="Cari alkes (misal: hecting set, infus, tas perawat)..." value="${escapeHtml(shopSearchFilter)}" oninput="shopSearchFilter=this.value;renderActiveTab(false);" />
-        </div>
-
-        ${products.length === 0 ? `<p style="color:var(--text-muted);font-size:0.86rem;text-align:center;padding:24px;">Produk tidak ditemukan.</p>` :
-          `<div class="shop-grid">
-            ${products.map(p => `
-              <div class="shop-card">
-                <div>
-                  <div style="position:relative;">
-                    <img src="${p.imageUrl || 'https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=700&q=80'}" class="shop-card-img" onclick="openImageLightbox('${p.imageUrl}', '${escapeHtml(p.name)}')" />
-                    <span class="badge ${p.status === 'Ready Stock' ? 'badge-success' : 'badge-warning'}" style="position:absolute;top:10px;left:10px;background:#fff;">${escapeHtml(p.status || 'PO')}</span>
-                  </div>
-                  <div style="padding:14px;">
-                    <div style="font-size:0.72rem;color:var(--accent);font-weight:700;">${escapeHtml(p.category || 'Alkes')} • Stok: ${p.stock || 0}</div>
-                    <h4 style="font-size:0.96rem;margin:4px 0 6px;">${escapeHtml(p.name)}</h4>
-                    <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:10px;line-height:1.45;">${escapeHtml(p.description || '')}</p>
-                  </div>
-                </div>
-                <div style="padding:0 14px 14px;">
-                  <div style="font-size:1.1rem;font-weight:800;color:var(--primary);margin-bottom:10px;">Rp ${formatRupiah(p.price)}</div>
-                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-                    <button class="btn btn-outline btn-sm" onclick="addProductToCart('${p.id}', false)">+ Keranjang</button>
-                    <button class="btn btn-primary btn-sm" onclick="addProductToCart('${p.id}', true)">Pesan Langsung</button>
-                  </div>
-                </div>
-              </div>
-            `).join('')}
-          </div>`
-        }
-      ` : ''}
-
-      ${shopSubView === 'cart' ? renderShopCartView() : ''}
-      ${shopSubView === 'orders' ? renderShopMyOrdersView(myOrders) : ''}
-    </div>
-  `;
-}
-
-function addProductToCart(productId, goCheckout = false) {
-  const prod = (DB.shop_products || []).find(p => p.id === productId);
-  if (!prod) return;
-  const existing = shopCart.find(c => c.productId === productId);
-  if (existing) {
-    existing.qty += 1;
-  } else {
-    shopCart.push({
-      productId: prod.id,
-      name: prod.name,
-      price: Number(prod.price || 0),
-      status: prod.status || 'PO',
-      qty: 1
-    });
-  }
-  saveShopCart();
-  if (goCheckout) {
-    shopSubView = 'cart';
-  } else {
-    alert(`"${prod.name}" ditambahkan ke keranjang.`);
-  }
-  renderActiveTab(false);
-}
-
-function updateCartItemQty(productId, delta) {
-  const idx = shopCart.findIndex(c => c.productId === productId);
-  if (idx === -1) return;
-  shopCart[idx].qty += delta;
-  if (shopCart[idx].qty <= 0) {
-    shopCart.splice(idx, 1);
-  }
-  saveShopCart();
-  renderActiveTab(false);
-}
-
-function renderShopCartView() {
-  if (shopCart.length === 0) {
-    return `
-      <div style="text-align:center;padding:32px 16px;">
-        <div style="font-size:2.2rem;margin-bottom:8px;">🛒</div>
-        <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:14px;">Keranjang belanja Anda masih kosong.</p>
-        <button class="btn btn-primary btn-sm" onclick="shopSubView='catalog';renderActiveTab(false);">Lihat Katalog Alkes</button>
-      </div>
-    `;
-  }
-
-  const grandTotal = shopCart.reduce((s, item) => s + (item.price * item.qty), 0);
-  return `
-    <div>
-      <div class="table-responsive" style="margin-bottom:16px;">
-        <table class="data-table">
-          <thead><tr><th>Produk</th><th>Harga</th><th>Jumlah</th><th>Subtotal</th><th>Aksi</th></tr></thead>
-          <tbody>
-            ${shopCart.map(item => `
-              <tr>
-                <td><strong>${escapeHtml(item.name)}</strong><br/><span class="badge badge-info">${escapeHtml(item.status)}</span></td>
-                <td>Rp ${formatRupiah(item.price)}</td>
-                <td>
-                  <div style="display:flex;align-items:center;gap:6px;">
-                    <button class="btn btn-outline btn-sm" onclick="updateCartItemQty('${item.productId}', -1)">-</button>
-                    <strong>${item.qty}</strong>
-                    <button class="btn btn-outline btn-sm" onclick="updateCartItemQty('${item.productId}', 1)">+</button>
-                  </div>
-                </td>
-                <td><strong>Rp ${formatRupiah(item.price * item.qty)}</strong></td>
-                <td><button class="btn btn-danger btn-sm" onclick="updateCartItemQty('${item.productId}', -999)">✕</button></td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-
-      <div style="background:var(--primary-soft);padding:14px;border-radius:14px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-weight:700;">Total Pembayaran:</span>
-        <span style="font-size:1.25rem;font-weight:800;color:var(--primary);">Rp ${formatRupiah(grandTotal)}</span>
-      </div>
-
-      <form onsubmit="submitShopOrderCheckout(event)">
-        <div class="grid-2">
-          <div class="form-group">
-            <label class="form-label">Nama Penerima</label>
-            <input type="text" id="ord-name" class="form-control" value="${escapeHtml(currentUser.fullName)}" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label">No. WhatsApp Penerima</label>
-            <input type="text" id="ord-phone" class="form-control" value="${escapeHtml(currentUser.phone || '')}" required />
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Alamat Pengiriman / Pengambilan di Kampus</label>
-          <input type="text" id="ord-address" class="form-control" value="${escapeHtml(currentUser.address || '')}" required />
-        </div>
-        <div class="form-group">
-          <label class="form-label">Catatan Tambahan (Opsional)</label>
-          <input type="text" id="ord-note" class="form-control" placeholder="Contoh: Ambil saat jadwal praktik / kirim ekspedisi" />
-        </div>
-        <button type="submit" class="btn btn-success" style="width:100%;padding:12px;">Buat Pesanan & Konfirmasi WhatsApp</button>
-      </form>
-    </div>
-  `;
-}
-
-function submitShopOrderCheckout(e) {
-  e.preventDefault();
-  if (shopCart.length === 0) return;
-
-  const grandTotal = shopCart.reduce((s, item) => s + (item.price * item.qty), 0);
-  const custName = document.getElementById('ord-name').value.trim();
-  const custPhone = document.getElementById('ord-phone').value.trim();
-  const custAddr = document.getElementById('ord-address').value.trim();
-  const note = document.getElementById('ord-note').value.trim();
-
-  const orderObj = {
-    id: 'ORD-' + Date.now(),
-    userId: currentUser.id,
-    customerName: custName,
-    customerPhone: custPhone,
-    customerAddress: custAddr,
-    note,
-    items: JSON.parse(JSON.stringify(shopCart)),
-    totalAmount: grandTotal,
-    status: 'Menunggu Konfirmasi',
-    date: new Date().toLocaleString('id-ID')
-  };
-
-  DB.shop_orders = DB.shop_orders || [];
-  DB.shop_orders.unshift(orderObj);
-  syncCollection('shop_orders');
-
-  const itemSummary = shopCart.map(i => `• ${i.name} (${i.qty}x) = Rp ${formatRupiah(i.price * i.qty)}`).join('\n');
-  const waMsg = encodeURIComponent(
-    `*PESANAN PO ALKES - ${DB.settings.appName}*\n` +
-    `No. Order: ${orderObj.id}\n` +
-    `Nama: ${custName}\n` +
-    `No. WA: ${custPhone}\n` +
-    `Alamat: ${custAddr}\n\n` +
-    `*Daftar Pesanan:*\n${itemSummary}\n\n` +
-    `*Total: Rp ${formatRupiah(grandTotal)}*\n` +
-    (note ? `Catatan: ${note}` : '')
-  );
-
-  shopCart = [];
-  saveShopCart();
-  shopSubView = 'orders';
-  renderActiveTab(false);
-
-  window.open(`https://api.whatsapp.com/send?phone=${DB.settings.phoneWA}&text=${waMsg}`, '_blank');
-}
-
-function renderShopMyOrdersView(myOrders) {
-  if (myOrders.length === 0) {
-    return `<p style="font-size:0.85rem;color:var(--text-muted);text-align:center;padding:24px;">Anda belum memiliki riwayat pesanan PO Alkes.</p>`;
-  }
-  return `
-    <div style="display:grid;gap:12px;">
-      ${myOrders.map(o => `
-        <div style="background:var(--bg-card-subtle);border:1px solid var(--border-subtle);border-radius:14px;padding:14px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-            <strong>${escapeHtml(o.id)}</strong>
-            <span class="badge ${o.status === 'Selesai' || o.status === 'Lunas / Diproses' ? 'badge-success' : 'badge-warning'}">${escapeHtml(o.status)}</span>
-          </div>
-          <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:8px;">${o.date}</div>
-          <ul style="font-size:0.82rem;padding-left:18px;margin-bottom:8px;">
-            ${(o.items || []).map(it => `<li>${escapeHtml(it.name)} (${it.qty}x) — Rp ${formatRupiah(it.price * it.qty)}</li>`).join('')}
-          </ul>
-          <div style="font-weight:800;color:var(--primary);font-size:0.92rem;">Total: Rp ${formatRupiah(o.totalAmount)}</div>
-        </div>
-      `).join('')}
-    </div>
-  `;
-}
-
-// ADMIN: KELOLA PRODUK & PESANAN PO ALKES
-function renderAdminShopTab() {
-  if (!requireAdmin()) return '';
-  return `
-    <div class="card-box">
-      <h3 style="font-size:1.12rem;margin-bottom:14px;">Tambah Produk Shop / PO Alkes</h3>
-      <form onsubmit="addAdminShopProduct(event)">
-        <div class="grid-2">
-          <div class="form-group"><label class="form-label">Nama Produk Alkes</label><input type="text" id="shp-name" class="form-control" required placeholder="Contoh: Hecting Set Lengkap" /></div>
-          <div class="form-group"><label class="form-label">Kategori</label><input type="text" id="shp-cat" class="form-control" value="Instrumen Klinis" /></div>
-        </div>
-        <div class="grid-3">
-          <div class="form-group"><label class="form-label">Harga (Rp)</label><input type="number" id="shp-price" class="form-control" required /></div>
-          <div class="form-group"><label class="form-label">Stok / Kuota PO</label><input type="number" id="shp-stock" class="form-control" value="20" required /></div>
-          <div class="form-group">
-            <label class="form-label">Status Ketersediaan</label>
-            <select id="shp-status" class="form-control">
-              <option value="Pre-Order (PO)">Pre-Order (PO)</option>
-              <option value="Ready Stock">Ready Stock</option>
-            </select>
-          </div>
-        </div>
-        <div class="form-group"><label class="form-label">Deskripsi & Kelengkapan Alat</label><textarea id="shp-desc" class="form-control" rows="2" required></textarea></div>
-        <div class="form-group"><label class="form-label">Foto Produk Alkes</label><input type="file" id="shp-img" accept="image/*" class="form-control" /></div>
-        <button type="submit" class="btn btn-primary">+ Simpan Produk ke Katalog</button>
-      </form>
-    </div>
-
-    <div class="card-box">
-      <h4 style="margin-bottom:10px;">Daftar Produk Alkes (${(DB.shop_products || []).length})</h4>
-      <div class="table-responsive">
-        <table class="data-table">
-          <thead><tr><th>Produk</th><th>Status</th><th>Harga</th><th>Stok</th><th>Aksi</th></tr></thead>
-          <tbody>
-            ${(DB.shop_products || []).map(p => `
-              <tr>
-                <td><strong>${escapeHtml(p.name)}</strong><br/><span style="font-size:0.74rem;color:var(--text-muted);">${escapeHtml(p.category)}</span></td>
-                <td><span class="badge ${p.status === 'Ready Stock' ? 'badge-success' : 'badge-warning'}">${escapeHtml(p.status)}</span></td>
-                <td>Rp ${formatRupiah(p.price)}</td>
-                <td>${p.stock}</td>
-                <td><button class="btn btn-danger btn-sm" onclick="deleteAdminShopProduct('${p.id}')">Hapus</button></td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="card-box">
-      <h4 style="margin-bottom:10px;">Pesanan Masuk dari Peserta (${(DB.shop_orders || []).length})</h4>
-      ${(DB.shop_orders || []).length === 0 ? `<p style="font-size:0.84rem;color:var(--text-muted);">Belum ada pesanan masuk.</p>` :
-        `<div class="table-responsive">
-          <table class="data-table">
-            <thead><tr><th>Order</th><th>Pemesan</th><th>Item</th><th>Total</th><th>Status</th></tr></thead>
-            <tbody>
-              ${(DB.shop_orders || []).map(o => `
-                <tr>
-                  <td><strong>${escapeHtml(o.id)}</strong><br/><span style="font-size:0.72rem;">${o.date}</span></td>
-                  <td><strong>${escapeHtml(o.customerName)}</strong><br/><span style="font-size:0.74rem;">${escapeHtml(o.customerPhone)}</span></td>
-                  <td style="font-size:0.78rem;">${(o.items || []).map(i => `${escapeHtml(i.name)} (${i.qty}x)`).join('<br/>')}</td>
-                  <td><strong>Rp ${formatRupiah(o.totalAmount)}</strong></td>
-                  <td>
-                    <select class="form-control" style="padding:4px 8px;font-size:0.78rem;" onchange="updateShopOrderStatus('${o.id}', this.value)">
-                      <option value="Menunggu Konfirmasi" ${o.status === 'Menunggu Konfirmasi' ? 'selected' : ''}>Menunggu Konfirmasi</option>
-                      <option value="Lunas / Diproses" ${o.status === 'Lunas / Diproses' ? 'selected' : ''}>Lunas / Diproses</option>
-                      <option value="Dikirim / Siap Diambil" ${o.status === 'Dikirim / Siap Diambil' ? 'selected' : ''}>Dikirim / Siap Diambil</option>
-                      <option value="Selesai" ${o.status === 'Selesai' ? 'selected' : ''}>Selesai</option>
-                    </select>
-                  </td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>`
-      }
-    </div>
-  `;
-}
-
-async function addAdminShopProduct(e) {
-  e.preventDefault();
-  let imgUrl = 'https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=700&q=80';
-  const file = document.getElementById('shp-img').files[0];
-  if (file) {
-    imgUrl = await compressImageFile(file, 680, 0.76);
-  }
-  DB.shop_products = DB.shop_products || [];
-  DB.shop_products.unshift({
-    id: 'alk-' + Date.now(),
-    name: document.getElementById('shp-name').value.trim(),
-    category: document.getElementById('shp-cat').value.trim(),
-    price: Number(document.getElementById('shp-price').value || 0),
-    stock: Number(document.getElementById('shp-stock').value || 0),
-    status: document.getElementById('shp-status').value,
-    description: document.getElementById('shp-desc').value.trim(),
-    imageUrl: imgUrl
-  });
-  syncCollection('shop_products');
-  renderActiveTab(false);
-}
-
-function deleteAdminShopProduct(id) {
-  DB.shop_products = (DB.shop_products || []).filter(p => p.id !== id);
-  syncCollection('shop_products');
-  renderActiveTab(false);
-}
-
-function updateShopOrderStatus(orderId, newStatus) {
-  const ord = (DB.shop_orders || []).find(o => o.id === orderId);
-  if (ord) {
-    ord.status = newStatus;
-    syncCollection('shop_orders');
-  }
-}
-
-// ==========================================================================
-// 11. TAB: HAI LINK
+// 9. TAB: HAI LINK
 // ==========================================================================
 function isUserOnline(u) {
   if (!u || !u.lastSeen) return false;
@@ -1840,7 +1507,7 @@ function renderHaiLinkTab() {
           activeStories.map(st => `
             <div class="story-bubble" onclick="openStoryViewer('${st.id}')">
               <div class="story-ring"><img src="${st.imageUrl}" alt="Story" /></div>
-              <div style="font-size:0.72rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${st.authorName.split(' ')[0]}</div>
+              <div style="font-size:0.72rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(st.authorName.split(' ')[0])}</div>
             </div>
           `).join('')
         }
@@ -1861,7 +1528,7 @@ function renderHaiLinkTab() {
                 <img src="${f.photoUrl || getDefaultAvatar(f.fullName)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;" />
                 <span class="${online ? 'online-badge-dot' : 'offline-badge-dot'}" style="position:absolute;bottom:0;right:0;"></span>
               </div>
-              <div style="font-size:0.76rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${f.fullName}</div>
+              <div style="font-size:0.76rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(f.fullName)}</div>
               <div style="font-size:0.68rem;color:${online ? 'var(--success)' : 'var(--text-light)'};font-weight:600;margin-bottom:6px;">${online ? 'Online' : 'Offline'}</div>
               <button class="btn btn-outline btn-sm" style="width:100%;padding:4px 8px;font-size:0.72rem;" onclick="openDirectChatModal('${f.id}')">Pesan</button>
             </div>
@@ -1949,7 +1616,7 @@ function openStoryViewer(storyId) {
   if (!st) return;
   showModal(`
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-      <strong>${st.authorName}</strong>
+      <strong>${escapeHtml(st.authorName)}</strong>
       <span style="font-size:0.75rem;color:var(--text-muted);">${new Date(st.createdAt).toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'})}</span>
     </div>
     <img src="${st.imageUrl}" style="width:100%;max-height:70vh;object-fit:contain;border-radius:14px;" />
@@ -1970,8 +1637,8 @@ function renderSinglePostCard(p) {
             <span class="${online ? 'online-badge-dot' : 'offline-badge-dot'}" style="position:absolute;bottom:0;right:0;"></span>
           </div>
           <div>
-            <div style="font-weight:700;font-size:0.9rem;">${p.authorName}</div>
-            <div style="font-size:0.73rem;color:var(--text-muted);">${p.authorBatch || ''} • ${new Date(p.createdAt).toLocaleString('id-ID', {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</div>
+            <div style="font-weight:700;font-size:0.9rem;">${escapeHtml(p.authorName)}</div>
+            <div style="font-size:0.73rem;color:var(--text-muted);">${escapeHtml(p.authorBatch || '')} • ${new Date(p.createdAt).toLocaleString('id-ID', {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</div>
           </div>
         </div>
         ${(currentUser.role === 'admin' || p.authorId === currentUser.id) ? `<button class="btn btn-danger btn-sm" onclick="deleteHaiPost('${p.id}')">Hapus</button>` : ''}
@@ -1997,7 +1664,7 @@ function renderSinglePostCard(p) {
 
       ${(p.comments && p.comments.length > 0) ? `
         <div style="margin-top:10px;background:var(--bg-card-subtle);padding:10px;border-radius:12px;font-size:0.82rem;">
-          ${p.comments.map(c => `<div style="margin-bottom:4px;"><strong>${c.userName}:</strong> ${escapeHtml(c.text)}</div>`).join('')}
+          ${p.comments.map(c => `<div style="margin-bottom:4px;"><strong>${escapeHtml(c.userName)}:</strong> ${escapeHtml(c.text)}</div>`).join('')}
         </div>
       ` : ''}
     </div>
@@ -2036,7 +1703,8 @@ function repostHaiPost(postId) {
     authorName: currentUser.fullName,
     authorBatch: currentUser.angkatan,
     authorPhoto: currentUser.photoUrl,
-    caption: `🔁 ${p.authorName}:\n"${p.caption}"`,
+    caption: `🔁 ${p.authorName}:
+"${p.caption}"`,
     imageUrl: p.imageUrl,
     createdAt: new Date().toISOString(),
     likes: [],
@@ -2056,7 +1724,9 @@ function deleteHaiPost(postId) {
 function openShareSocialModal(postId) {
   const p = DB.posts.find(x => x.id === postId);
   if (!p) return;
-  const shareText = encodeURIComponent(`${p.caption}\n\n— ${DB.settings.appName} ${window.location.href.split('#')[0]}`);
+  const shareText = encodeURIComponent(`${p.caption}
+
+— ${DB.settings.appName} ${window.location.href.split('#')[0]}`);
   const pageUrl = encodeURIComponent(window.location.href.split('#')[0]);
   showModal(`
     <h3 style="margin-bottom:14px;">Bagikan</h3>
@@ -2084,7 +1754,7 @@ async function nativeSharePost(postId) {
     } catch (e) {}
   }
   navigator.clipboard.writeText(p.caption);
-  alert('Teks disalin.');
+  showMicroToast('Disalin', 'Teks kiriman disalin ke papan klip.');
 }
 
 function openDirectChatModal(friendId) {
@@ -2101,7 +1771,7 @@ function openDirectChatModal(friendId) {
       <div style="display:flex;align-items:center;gap:10px;">
         <img src="${friend.photoUrl || getDefaultAvatar(friend.fullName)}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;" />
         <div>
-          <div style="font-weight:700;font-size:0.95rem;">${friend.fullName}</div>
+          <div style="font-weight:700;font-size:0.95rem;">${escapeHtml(friend.fullName)}</div>
           <div style="font-size:0.75rem;color:${online ? 'var(--success)' : 'var(--text-muted)'};font-weight:700;">
             ${online ? '● Online' : '○ Offline'}
           </div>
@@ -2148,40 +1818,446 @@ function sendDirectMessage(e, toId) {
 }
 
 // ==========================================================================
-// 12. FITUR BARU 6: HAI MUSIC DURASI PENUH (FULL AUDIO STREAM + LOCAL MP3 + YOUTUBE FULL)
+// 10. TAB: SHOP / PO ALKES & KERANJANG BELANJA (ITEM 1)
 // ==========================================================================
+function renderShopTab() {
+  const isAdmin = currentUser.role === 'admin';
+  const items = DB.shop_items || [];
+  const filteredItems = shopFilterMode === 'ALL' ? items : items.filter(i => i.orderType === shopFilterMode);
+  const cartQty = shopCart.reduce((s, x) => s + Number(x.qty || 1), 0);
+  const myOrders = isAdmin ? (DB.shop_orders || []) : (DB.shop_orders || []).filter(o => o.userId === currentUser.id);
+
+  return `
+    <div class="card-box">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
+        <div>
+          <h3 style="font-size:1.1rem;">Shop & Pre-Order (PO) Alkes</h3>
+          <div style="font-size:0.78rem;color:var(--text-muted);">Instrumen klinis, set hecting, modern wound care & perlengkapan praktik</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-sm ${shopSubView === 'catalog' ? 'btn-primary' : 'btn-outline'}" onclick="shopSubView='catalog';renderActiveTab(false);">Katalog (${items.length})</button>
+          <button class="btn btn-sm ${shopSubView === 'orders' ? 'btn-primary' : 'btn-outline'}" onclick="shopSubView='orders';renderActiveTab(false);">Pesanan (${myOrders.length})</button>
+          <button class="btn btn-sm btn-accent" onclick="openShopCartModal()">🛒 Keranjang (${cartQty})</button>
+          ${isAdmin ? `<button class="btn btn-sm btn-success" onclick="openAdminAddShopItemModal()">+ Tambah Alkes</button>` : ''}
+        </div>
+      </div>
+
+      ${shopSubView === 'catalog' ? `
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">
+          <button class="btn btn-sm ${shopFilterMode === 'ALL' ? 'btn-primary' : 'btn-outline'}" onclick="shopFilterMode='ALL';renderActiveTab(false);">Semua</button>
+          <button class="btn btn-sm ${shopFilterMode === 'Ready Stock' ? 'btn-primary' : 'btn-outline'}" onclick="shopFilterMode='Ready Stock';renderActiveTab(false);">Ready Stock</button>
+          <button class="btn btn-sm ${shopFilterMode === 'Pre-Order (PO)' ? 'btn-primary' : 'btn-outline'}" onclick="shopFilterMode='Pre-Order (PO)';renderActiveTab(false);">Pre-Order (PO)</button>
+        </div>
+
+        ${filteredItems.length === 0 ? `<p style="font-size:0.85rem;color:var(--text-muted);">Belum ada produk Alkes pada kategori ini.</p>` :
+          `<div class="shop-grid">
+            ${filteredItems.map(item => {
+              const inCart = shopCart.find(c => c.itemId === item.id);
+              return `
+                <div class="shop-product-card">
+                  <div>
+                    <div style="position:relative;">
+                      <img src="${item.imageUrl || 'https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=700&q=80'}" class="shop-product-img" />
+                      <span class="badge ${item.orderType === 'Ready Stock' ? 'badge-success' : 'badge-warning'}" style="position:absolute;top:8px;left:8px;">
+                        ${escapeHtml(item.orderType)}
+                      </span>
+                      ${isAdmin ? `
+                        <div style="position:absolute;top:8px;right:8px;display:flex;gap:4px;">
+                          <button class="btn btn-sm" style="background:rgba(15,23,42,0.8);color:#fff;padding:4px 7px;" onclick="openAdminEditShopItemModal('${item.id}')">✎</button>
+                          <button class="btn btn-danger btn-sm" style="padding:4px 7px;" onclick="deleteShopItem('${item.id}')">✕</button>
+                        </div>
+                      ` : ''}
+                    </div>
+                    <div style="padding:12px;">
+                      <div style="font-size:0.7rem;color:var(--accent);font-weight:700;">${escapeHtml(item.category || 'Alkes')} • ${escapeHtml(item.poEstimate || 'Siap Kirim')}</div>
+                      <h4 style="font-size:0.95rem;margin:3px 0 6px;">${escapeHtml(item.name)}</h4>
+                      <div style="font-size:1.08rem;font-weight:800;color:var(--primary);margin-bottom:6px;">Rp ${formatRupiah(item.price)}</div>
+                      <p style="font-size:0.78rem;color:var(--text-muted);line-height:1.45;">${escapeHtml(item.description || '')}</p>
+                    </div>
+                  </div>
+                  <div style="padding:10px 12px;border-top:1px solid var(--border-subtle);display:flex;gap:6px;align-items:center;">
+                    <button class="btn btn-outline btn-sm" style="flex:1;" onclick="addItemToShopCart('${item.id}')">
+                      ${inCart ? `+ Keranjang (${inCart.qty})` : '+ Keranjang'}
+                    </button>
+                    <button class="btn btn-primary btn-sm" style="flex:1;" onclick="directOrderShopItem('${item.id}')">
+                      Pesan Langsung
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>`
+        }
+      ` : `
+        <h4 style="margin-bottom:10px;">${isAdmin ? 'Seluruh Pesanan & PO Masuk' : 'Riwayat Pesanan Alkes Saya'}</h4>
+        ${myOrders.length === 0 ? `<p style="font-size:0.84rem;color:var(--text-muted);">Belum ada pesanan.</p>` :
+          `<div style="display:grid;gap:10px;">
+            ${myOrders.map(ord => `
+              <div style="background:var(--bg-card-subtle);border:1px solid var(--border-subtle);border-radius:14px;padding:13px;">
+                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+                  <div>
+                    <strong>Order #${escapeHtml(ord.id.slice(-6).toUpperCase())}</strong> • <span style="font-size:0.8rem;">${escapeHtml(ord.userName)} (${escapeHtml(ord.phone || '-')})</span>
+                  </div>
+                  <span class="badge ${ord.status === 'Selesai' ? 'badge-success' : ord.status === 'Dibatalkan' ? 'badge-danger' : 'badge-warning'}">${escapeHtml(ord.status)}</span>
+                </div>
+                <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:6px;">
+                  ${(ord.items || []).map(it => `• ${escapeHtml(it.name)} (${it.qty}x @ Rp ${formatRupiah(it.price)})`).join('<br/>')}
+                </div>
+                <div style="font-size:0.82rem;margin-bottom:8px;">
+                  <strong>Total: Rp ${formatRupiah(ord.totalAmount)}</strong> | ${escapeHtml(ord.deliveryMethod || '')} — ${escapeHtml(ord.address || '')}
+                </div>
+                ${isAdmin ? `
+                  <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                    <select class="form-control" style="max-width:210px;padding:5px 9px;font-size:0.78rem;" onchange="updateShopOrderStatus('${ord.id}', this.value)">
+                      <option value="Menunggu Konfirmasi" ${ord.status === 'Menunggu Konfirmasi' ? 'selected' : ''}>Menunggu Konfirmasi</option>
+                      <option value="Diproses / PO Dipesan" ${ord.status === 'Diproses / PO Dipesan' ? 'selected' : ''}>Diproses / PO Dipesan</option>
+                      <option value="Dikirim" ${ord.status === 'Dikirim' ? 'selected' : ''}>Dikirim</option>
+                      <option value="Selesai" ${ord.status === 'Selesai' ? 'selected' : ''}>Selesai</option>
+                      <option value="Dibatalkan" ${ord.status === 'Dibatalkan' ? 'selected' : ''}>Dibatalkan</option>
+                    </select>
+                    <a class="btn btn-success btn-sm" target="_blank" href="https://api.whatsapp.com/send?phone=${formatPhoneWA(ord.phone)}&text=${encodeURIComponent('Halo ' + ord.userName + ', status pesanan Alkes #' + ord.id.slice(-6).toUpperCase() + ' di ' + DB.settings.appName + ' saat ini: ' + ord.status)}">Hubungi Pemesan</a>
+                  </div>
+                ` : `
+                  <a class="btn btn-outline btn-sm" target="_blank" href="https://api.whatsapp.com/send?phone=${DB.settings.phoneWA}&text=${encodeURIComponent('Halo Admin ' + DB.settings.appName + ', konfirmasi pesanan Alkes #' + ord.id.slice(-6).toUpperCase() + ' a.n. ' + ord.userName + ' Total Rp ' + formatRupiah(ord.totalAmount))}">Konfirmasi ke Admin WA</a>
+                `}
+              </div>
+            `).join('')}
+          </div>`
+        }
+      `}
+    </div>
+  `;
+}
+
+function addItemToShopCart(itemId) {
+  const item = (DB.shop_items || []).find(x => x.id === itemId);
+  if (!item) return;
+  const existing = shopCart.find(c => c.itemId === itemId);
+  if (existing) {
+    existing.qty += 1;
+  } else {
+    shopCart.push({
+      itemId: item.id,
+      name: item.name,
+      price: Number(item.price || 0),
+      orderType: item.orderType,
+      qty: 1
+    });
+  }
+  saveShopCart();
+  renderBottomDock();
+  renderActiveTab(false);
+  showMicroToast('Keranjang', `${item.name} ditambahkan ke keranjang.`);
+}
+
+function updateShopCartQty(itemId, delta) {
+  const idx = shopCart.findIndex(c => c.itemId === itemId);
+  if (idx === -1) return;
+  shopCart[idx].qty += delta;
+  if (shopCart[idx].qty <= 0) {
+    shopCart.splice(idx, 1);
+  }
+  saveShopCart();
+  renderBottomDock();
+  openShopCartModal();
+}
+
+function directOrderShopItem(itemId) {
+  const item = (DB.shop_items || []).find(x => x.id === itemId);
+  if (!item) return;
+  openShopCheckoutModal([{
+    itemId: item.id,
+    name: item.name,
+    price: Number(item.price || 0),
+    orderType: item.orderType,
+    qty: 1
+  }], false);
+}
+
+function openShopCartModal() {
+  if (shopCart.length === 0) {
+    showModal(`
+      <h3 style="margin-bottom:10px;">Keranjang Belanja</h3>
+      <p style="font-size:0.86rem;color:var(--text-muted);margin-bottom:16px;">Keranjang Anda masih kosong. Silakan pilih produk Alkes dari katalog.</p>
+      <div style="text-align:right;"><button class="btn btn-primary btn-sm" onclick="closeModal()">Tutup</button></div>
+    `);
+    return;
+  }
+  const total = shopCart.reduce((s, c) => s + (c.price * c.qty), 0);
+  showModal(`
+    <h3 style="margin-bottom:12px;">Keranjang Belanja Alkes</h3>
+    <div style="display:grid;gap:8px;margin-bottom:14px;">
+      ${shopCart.map(c => `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;background:var(--bg-card-subtle);border-radius:12px;">
+          <div style="min-width:0;flex:1;">
+            <div style="font-weight:700;font-size:0.86rem;">${escapeHtml(c.name)}</div>
+            <div style="font-size:0.75rem;color:var(--primary);">Rp ${formatRupiah(c.price)} • ${escapeHtml(c.orderType)}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button class="btn btn-outline btn-sm" onclick="updateShopCartQty('${c.itemId}', -1)">-</button>
+            <strong style="font-size:0.86rem;min-width:20px;text-align:center;">${c.qty}</strong>
+            <button class="btn btn-outline btn-sm" onclick="updateShopCartQty('${c.itemId}', 1)">+</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--primary-soft);border-radius:12px;margin-bottom:14px;">
+      <strong>Total Estimasi:</strong>
+      <strong style="font-size:1.1rem;color:var(--primary);">Rp ${formatRupiah(total)}</strong>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button class="btn btn-outline" onclick="closeModal()">Lanjut Belanja</button>
+      <button class="btn btn-primary" onclick="openShopCheckoutModal(shopCart, true)">Checkout Pesanan</button>
+    </div>
+  `);
+}
+
+let pendingCheckoutItems = [];
+let pendingCheckoutClearCart = false;
+
+function openShopCheckoutModal(itemsList, clearCartAfter = false) {
+  pendingCheckoutItems = JSON.parse(JSON.stringify(itemsList));
+  pendingCheckoutClearCart = clearCartAfter;
+  const total = pendingCheckoutItems.reduce((s, c) => s + (c.price * c.qty), 0);
+
+  showModal(`
+    <h3 style="margin-bottom:12px;">Checkout Pesanan / PO Alkes</h3>
+    <div style="background:var(--bg-card-subtle);padding:10px;border-radius:12px;font-size:0.8rem;margin-bottom:12px;">
+      ${pendingCheckoutItems.map(i => `<div>• ${escapeHtml(i.name)} (${i.qty}x) — <strong>Rp ${formatRupiah(i.price * i.qty)}</strong></div>`).join('')}
+      <div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--border-subtle);font-weight:800;color:var(--primary);">
+        Total Bayar: Rp ${formatRupiah(total)}
+      </div>
+    </div>
+    <form onsubmit="submitShopOrder(event)">
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Metode Pengambilan / Kirim</label>
+          <select id="chk-delivery" class="form-control">
+            <option value="Ambil di Lembaga / Kampus">Ambil di Lembaga / Sekretariat</option>
+            <option value="Kirim Ekspedisi / Kurir">Kirim Ekspedisi / Kurir</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">No. WhatsApp Aktif</label>
+          <input type="text" id="chk-phone" class="form-control" value="${escapeHtml(currentUser.phone || '')}" required />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Alamat Pengiriman</label>
+        <input type="text" id="chk-address" class="form-control" value="${escapeHtml(currentUser.address || '')}" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Catatan Tambahan (Ukuran/Varian)</label>
+        <input type="text" id="chk-note" class="form-control" placeholder="Opsional..." />
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal()">Batal</button>
+        <button type="submit" class="btn btn-success">Buat Pesanan</button>
+      </div>
+    </form>
+  `);
+}
+
+function submitShopOrder(e) {
+  e.preventDefault();
+  const total = pendingCheckoutItems.reduce((s, c) => s + (c.price * c.qty), 0);
+  const newOrder = {
+    id: 'ord-' + Date.now(),
+    userId: currentUser.id,
+    userName: currentUser.fullName,
+    phone: document.getElementById('chk-phone').value.trim(),
+    deliveryMethod: document.getElementById('chk-delivery').value,
+    address: document.getElementById('chk-address').value.trim(),
+    note: document.getElementById('chk-note').value.trim(),
+    items: pendingCheckoutItems,
+    totalAmount: total,
+    status: 'Menunggu Konfirmasi',
+    createdAt: new Date().toLocaleString('id-ID')
+  };
+
+  DB.shop_orders = DB.shop_orders || [];
+  DB.shop_orders.unshift(newOrder);
+  if (pendingCheckoutClearCart) {
+    shopCart = [];
+    saveShopCart();
+    renderBottomDock();
+  }
+  syncCollection('shop_orders');
+  closeModal();
+  shopSubView = 'orders';
+  renderActiveTab(false);
+  pushAppNotification('Pesanan Alkes Dibuat', `Order #${newOrder.id.slice(-6).toUpperCase()} berhasil dikirim.`, 'shop', false);
+
+  const summaryItems = newOrder.items.map(i => `- ${i.name} (${i.qty}x)`).join('
+');
+  const waMsg = encodeURIComponent(`*PESANAN / PO ALKES - ${DB.settings.appName}*
+Order ID: #${newOrder.id.slice(-6).toUpperCase()}
+Nama: ${newOrder.userName}
+Metode: ${newOrder.deliveryMethod}
+Alamat: ${newOrder.address}
+
+Item:
+${summaryItems}
+
+Total: Rp ${formatRupiah(total)}`);
+  window.open(`https://api.whatsapp.com/send?phone=${DB.settings.phoneWA}&text=${waMsg}`, '_blank');
+}
+
+function openAdminAddShopItemModal() {
+  showModal(`
+    <h3 style="margin-bottom:12px;">Tambah Produk / PO Alkes</h3>
+    <form onsubmit="saveNewShopItem(event)">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">Nama Alkes / Paket</label><input type="text" id="alk-name" class="form-control" required /></div>
+        <div class="form-group"><label class="form-label">Kategori</label><input type="text" id="alk-cat" class="form-control" value="Instrumen Klinis" required /></div>
+      </div>
+      <div class="grid-3">
+        <div class="form-group"><label class="form-label">Harga (Rp)</label><input type="number" id="alk-price" class="form-control" required /></div>
+        <div class="form-group">
+          <label class="form-label">Status Ketersediaan</label>
+          <select id="alk-type" class="form-control">
+            <option value="Ready Stock">Ready Stock</option>
+            <option value="Pre-Order (PO)">Pre-Order (PO)</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Estimasi / Stok</label><input type="text" id="alk-est" class="form-control" value="Siap Kirim" /></div>
+      </div>
+      <div class="form-group"><label class="form-label">Deskripsi Spesifikasi</label><textarea id="alk-desc" class="form-control" rows="2" required></textarea></div>
+      <div class="form-group"><label class="form-label">Foto Produk Alkes</label><input type="file" id="alk-img" accept="image/*" class="form-control" /></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal()">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Produk</button>
+      </div>
+    </form>
+  `);
+}
+
+async function saveNewShopItem(e) {
+  e.preventDefault();
+  let imgUrl = 'https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=700&q=80';
+  const file = document.getElementById('alk-img').files[0];
+  if (file) imgUrl = await compressImageFile(file, 680, 0.76);
+
+  DB.shop_items = DB.shop_items || [];
+  DB.shop_items.unshift({
+    id: 'alk-' + Date.now(),
+    name: document.getElementById('alk-name').value.trim(),
+    category: document.getElementById('alk-cat').value.trim(),
+    price: Number(document.getElementById('alk-price').value || 0),
+    orderType: document.getElementById('alk-type').value,
+    poEstimate: document.getElementById('alk-est').value.trim(),
+    stock: 20,
+    imageUrl: imgUrl,
+    description: document.getElementById('alk-desc').value.trim()
+  });
+  syncCollection('shop_items');
+  closeModal();
+  renderActiveTab(false);
+}
+
+function openAdminEditShopItemModal(itemId) {
+  const item = (DB.shop_items || []).find(x => x.id === itemId);
+  if (!item) return;
+  showModal(`
+    <h3 style="margin-bottom:12px;">Edit Produk Alkes</h3>
+    <form onsubmit="updateExistingShopItem(event, '${item.id}')">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">Nama Alkes</label><input type="text" id="ealk-name" class="form-control" value="${escapeHtml(item.name)}" required /></div>
+        <div class="form-group"><label class="form-label">Kategori</label><input type="text" id="ealk-cat" class="form-control" value="${escapeHtml(item.category || '')}" required /></div>
+      </div>
+      <div class="grid-3">
+        <div class="form-group"><label class="form-label">Harga (Rp)</label><input type="number" id="ealk-price" class="form-control" value="${item.price}" required /></div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select id="ealk-type" class="form-control">
+            <option value="Ready Stock" ${item.orderType === 'Ready Stock' ? 'selected' : ''}>Ready Stock</option>
+            <option value="Pre-Order (PO)" ${item.orderType === 'Pre-Order (PO)' ? 'selected' : ''}>Pre-Order (PO)</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Estimasi</label><input type="text" id="ealk-est" class="form-control" value="${escapeHtml(item.poEstimate || '')}" /></div>
+      </div>
+      <div class="form-group"><label class="form-label">Deskripsi</label><textarea id="ealk-desc" class="form-control" rows="2">${escapeHtml(item.description || '')}</textarea></div>
+      <div class="form-group"><label class="form-label">Ganti Foto (Opsional)</label><input type="file" id="ealk-img" accept="image/*" class="form-control" /></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal()">Batal</button>
+        <button type="submit" class="btn btn-primary">Update</button>
+      </div>
+    </form>
+  `);
+}
+
+async function updateExistingShopItem(e, itemId) {
+  e.preventDefault();
+  const item = (DB.shop_items || []).find(x => x.id === itemId);
+  if (!item) return;
+  item.name = document.getElementById('ealk-name').value.trim();
+  item.category = document.getElementById('ealk-cat').value.trim();
+  item.price = Number(document.getElementById('ealk-price').value || 0);
+  item.orderType = document.getElementById('ealk-type').value;
+  item.poEstimate = document.getElementById('ealk-est').value.trim();
+  item.description = document.getElementById('ealk-desc').value.trim();
+  const file = document.getElementById('ealk-img').files[0];
+  if (file) item.imageUrl = await compressImageFile(file, 680, 0.76);
+  syncCollection('shop_items');
+  closeModal();
+  renderActiveTab(false);
+}
+
+function deleteShopItem(itemId) {
+  if (!confirm('Hapus produk Alkes ini?')) return;
+  DB.shop_items = (DB.shop_items || []).filter(x => x.id !== itemId);
+  syncCollection('shop_items');
+  renderActiveTab(false);
+}
+
+function updateShopOrderStatus(orderId, newStatus) {
+  const ord = (DB.shop_orders || []).find(o => o.id === orderId);
+  if (ord) {
+    ord.status = newStatus;
+    syncCollection('shop_orders');
+    renderActiveTab(false);
+  }
+}
+
+// ==========================================================================
+// 11. TAB: HAI MUSIC (FULL DURATION > 30 DETIK / SESUAI DURASI ASLI) (ITEM 6)
+// ==========================================================================
+function formatSecondsMMSS(sec) {
+  if (!sec || isNaN(sec) || !isFinite(sec)) return '00:00';
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
 function renderMusicTab() {
   return `
     <div class="card-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
         <div>
-          <h3 style="font-size:1.08rem;">HAI Music (Full Duration Player)</h3>
-          <div style="font-size:0.76rem;color:var(--text-muted);">Mendukung pemutaran musik durasi penuh dari pencarian lagu penuh, tautan YouTube/MP3, maupun file audio dari HP Anda</div>
+          <h3 style="font-size:1.08rem;">HAI Music — Full Durasi</h3>
+          <div style="font-size:0.76rem;color:var(--text-muted);">Pemutar musik durasi penuh (tanpa batas 30 detik), streaming & file audio</div>
         </div>
-        <label class="btn btn-accent btn-sm" style="cursor:pointer;">
-          📁 Unggah MP3 / Audio HP
-          <input type="file" accept="audio/*" multiple class="hidden" onchange="handleLocalAudioFilesUpload(event)" />
-        </label>
+        <button class="btn btn-outline btn-sm" onclick="openCustomAudioModal()">+ Tambah Link / File Audio</button>
       </div>
       
-      <form onsubmit="searchFullMusicTracks(event)" style="display:flex;gap:8px;margin-bottom:12px;">
-        <input type="text" id="music-search-query" class="form-control" placeholder="Cari judul lagu penuh / tempel link YouTube atau MP3..." required />
-        <button type="submit" class="btn btn-primary">Cari / Putar</button>
+      <form onsubmit="searchMusicTracks(event)" style="display:flex;gap:8px;margin-bottom:14px;">
+        <input type="text" id="music-search-query" class="form-control" placeholder="Cari judul lagu, instrumen relaksasi, mars, atau artis..." required />
+        <button type="submit" class="btn btn-primary">Cari Lagu</button>
       </form>
 
       <div id="music-search-results">
-        ${musicSearchResults.length === 0 ? `<div style="font-size:0.82rem;color:var(--text-muted);">Cari judul lagu untuk memutar audio durasi penuh, atau tempel tautan YouTube / URL MP3 langsung di kolom atas.</div>` :
+        ${musicSearchResults.length === 0 ? `<div style="font-size:0.83rem;color:var(--text-muted);">Cari lagu untuk diputar secara penuh sesuai durasi aslinya, atau tambahkan file MP3/YouTube sendiri.</div>` :
           musicSearchResults.map((tr, i) => `
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border-bottom:1px solid var(--border-subtle);">
               <div style="display:flex;align-items:center;gap:10px;min-width:0;">
                 <img src="${tr.artwork || getDefaultAvatar(tr.title)}" style="width:44px;height:44px;border-radius:10px;object-fit:cover;" />
                 <div style="min-width:0;">
                   <div style="font-weight:700;font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(tr.title)}</div>
-                  <div style="font-size:0.74rem;color:var(--text-muted);">${escapeHtml(tr.artist)} • <span style="color:var(--accent);font-weight:700;">${tr.durationLabel || 'Durasi Penuh'}</span></div>
+                  <div style="font-size:0.74rem;color:var(--text-muted);">${escapeHtml(tr.artist)} • <span style="color:var(--accent);font-weight:700;">${tr.durationLabel || 'Full Durasi'}</span></div>
                 </div>
               </div>
               <div style="display:flex;gap:6px;flex-shrink:0;">
-                <button class="btn btn-primary btn-sm" onclick="playSearchedTrack(${i})">▶ Putar Penuh</button>
+                <button class="btn btn-primary btn-sm" onclick="playSearchedTrack(${i})">▶ Putar</button>
                 <button class="btn btn-outline btn-sm" onclick="saveTrackToPlaylist(${i})">+ Playlist</button>
               </div>
             </div>
@@ -2192,7 +2268,7 @@ function renderMusicTab() {
 
     <div class="card-box">
       <h3 style="font-size:1.05rem;margin-bottom:10px;">Playlist Tersimpan (${musicPlaylist.length})</h3>
-      ${musicPlaylist.length === 0 ? `<div style="font-size:0.83rem;color:var(--text-muted);">Playlist kosong. Tambahkan lagu dari pencarian atau unggah file audio HP.</div>` :
+      ${musicPlaylist.length === 0 ? `<div style="font-size:0.83rem;color:var(--text-muted);">Playlist kosong.</div>` :
         musicPlaylist.map((tr, idx) => `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border-bottom:1px solid var(--border-subtle);">
             <div style="display:flex;align-items:center;gap:10px;min-width:0;">
@@ -2213,252 +2289,207 @@ function renderMusicTab() {
   `;
 }
 
-function handleLocalAudioFilesUpload(e) {
-  const files = Array.from(e.target.files || []);
-  if (!files.length) return;
-  files.forEach((file) => {
-    const objUrl = URL.createObjectURL(file);
-    const track = {
-      title: file.name.replace(/\.[^/.]+$/, ''),
-      artist: 'File Audio Lokal',
-      artwork: '',
-      type: 'audio',
-      audioUrl: objUrl,
-      durationLabel: 'Full Audio'
-    };
-    musicPlaylist.unshift(track);
-  });
-  // Simpan hanya track non-blob ke localStorage, sementara track aktif tetap bisa diputar selama sesi
-  const persistable = musicPlaylist.filter(t => !String(t.audioUrl).startsWith('blob:'));
-  localStorage.setItem('haura_music_playlist_v3', JSON.stringify(persistable));
-  renderActiveTab(false);
-  playFromPlaylist(0);
+function openCustomAudioModal() {
+  showModal(`
+    <h3 style="margin-bottom:12px;">Tambah Lagu / Audio Full Durasi</h3>
+    <form onsubmit="handleAddCustomAudio(event)">
+      <div class="form-group">
+        <label class="form-label">Judul Lagu / Mars / Audio</label>
+        <input type="text" id="cust-aud-title" class="form-control" required placeholder="Contoh: Mars Haura Institute / Instrumen Relaksasi" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Penyanyi / Keterangan</label>
+        <input type="text" id="cust-aud-artist" class="form-control" value="${escapeHtml(DB.settings.appName)}" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Link Audio (MP3 / OGG) atau Link YouTube Full Durasi</label>
+        <input type="text" id="cust-aud-url" class="form-control" placeholder="https://... atau https://youtu.be/..." />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Atau Pilih File Audio dari HP (.mp3, .wav, .m4a)</label>
+        <input type="file" id="cust-aud-file" accept="audio/*" class="form-control" />
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal()">Batal</button>
+        <button type="submit" class="btn btn-primary">Putar & Simpan</button>
+      </div>
+    </form>
+  `);
 }
 
-async function searchFullMusicTracks(e) {
+function handleAddCustomAudio(e) {
+  e.preventDefault();
+  const title = document.getElementById('cust-aud-title').value.trim();
+  const artist = document.getElementById('cust-aud-artist').value.trim() || DB.settings.appName;
+  const urlInp = document.getElementById('cust-aud-url').value.trim();
+  const fileInp = document.getElementById('cust-aud-file').files[0];
+
+  if (fileInp) {
+    const objUrl = URL.createObjectURL(fileInp);
+    const track = {
+      title,
+      artist,
+      artwork: '',
+      audioUrl: objUrl,
+      isYouTube: false,
+      durationLabel: 'File Lokal (Full)'
+    };
+    closeModal();
+    startAudioPlayback(track);
+    return;
+  }
+
+  if (!urlInp) {
+    alert('Masukkan URL audio/YouTube atau pilih file audio.');
+    return;
+  }
+
+  const isYT = urlInp.includes('youtube.com') || urlInp.includes('youtu.be');
+  const track = {
+    title,
+    artist,
+    artwork: '',
+    audioUrl: urlInp,
+    isYouTube: isYT,
+    durationLabel: isYT ? 'YouTube Full' : 'Audio Full'
+  };
+  musicPlaylist.unshift(track);
+  localStorage.setItem('haura_music_playlist', JSON.stringify(musicPlaylist));
+  closeModal();
+  renderActiveTab(false);
+  startAudioPlayback(track);
+}
+
+async function searchMusicTracks(e) {
   e.preventDefault();
   const q = document.getElementById('music-search-query').value.trim();
   if (!q) return;
-
-  // 1. Cek jika pengguna menempelkan URL YouTube langsung -> Putar durasi penuh via YouTube IFrame API
-  const ytId = extractYouTubeId(q);
-  if (ytId) {
-    const directTrack = {
-      title: 'YouTube Audio Stream (' + ytId + ')',
-      artist: 'YouTube Full Track',
-      artwork: `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`,
-      type: 'youtube',
-      youtubeId: ytId,
-      durationLabel: 'Durasi Penuh'
-    };
-    musicSearchResults = [directTrack];
-    renderActiveTab(false);
-    startAudioPlayback(directTrack);
-    return;
-  }
-
-  // 2. Cek jika pengguna menempelkan tautan file MP3/OGG/M4A langsung
-  if (/^https?:\/\/.+\.(mp3|m4a|ogg|wav)(\?.*)?$/i.test(q)) {
-    const directAudio = {
-      title: decodeURIComponent(q.split('/').pop().split('?')[0] || 'Audio Stream'),
-      artist: 'Direct Audio URL',
-      artwork: '',
-      type: 'audio',
-      audioUrl: q,
-      durationLabel: 'Durasi Penuh'
-    };
-    musicSearchResults = [directAudio];
-    renderActiveTab(false);
-    startAudioPlayback(directAudio);
-    return;
-  }
-
   const box = document.getElementById('music-search-results');
-  box.innerHTML = `<div style="font-size:0.85rem;color:var(--primary);font-weight:600;">Mencari lagu durasi penuh...</div>`;
-
-  let results = [];
-  // 3. Coba API Audius (Streaming musik gratis durasi penuh tanpa batas 30 detik)
+  box.innerHTML = `<div style="font-size:0.85rem;color:var(--primary);font-weight:600;">Mencari lagu full durasi...</div>`;
   try {
-    const audiusRes = await fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&app_name=HauraInstitute`);
-    if (audiusRes.ok) {
-      const audiusJson = await audiusRes.json();
-      if (audiusJson && Array.isArray(audiusJson.data) && audiusJson.data.length > 0) {
-        results = audiusJson.data.slice(0, 12).map(item => {
-          const secs = Number(item.duration || 0);
-          const mins = Math.floor(secs / 60);
-          const rem = String(secs % 60).padStart(2, '0');
-          return {
-            title: item.title,
-            artist: (item.user && item.user.name) ? item.user.name : 'Artist',
-            artwork: (item.artwork && (item.artwork['480x480'] || item.artwork['150x150'])) || '',
-            type: 'audio',
-            audioUrl: `https://discoveryprovider.audius.co/v1/tracks/${item.id}/stream?app_name=HauraInstitute`,
-            durationLabel: secs > 0 ? `${mins}:${rem} (Full)` : 'Durasi Penuh'
-          };
-        });
-      }
-    }
-  } catch (err) {}
-
-  // 4. Fallback ke Piped / Invidious public search jika Audius kosong agar tetap dapat durasi penuh
-  if (results.length === 0) {
-    try {
-      const pipedRes = await fetch(`https://pipedapi.kavin.rocks/search?q=${encodeURIComponent(q + ' audio')}&filter=music_songs`);
-      if (pipedRes.ok) {
-        const pipedJson = await pipedRes.json();
-        const items = pipedJson.items || [];
-        results = items.slice(0, 10).map(it => {
-          const vid = (it.url || '').replace('/watch?v=', '');
-          const secs = Number(it.duration || 0);
-          const mins = Math.floor(secs / 60);
-          const rem = String(secs % 60).padStart(2, '0');
-          return {
-            title: it.title || q,
-            artist: it.uploaderName || 'YouTube Music',
-            artwork: it.thumbnail || '',
-            type: 'youtube',
-            youtubeId: vid,
-            durationLabel: secs > 0 ? `${mins}:${rem} (Full)` : 'Durasi Penuh'
-          };
-        }).filter(x => x.youtubeId);
-      }
-    } catch (e2) {}
-  }
-
-  // 5. Fallback terakhir ke Jamendo / iTunes jika jaringan terbatas
-  if (results.length === 0) {
-    try {
-      const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=10`);
-      const data = await res.json();
-      results = (data.results || []).filter(r => r.previewUrl).map(r => ({
-        title: r.trackName,
-        artist: r.artistName,
-        artwork: r.artworkUrl100 || '',
-        type: 'audio',
-        audioUrl: r.previewUrl,
-        durationLabel: 'Preview'
+    // Audius Public Discovery API menyediakan streaming MP3 full durasi (bukan preview 30 detik)
+    const res = await fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&app_name=HauraInstitutePortal`);
+    const json = await res.json();
+    const list = (json && json.data) ? json.data : [];
+    if (list.length > 0) {
+      musicSearchResults = list.slice(0, 15).map(t => ({
+        title: t.title || 'Tanpa Judul',
+        artist: (t.user && t.user.name) ? t.user.name : 'Artis',
+        artwork: (t.artwork && (t.artwork['150x150'] || t.artwork['480x480'])) || '',
+        audioUrl: `https://discoveryprovider.audius.co/v1/tracks/${t.id}/stream?app_name=HauraInstitutePortal`,
+        isYouTube: false,
+        durationLabel: formatSecondsMMSS(t.duration || 0)
       }));
-    } catch (e3) {}
+    } else {
+      throw new Error('Empty Audius');
+    }
+  } catch (err) {
+    // Fallback ke Archive.org full-length audio search jika Audius tidak merespons
+    try {
+      const arcRes = await fetch(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}+AND+mediatype:audio&fl[]=identifier,title,creator&rows=10&page=1&output=json`);
+      const arcJson = await arcRes.json();
+      const docs = (arcJson && arcJson.response && arcJson.response.docs) ? arcJson.response.docs : [];
+      musicSearchResults = docs.map(d => ({
+        title: d.title || d.identifier,
+        artist: d.creator || 'Audio Archive',
+        artwork: '',
+        audioUrl: `https://archive.org/download/${d.identifier}/${d.identifier}.mp3`,
+        isYouTube: false,
+        durationLabel: 'Full Durasi'
+      }));
+    } catch (e2) {
+      musicSearchResults = [];
+    }
   }
-
-  musicSearchResults = results;
   renderActiveTab(false);
 }
 
-function ensureYouTubeIframeAPI() {
-  return new Promise((resolve) => {
-    if (window.YT && window.YT.Player) {
-      ytApiReady = true;
-      resolve();
-      return;
+function initMusicProgressListeners() {
+  const audio = document.getElementById('bg-audio-player');
+  if (!audio || audio.dataset.bound === '1') return;
+  audio.dataset.bound = '1';
+
+  audio.addEventListener('timeupdate', () => {
+    if (activeAudioMode !== 'html5') return;
+    const cur = audio.currentTime || 0;
+    const dur = audio.duration || 0;
+    const timeEl = document.getElementById('mini-music-time');
+    const seekEl = document.getElementById('mini-music-seek');
+    if (timeEl) timeEl.textContent = `${formatSecondsMMSS(cur)} / ${formatSecondsMMSS(dur)}`;
+    if (seekEl && dur > 0) seekEl.value = Math.floor((cur / dur) * 100);
+  });
+
+  audio.addEventListener('ended', () => {
+    if (musicPlaylist.length > 0) {
+      playNextTrack();
+    } else {
+      isPlayingMusic = false;
+      const btn = document.getElementById('mini-play-pause-btn');
+      if (btn) btn.textContent = '▶';
     }
-    const existing = document.getElementById('yt-iframe-api-script');
-    if (!existing) {
-      const tag = document.createElement('script');
-      tag.id = 'yt-iframe-api-script';
-      tag.src = 'https://www.youtube.com/iframe_api';
-      document.head.appendChild(tag);
-    }
-    window.onYouTubeIframeAPIReady = () => {
-      ytApiReady = true;
-      resolve();
-    };
-    setTimeout(resolve, 2500);
   });
 }
 
-function formatSecondsMMSS(sec) {
-  const s = Math.max(0, Math.floor(Number(sec) || 0));
-  const m = Math.floor(s / 60);
-  const r = String(s % 60).padStart(2, '0');
-  return `${String(m).padStart(2, '0')}:${r}`;
-}
-
-function startMusicProgressLoop(mode) {
-  if (musicProgressTimer) clearInterval(musicProgressTimer);
-  musicProgressTimer = setInterval(() => {
-    const timeEl = document.getElementById('mini-music-time');
-    if (!timeEl) return;
-    if (mode === 'audio') {
-      const audio = document.getElementById('bg-audio-player');
-      if (audio && !audio.paused) {
-        const cur = formatSecondsMMSS(audio.currentTime);
-        const dur = isFinite(audio.duration) ? formatSecondsMMSS(audio.duration) : '--:--';
-        timeEl.textContent = `${cur} / ${dur}`;
-      }
-    } else if (mode === 'youtube' && ytPlayerInstance && typeof ytPlayerInstance.getCurrentTime === 'function') {
-      const cur = formatSecondsMMSS(ytPlayerInstance.getCurrentTime());
-      const dur = formatSecondsMMSS(ytPlayerInstance.getDuration());
-      timeEl.textContent = `${cur} / ${dur}`;
+function seekMusicProgress(pct) {
+  const ratio = Number(pct) / 100;
+  if (activeAudioMode === 'html5') {
+    const audio = document.getElementById('bg-audio-player');
+    if (audio && audio.duration) {
+      audio.currentTime = audio.duration * ratio;
     }
-  }, 1000);
+  } else if (activeAudioMode === 'youtube' && ytPlayerInstance && ytPlayerInstance.getDuration) {
+    const dur = ytPlayerInstance.getDuration();
+    if (dur > 0) ytPlayerInstance.seekTo(dur * ratio, true);
+  }
 }
 
-async function startAudioPlayback(track) {
+function startAudioPlayback(track) {
+  initMusicProgressListeners();
   const audio = document.getElementById('bg-audio-player');
   const bar = document.getElementById('floating-music-bar');
   const disc = document.getElementById('music-disc-icon');
   const btn = document.getElementById('mini-play-pause-btn');
-
-  // Hentikan pemutar sebelumnya
-  audio.pause();
-  if (ytPlayerInstance && typeof ytPlayerInstance.stopVideo === 'function') {
-    try { ytPlayerInstance.stopVideo(); } catch (e) {}
-  }
+  const ytBox = document.getElementById('yt-hidden-container');
 
   bar.classList.remove('hidden');
   document.getElementById('mini-music-title').textContent = track.title;
   document.getElementById('mini-music-artist').textContent = track.artist;
 
-  if (track.type === 'youtube' && track.youtubeId) {
-    await ensureYouTubeIframeAPI();
-    const ytHolder = document.getElementById('yt-hidden-container');
-    ytHolder.innerHTML = `<div id="yt-player-frame"></div>`;
-    if (window.YT && window.YT.Player) {
-      ytPlayerInstance = new window.YT.Player('yt-player-frame', {
-        height: '2',
-        width: '2',
-        videoId: track.youtubeId,
-        playerVars: { autoplay: 1, controls: 0, playsinline: 1 },
-        events: {
-          onReady: (ev) => {
-            ev.target.playVideo();
-            isPlayingMusic = true;
-            disc.classList.remove('paused');
-            btn.textContent = '⏸';
-            startMusicProgressLoop('youtube');
-          },
-          onStateChange: (ev) => {
-            if (ev.data === window.YT.PlayerState.ENDED) {
-              playNextTrack();
-            }
-          }
-        }
-      });
-    }
-  } else {
-    audio.src = track.audioUrl;
-    audio.onended = () => playNextTrack();
-    audio.play().then(() => {
-      isPlayingMusic = true;
-      disc.classList.remove('paused');
-      btn.textContent = '⏸';
-      startMusicProgressLoop('audio');
-    }).catch(() => {});
+  if (track.isYouTube || track.audioUrl.includes('youtube.com') || track.audioUrl.includes('youtu.be')) {
+    activeAudioMode = 'youtube';
+    audio.pause();
+    const vidId = extractYouTubeId(track.audioUrl);
+    ytBox.innerHTML = `<iframe id="yt-bg-iframe" width="200" height="200" src="https://www.youtube.com/embed/${vidId}?autoplay=1&enablejsapi=1" allow="autoplay"></iframe>`;
+    isPlayingMusic = true;
+    disc.classList.remove('paused');
+    btn.textContent = '⏸';
+    document.getElementById('mini-music-time').textContent = 'YouTube Full';
+    return;
   }
 
-  if ('mediaSession' in navigator) {
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title: track.title,
-      artist: track.artist,
-      album: DB.settings.appName,
-      artwork: track.artwork ? [{ src: track.artwork, sizes: '256x256', type: 'image/jpeg' }] : []
-    });
-    navigator.mediaSession.setActionHandler('play', () => togglePlayPauseMusic());
-    navigator.mediaSession.setActionHandler('pause', () => togglePlayPauseMusic());
-    navigator.mediaSession.setActionHandler('nexttrack', () => playNextTrack());
-    navigator.mediaSession.setActionHandler('previoustrack', () => playPrevTrack());
-  }
+  activeAudioMode = 'html5';
+  ytBox.innerHTML = '';
+  audio.src = track.audioUrl;
+  audio.play().then(() => {
+    isPlayingMusic = true;
+    disc.classList.remove('paused');
+    btn.textContent = '⏸';
+
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: track.title,
+        artist: track.artist,
+        album: DB.settings.appName,
+        artwork: track.artwork ? [{ src: track.artwork, sizes: '256x256', type: 'image/jpeg' }] : []
+      });
+      navigator.mediaSession.setActionHandler('play', () => togglePlayPauseMusic());
+      navigator.mediaSession.setActionHandler('pause', () => togglePlayPauseMusic());
+      navigator.mediaSession.setActionHandler('nexttrack', () => playNextTrack());
+      navigator.mediaSession.setActionHandler('previoustrack', () => playPrevTrack());
+    }
+  }).catch(() => {
+    showMicroToast('Audio', 'Gagal memutar sumber audio ini. Coba lagu lain.');
+  });
 }
 
 function playSearchedTrack(index) {
@@ -2470,8 +2501,7 @@ function saveTrackToPlaylist(index) {
   const tr = musicSearchResults[index];
   if (!tr) return;
   musicPlaylist.push(tr);
-  const persistable = musicPlaylist.filter(t => !String(t.audioUrl || '').startsWith('blob:'));
-  localStorage.setItem('haura_music_playlist_v3', JSON.stringify(persistable));
+  localStorage.setItem('haura_music_playlist', JSON.stringify(musicPlaylist));
   renderActiveTab(false);
 }
 
@@ -2482,8 +2512,7 @@ function playFromPlaylist(idx) {
 
 function removeFromPlaylist(idx) {
   musicPlaylist.splice(idx, 1);
-  const persistable = musicPlaylist.filter(t => !String(t.audioUrl || '').startsWith('blob:'));
-  localStorage.setItem('haura_music_playlist_v3', JSON.stringify(persistable));
+  localStorage.setItem('haura_music_playlist', JSON.stringify(musicPlaylist));
   renderActiveTab(false);
 }
 
@@ -2491,23 +2520,16 @@ function togglePlayPauseMusic() {
   const audio = document.getElementById('bg-audio-player');
   const disc = document.getElementById('music-disc-icon');
   const btn = document.getElementById('mini-play-pause-btn');
-
-  if (ytPlayerInstance && typeof ytPlayerInstance.getPlayerState === 'function') {
-    const st = ytPlayerInstance.getPlayerState();
-    if (st === 1) {
-      ytPlayerInstance.pauseVideo();
+  if (activeAudioMode === 'youtube') {
+    const ytBox = document.getElementById('yt-hidden-container');
+    if (isPlayingMusic) {
+      ytBox.innerHTML = '';
       isPlayingMusic = false;
       disc.classList.add('paused');
       btn.textContent = '▶';
-    } else {
-      ytPlayerInstance.playVideo();
-      isPlayingMusic = true;
-      disc.classList.remove('paused');
-      btn.textContent = '⏸';
     }
     return;
   }
-
   if (!audio.src) return;
   if (audio.paused) {
     audio.play();
@@ -2535,25 +2557,36 @@ function playPrevTrack() {
 }
 
 // ==========================================================================
-// 13. TAB: MODUL & BUKU DIGITAL
+// 12. TAB: MODUL & BUKU DIGITAL (WITH DROPDOWN ACCESS FILTERING) (ITEM 11)
 // ==========================================================================
+function canUserAccessBook(book, user) {
+  if (!user) return false;
+  if (user.role === 'admin') return true;
+  const type = book.accessType || 'all';
+  if (type === 'all') return true;
+  if (type === 'training') return user.trainingId === book.accessTrainingId;
+  if (type === 'batch') return (user.angkatan || '').toLowerCase() === (book.accessBatch || '').toLowerCase();
+  if (type === 'users') return Array.isArray(book.accessUserIds) && book.accessUserIds.includes(user.id);
+  return true;
+}
+
 function renderBooksTab() {
-  const books = DB.books || [];
+  const books = (DB.books || []).filter(b => canUserAccessBook(b, currentUser));
   return `
     <div class="card-box">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
         <h3 style="font-size:1.08rem;">Modul & Buku Digital</h3>
-        <span class="badge badge-success">Offline Ready</span>
+        <span class="badge badge-success">Offline Ready (${books.length})</span>
       </div>
 
-      ${books.length === 0 ? `<p style="color:var(--text-muted);font-size:0.86rem;">Belum ada modul tersedia.</p>` :
+      ${books.length === 0 ? `<p style="color:var(--text-muted);font-size:0.86rem;">Belum ada modul yang didistribusikan untuk akun Anda.</p>` :
         `<div class="grid-2">
           ${books.map(b => `
             <div style="background:var(--bg-card-subtle);border:1px solid var(--border-subtle);border-radius:16px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;">
               <div>
                 <span class="badge badge-info" style="margin-bottom:8px;">${escapeHtml(b.category || 'Modul')}</span>
                 <h4 style="font-size:1rem;margin-bottom:6px;">${escapeHtml(b.title)}</h4>
-                <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:14px;">${b.updatedAt || '-'}</div>
+                <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:14px;">${escapeHtml(b.updatedAt || '-')}</div>
               </div>
               <button class="btn btn-primary btn-sm" onclick="openDigitalBookReader('${b.id}')">Baca Modul</button>
             </div>
@@ -2591,158 +2624,171 @@ function printSingleBook(bookId) {
 }
 
 // ==========================================================================
-// 14. FITUR BARU 5: SERTIFIKAT (UKURAN A5/A4/F4, BG MANUAL, FOTO 3X4 + BARCODE DI TENGAH PENANDA TANGAN)
+// 13. TAB: SERTIFIKAT PRESISI (A4 / A5 / F4 - PORTRAIT & LANDSCAPE) (ITEMS 5 & 9)
 // ==========================================================================
-let selectedCertSizeOverride = ''; // Kosong = ikut pengaturan default admin
+function getCertificateSizeClass(paperSize, orientation) {
+  const p = (paperSize || 'A4').toLowerCase();
+  const o = (orientation || 'landscape').toLowerCase();
+  return `cert-${p}-${o}`;
+}
 
-function buildCertificateHTML(userObj, paperSizeOverride = '') {
+function applyDynamicPrintPageRule(paperSize, orientation) {
+  const styleEl = document.getElementById('dynamic-print-page-style');
+  if (!styleEl) return;
+  const p = (paperSize || 'A4').toUpperCase();
+  const o = (orientation || 'landscape').toLowerCase();
+  let sizeDecl = `${p} ${o}`;
+  if (p === 'F4') {
+    sizeDecl = o === 'portrait' ? '215mm 330mm' : '330mm 215mm';
+  }
+  styleEl.textContent = `@media print { @page { size: ${sizeDecl}; margin: 0; } }`;
+}
+
+function buildCertificateHTML(userObj, overridePaper = null, overrideOrient = null) {
   const s = DB.settings;
-  const paperSize = (paperSizeOverride || selectedCertSizeOverride || s.certPaperSize || 'A4').toUpperCase();
-  const sizeClass = paperSize === 'F4' ? 'size-f4' : (paperSize === 'A5' ? 'size-a5' : 'size-a4');
+  const paper = overridePaper || s.certPaperSize || 'A4';
+  const orient = overrideOrient || s.certOrientation || 'landscape';
+  const sizeClass = getCertificateSizeClass(paper, orient);
 
   const trn = DB.trainings.find(t => t.id === userObj.trainingId) || DB.trainings[0] || { title: 'Pelatihan Kompetensi Klinis', competencies: [] };
-  const progTitle = userObj.trainingTitle || trn.title;
-  const competenciesList = Array.isArray(userObj.competencies) && userObj.competencies.length > 0
+  const progTitle = userObj.programTitle || trn.title;
+  const compsList = (Array.isArray(userObj.competencies) && userObj.competencies.length > 0)
     ? userObj.competencies
     : (trn.competencies || []);
 
   const verifyUrl = `${window.location.href.split('?')[0].split('#')[0]}?verify=${encodeURIComponent(userObj.certNumber || userObj.id)}`;
-  const qrSize = paperSize === 'A5' ? 76 : 98;
-  const qrSvg = generateQRCodeSVG(verifyUrl, qrSize);
+  const qrSvg = generateQRCodeSVG(verifyUrl, 96);
 
-  const bgStyle = s.certBgUrl
-    ? `background-image: linear-gradient(rgba(255,255,255,0.88), rgba(255,255,255,0.90)), url('${s.certBgUrl}');`
-    : '';
+  const bgStyle = s.certBgImage
+    ? `background-image:url('${s.certBgImage}');--cert-bg-overlay:${s.certBgOpacity !== undefined ? s.certBgOpacity : 0.88};`
+    : `--cert-bg-overlay:1;`;
 
-  const photoHtml = userObj.photoUrl
-    ? `<img src="${userObj.photoUrl}" alt="Pas Foto 3x4" />`
-    : `<div class="cert-photo-3x4-placeholder">PAS FOTO<br/>3 x 4</div>`;
+  const photoBlock = userObj.photoUrl
+    ? `<div class="cert-photo-3x4"><img src="${userObj.photoUrl}" alt="Foto 3x4" /></div>`
+    : `<div class="cert-photo-3x4"><div class="cert-photo-placeholder-txt">PAS FOTO<br/>3 x 4</div></div>`;
 
   return `
-    <div class="certificate-sheet ${sizeClass} page-break" style="${bgStyle}">
-      <div class="cert-watermark">${escapeHtml(s.appName)}</div>
-      
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:10px;position:relative;z-index:2;">
-        <div style="display:flex;align-items:center;gap:12px;">
-          ${s.logoUrl ? `<img src="${s.logoUrl}" style="width:58px;height:58px;object-fit:contain;" />` : `<div style="width:52px;height:52px;border-radius:12px;background:#0f4c81;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.2rem;">HI</div>`}
-          <div style="text-align:left;">
-            <div style="font-weight:800;font-size:1rem;color:#0f4c81;text-transform:uppercase;">${escapeHtml(s.companyName)}</div>
-            <div style="font-size:0.72rem;color:#475569;">${escapeHtml(s.address)}</div>
+    <div class="cert-viewport-scroller">
+      <!-- HALAMAN 1: SERTIFIKAT UTAMA -->
+      <div class="certificate-sheet ${sizeClass} page-break" style="${bgStyle}">
+        <div class="cert-watermark">${escapeHtml(s.appName)}</div>
+        <div class="cert-inner-frame">
+          <!-- Header Lembaga & Mitra -->
+          <div class="cert-header-bar">
+            <div style="display:flex;align-items:center;gap:calc(10px * var(--cert-scale, 1));">
+              ${s.logoUrl
+                ? `<img src="${s.logoUrl}" style="width:calc(52px * var(--cert-scale, 1));height:calc(52px * var(--cert-scale, 1));object-fit:contain;" />`
+                : `<div style="width:calc(48px * var(--cert-scale, 1));height:calc(48px * var(--cert-scale, 1));border-radius:12px;background:#0f4c81;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:calc(1.15rem * var(--cert-scale, 1));">HI</div>`
+              }
+              <div style="text-align:left;">
+                <div style="font-weight:800;font-size:calc(0.98rem * var(--cert-scale, 1));color:#0f4c81;text-transform:uppercase;line-height:1.2;">${escapeHtml(s.companyName)}</div>
+                <div style="font-size:calc(0.7rem * var(--cert-scale, 1));color:#475569;">${escapeHtml(s.address)}</div>
+              </div>
+            </div>
+            ${(s.partnerEnabled && s.partnerLogo) ? `
+              <div style="text-align:right;">
+                <img src="${s.partnerLogo}" style="height:calc(48px * var(--cert-scale, 1));object-fit:contain;" />
+                <div style="font-size:calc(0.66rem * var(--cert-scale, 1));color:#475569;font-weight:700;">Mitra: ${escapeHtml(s.partnerName)}</div>
+              </div>
+            ` : ''}
           </div>
-        </div>
-        ${(s.partnerEnabled && s.partnerLogo) ? `
-          <div style="text-align:right;">
-            <img src="${s.partnerLogo}" style="height:52px;object-fit:contain;" />
-            <div style="font-size:0.68rem;color:#475569;font-weight:700;">Mitra: ${escapeHtml(s.partnerName)}</div>
+
+          <!-- Konten Utama Tengah (Presisi Proporsional) -->
+          <div style="text-align:center;margin:auto 0;padding:calc(6px * var(--cert-scale, 1)) 0;">
+            <h1 class="cert-title-main">${escapeHtml(s.certTitle)}</h1>
+            <div class="cert-number-sub" style="margin-bottom:calc(10px * var(--cert-scale, 1));">Nomor: ${escapeHtml(userObj.certNumber || '-')}</div>
+
+            <p style="font-size:calc(0.86rem * var(--cert-scale, 1));color:#334155;margin-bottom:calc(4px * var(--cert-scale, 1));">${escapeHtml(s.certIntro)}</p>
+            <div class="cert-recipient-name">${escapeHtml(userObj.fullName)}</div>
+            <div style="font-size:calc(0.76rem * var(--cert-scale, 1));color:#475569;margin-bottom:calc(10px * var(--cert-scale, 1));">
+              NIK/NIM/STR: <strong>${escapeHtml(userObj.nik || '-')}</strong> | Instansi: <strong>${escapeHtml(userObj.institution || '-')}</strong>${userObj.angkatan ? ` | <strong>${escapeHtml(userObj.angkatan)}</strong>` : ''}
+            </div>
+
+            <p class="cert-body-copy">${escapeHtml(s.certBody)}</p>
+            <div class="cert-program-title">"${escapeHtml(progTitle)}"</div>
           </div>
-        ` : ''}
-      </div>
 
-      <hr style="border:none;border-top:2px solid #0f4c81;margin:8px 0 14px;" />
+          <!-- Footer Trio: Penanda Tangan Kiri | Foto 3x4 + Barcode Validitas | Penanda Tangan Kanan -->
+          <div class="cert-footer-trio">
+            <div class="cert-sig-block">
+              <div style="color:#334155;">Mengetahui,</div>
+              <div style="font-weight:700;">${escapeHtml(s.certLeftRole)}</div>
+              ${s.certLeftSign ? `<img src="${s.certLeftSign}" class="cert-sig-img" />` : `<div class="cert-sig-spacer"></div>`}
+              <div style="font-weight:800;text-decoration:underline;">${escapeHtml(s.certLeftName)}</div>
+            </div>
 
-      <div style="text-align:center;position:relative;z-index:2;">
-        <h1 style="font-size:1.55rem;color:#0f4c81;letter-spacing:0.05em;margin-bottom:4px;">${escapeHtml(s.certTitle)}</h1>
-        <div style="font-size:0.86rem;font-weight:700;color:#0d9488;margin-bottom:12px;">Nomor: ${escapeHtml(userObj.certNumber || '-')}</div>
+            <div class="cert-center-credentials">
+              ${photoBlock}
+              <div class="cert-qr-box">
+                ${qrSvg}
+                <div style="font-size:calc(0.58rem * var(--cert-scale, 1));color:#059669;font-weight:800;margin-top:2px;">VALIDASI SERTIFIKAT</div>
+              </div>
+            </div>
 
-        <p style="font-size:0.88rem;color:#334155;margin-bottom:6px;">${escapeHtml(s.certIntro)}</p>
-        <div style="font-size:1.5rem;font-weight:800;color:#0f172a;border-bottom:2px solid #cbd5e1;display:inline-block;padding:3px 26px;margin-bottom:6px;">
-          ${escapeHtml(userObj.fullName)}
-        </div>
-        <div style="font-size:0.78rem;color:#475569;margin-bottom:10px;">
-          NIK/NIM/STR: <strong>${escapeHtml(userObj.nik || '-')}</strong> | Instansi: <strong>${escapeHtml(userObj.institution || '-')}</strong> | ${escapeHtml(userObj.angkatan || '')}
-        </div>
-
-        <p style="font-size:0.86rem;color:#1e293b;max-width:740px;margin:0 auto 8px;line-height:1.5;">
-          ${escapeHtml(s.certBody)}
-        </p>
-        <div style="font-size:1rem;font-weight:800;color:#0f4c81;margin-bottom:14px;">
-          "${escapeHtml(progTitle)}"
-        </div>
-      </div>
-
-      <!-- AREA PENANDA TANGAN KIRI, FOTO 3x4 + BARCODE DI TENGAH, DAN PENANDA TANGAN KANAN -->
-      <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:end;margin-top:12px;text-align:center;position:relative;z-index:2;">
-        <div>
-          <div style="font-size:0.78rem;color:#334155;">Mengetahui,</div>
-          <div style="font-size:0.82rem;font-weight:700;">${escapeHtml(s.certLeftRole)}</div>
-          ${s.certLeftSign ? `<img src="${s.certLeftSign}" class="cert-sig-img" />` : `<div style="height:50px;"></div>`}
-          <div style="font-size:0.84rem;font-weight:800;text-decoration:underline;">${escapeHtml(s.certLeftName)}</div>
-        </div>
-
-        <!-- TENGAH: PAS FOTO 3X4 & BARCODE VALIDASI BERDAMPINGAN -->
-        <div style="display:flex;align-items:center;justify-content:center;gap:10px;padding:4px 8px;">
-          <div class="cert-photo-3x4-box" style="${paperSize === 'A5' ? 'width:66px;height:88px;' : ''}">
-            ${photoHtml}
+            <div class="cert-sig-block">
+              <div style="color:#334155;">${escapeHtml(s.certCity)}, ${escapeHtml(s.certDate)}</div>
+              <div style="font-weight:700;">${escapeHtml(s.certRightRole)}</div>
+              ${s.certRightSign ? `<img src="${s.certRightSign}" class="cert-sig-img" />` : `<div class="cert-sig-spacer"></div>`}
+              <div style="font-weight:800;text-decoration:underline;">${escapeHtml(s.certRightName)}</div>
+            </div>
           </div>
-          <div style="text-align:center;">
-            ${qrSvg}
-            <div style="font-size:0.62rem;color:#059669;font-weight:800;margin-top:3px;">SCAN VALIDASI</div>
-          </div>
-        </div>
-
-        <div>
-          <div style="font-size:0.78rem;color:#334155;">${escapeHtml(s.certCity)}, ${escapeHtml(s.certDate)}</div>
-          <div style="font-size:0.82rem;font-weight:700;">${escapeHtml(s.certRightRole)}</div>
-          ${s.certRightSign ? `<img src="${s.certRightSign}" class="cert-sig-img" />` : `<div style="height:50px;"></div>`}
-          <div style="font-size:0.84rem;font-weight:800;text-decoration:underline;">${escapeHtml(s.certRightName)}</div>
-        </div>
-      </div>
-
-      ${s.partnerEnabled ? `
-        <div style="margin-top:12px;padding-top:10px;border-top:1px dashed #cbd5e1;text-align:center;position:relative;z-index:2;">
-          <div style="font-size:0.74rem;color:#475569;">Mitra Penyelenggara: <strong>${escapeHtml(s.partnerName)}</strong> — ${escapeHtml(s.partnerSignRole)}</div>
-          ${s.partnerSignImg ? `<img src="${s.partnerSignImg}" style="height:40px;object-fit:contain;margin:2px auto;display:block;" />` : `<div style="height:28px;"></div>`}
-          <div style="font-size:0.8rem;font-weight:800;text-decoration:underline;">${escapeHtml(s.partnerSignName)}</div>
-        </div>
-      ` : ''}
-    </div>
-
-    <!-- HALAMAN 2: TRANSKRIP UNIT KOMPETENSI -->
-    <div class="certificate-sheet ${sizeClass}" style="${bgStyle}">
-      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f4c81;padding-bottom:8px;margin-bottom:14px;">
-        <div>
-          <h3 style="color:#0f4c81;margin:0;font-size:1.05rem;">DAFTAR UNIT KOMPETENSI</h3>
-          <div style="font-size:0.78rem;color:#475569;">Nomor Sertifikat: <strong>${escapeHtml(userObj.certNumber || '-')}</strong></div>
-        </div>
-        <div style="text-align:right;font-size:0.78rem;">
-          <strong>${escapeHtml(userObj.fullName)}</strong><br/>
-          ${escapeHtml(progTitle)}
         </div>
       </div>
 
-      <table style="width:100%;border-collapse:collapse;font-size:0.82rem;margin-bottom:16px;background:rgba(255,255,255,0.92);">
-        <thead>
-          <tr style="background:#0f4c81;color:#ffffff;">
-            <th style="padding:7px;border:1px solid #0f4c81;width:42px;text-align:center;">No</th>
-            <th style="padding:7px;border:1px solid #0f4c81;text-align:left;">Unit Kompetensi</th>
-            <th style="padding:7px;border:1px solid #0f4c81;width:120px;text-align:center;">Predikat</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${competenciesList.map((comp, idx) => `
-            <tr>
-              <td style="padding:6px 8px;border:1px solid #cbd5e1;text-align:center;">${idx + 1}</td>
-              <td style="padding:6px 8px;border:1px solid #cbd5e1;">${escapeHtml(comp)}</td>
-              <td style="padding:6px 8px;border:1px solid #cbd5e1;text-align:center;font-weight:700;color:#059669;">KOMPETEN</td>
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
+      <!-- HALAMAN 2: DAFTAR UNIT KOMPETENSI -->
+      <div class="certificate-sheet ${sizeClass}" style="${bgStyle}">
+        <div class="cert-inner-frame">
+          <div class="cert-header-bar">
+            <div style="text-align:left;">
+              <h3 style="color:#0f4c81;margin:0;font-size:calc(1.1rem * var(--cert-scale, 1));">DAFTAR UNIT KOMPETENSI</h3>
+              <div style="font-size:calc(0.76rem * var(--cert-scale, 1));color:#475569;">Nomor Sertifikat: <strong>${escapeHtml(userObj.certNumber || '-')}</strong></div>
+            </div>
+            <div style="text-align:right;font-size:calc(0.76rem * var(--cert-scale, 1));">
+              <strong>${escapeHtml(userObj.fullName)}</strong><br/>
+              ${escapeHtml(progTitle)}
+            </div>
+          </div>
 
-      <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:16px;">
-        <div style="font-size:0.75rem;color:#475569;max-width:440px;">
-          Lampiran resmi ini merupakan bagian tidak terpisahkan dari sertifikat utama (${paperSize}).
-        </div>
-        <div style="text-align:center;">
-          <div style="font-size:0.78rem;">${escapeHtml(s.certCity)}, ${escapeHtml(s.certDate)}</div>
-          <div style="font-size:0.8rem;font-weight:700;">${escapeHtml(s.certLeftRole)}</div>
-          ${s.certLeftSign ? `<img src="${s.certLeftSign}" class="cert-sig-img" />` : `<div style="height:44px;"></div>`}
-          <div style="font-size:0.82rem;font-weight:800;text-decoration:underline;">${escapeHtml(s.certLeftName)}</div>
+          <div style="margin:auto 0;padding:calc(8px * var(--cert-scale, 1)) 0;">
+            <table class="cert-comp-table">
+              <thead>
+                <tr>
+                  <th style="width:42px;text-align:center;">No</th>
+                  <th style="text-align:left;">Unit Kompetensi</th>
+                  <th style="width:120px;text-align:center;">Predikat</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${compsList.map((comp, idx) => `
+                  <tr>
+                    <td style="text-align:center;">${idx + 1}</td>
+                    <td>${escapeHtml(comp)}</td>
+                    <td style="text-align:center;font-weight:700;color:#059669;">KOMPETEN</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;">
+            <div style="font-size:calc(0.72rem * var(--cert-scale, 1));color:#475569;max-width:58%;">
+              Lampiran resmi ini merupakan bagian tidak terpisahkan dari sertifikat utama yang diterbitkan oleh ${escapeHtml(s.companyName)}.
+            </div>
+            <div class="cert-sig-block" style="text-align:center;">
+              <div>${escapeHtml(s.certCity)}, ${escapeHtml(s.certDate)}</div>
+              <div style="font-weight:700;">${escapeHtml(s.certLeftRole)}</div>
+              ${s.certLeftSign ? `<img src="${s.certLeftSign}" class="cert-sig-img" />` : `<div class="cert-sig-spacer"></div>`}
+              <div style="font-weight:800;text-decoration:underline;">${escapeHtml(s.certLeftName)}</div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   `;
 }
+
+let previewCertPaper = null;
+let previewCertOrient = null;
 
 function renderCertificateTab() {
   if (!currentUser.certPublished && currentUser.role !== 'admin') {
@@ -2752,214 +2798,55 @@ function renderCertificateTab() {
         <p style="font-size:0.86rem;color:var(--text-muted);max-width:440px;margin:8px auto 16px;">
           Sertifikat akan tersedia setelah verifikasi akademik selesai.
         </p>
-        <span class="badge badge-warning">No. Registrasi: ${currentUser.certNumber}</span>
+        <span class="badge badge-warning">No. Registrasi: ${escapeHtml(currentUser.certNumber)}</span>
       </div>
     `;
   }
 
-  const activeSize = selectedCertSizeOverride || DB.settings.certPaperSize || 'A4';
+  const activePaper = previewCertPaper || DB.settings.certPaperSize || 'A4';
+  const activeOrient = previewCertOrient || DB.settings.certOrientation || 'landscape';
 
   return `
     <div class="card-box">
-      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
         <div>
-          <h3 style="font-size:1.08rem;">Sertifikat Kompetensi</h3>
-          <div style="font-size:0.76rem;color:var(--text-muted);">Ukuran aktif: <strong>${activeSize}</strong></div>
+          <h3 style="font-size:1.08rem;">Sertifikat Kompetensi (${activePaper} ${activeOrient === 'portrait' ? 'Portrait' : 'Landscape'})</h3>
+          <div style="font-size:0.75rem;color:var(--text-muted);">Proporsi presisi otomatis sesuai ukuran kertas & orientasi</div>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <select class="form-control" style="width:auto;padding:6px 10px;font-size:0.82rem;" onchange="selectedCertSizeOverride=this.value;renderActiveTab(false);">
-            <option value="A5" ${activeSize === 'A5' ? 'selected' : ''}>Ukuran A5</option>
-            <option value="A4" ${activeSize === 'A4' ? 'selected' : ''}>Ukuran A4</option>
-            <option value="F4" ${activeSize === 'F4' ? 'selected' : ''}>Ukuran F4</option>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          <select class="form-control" style="width:92px;padding:6px 8px;font-size:0.8rem;" onchange="previewCertPaper=this.value;renderActiveTab(false);">
+            <option value="A4" ${activePaper === 'A4' ? 'selected' : ''}>A4</option>
+            <option value="A5" ${activePaper === 'A5' ? 'selected' : ''}>A5</option>
+            <option value="F4" ${activePaper === 'F4' ? 'selected' : ''}>F4</option>
           </select>
-          <button class="btn btn-primary btn-sm" onclick="printUserCertificate('${currentUser.id}', '${activeSize}')">🖨️ Cetak / PDF (${activeSize})</button>
+          <select class="form-control" style="width:120px;padding:6px 8px;font-size:0.8rem;" onchange="previewCertOrient=this.value;renderActiveTab(false);">
+            <option value="landscape" ${activeOrient === 'landscape' ? 'selected' : ''}>Landscape</option>
+            <option value="portrait" ${activeOrient === 'portrait' ? 'selected' : ''}>Portrait</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="printUserCertificate('${currentUser.id}', '${activePaper}', '${activeOrient}')">Cetak / PDF</button>
         </div>
       </div>
-      ${buildCertificateHTML(currentUser, activeSize)}
+      ${buildCertificateHTML(currentUser, activePaper, activeOrient)}
     </div>
   `;
 }
 
-function injectDynamicPrintPageRule(paperSize) {
-  let styleEl = document.getElementById('dynamic-cert-page-style');
-  if (!styleEl) {
-    styleEl = document.createElement('style');
-    styleEl.id = 'dynamic-cert-page-style';
-    document.head.appendChild(styleEl);
-  }
-  const sizeCss = paperSize === 'F4' ? '330mm 215mm' : (paperSize === 'A5' ? 'A5 landscape' : 'A4 landscape');
-  styleEl.textContent = `@media print { @page { size: ${sizeCss}; margin: 4mm; } }`;
-}
-
-function printUserCertificate(userId, sizeOverride = '') {
-  const target = DB.users.find(u => u.id === userId) || (DB.manual_certs || []).find(m => m.id === userId) || currentUser;
-  const size = (sizeOverride || selectedCertSizeOverride || DB.settings.certPaperSize || 'A4').toUpperCase();
-  injectDynamicPrintPageRule(size);
+function printUserCertificate(userId, paperOverride = null, orientOverride = null) {
+  const target = DB.users.find(u => u.id === userId)
+    || (DB.manual_certificates || []).find(m => m.id === userId)
+    || currentUser;
+  const paper = paperOverride || previewCertPaper || DB.settings.certPaperSize || 'A4';
+  const orient = orientOverride || previewCertOrient || DB.settings.certOrientation || 'landscape';
+  applyDynamicPrintPageRule(paper, orient);
 
   const pa = document.getElementById('print-area');
   pa.classList.remove('hidden');
-  pa.innerHTML = buildCertificateHTML(target, size);
-  setTimeout(() => { window.print(); pa.classList.add('hidden'); }, 250);
-}
-
-// MENU KHUSUS ADMIN: INPUT DATA PESERTA SERTIFIKAT SECARA MANUAL (TANPA AKUN)
-function renderAdminManualCertTab() {
-  if (!requireAdmin()) return '';
-  const activeSize = selectedCertSizeOverride || DB.settings.certPaperSize || 'A4';
-
-  return `
-    <div class="card-box">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
-        <div>
-          <h3 style="font-size:1.12rem;">Input Data Peserta Sertifikat Manual</h3>
-          <div style="font-size:0.78rem;color:var(--text-muted);">Khusus bagi peserta yang tidak membuat akun portal agar tetap mendapatkan sertifikat resmi ber-barcode & foto 3x4</div>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <span style="font-size:0.8rem;font-weight:700;">Ukuran Cetak:</span>
-          <select class="form-control" style="width:auto;padding:6px 10px;" onchange="selectedCertSizeOverride=this.value;renderActiveTab(false);">
-            <option value="A5" ${activeSize === 'A5' ? 'selected' : ''}>A5</option>
-            <option value="A4" ${activeSize === 'A4' ? 'selected' : ''}>A4</option>
-            <option value="F4" ${activeSize === 'F4' ? 'selected' : ''}>F4</option>
-          </select>
-        </div>
-      </div>
-
-      <form onsubmit="saveManualCertificateParticipant(event)">
-        <div class="grid-2">
-          <div class="form-group">
-            <label class="form-label">Nama Lengkap & Gelar Peserta</label>
-            <input type="text" id="mc-name" class="form-control" required placeholder="Contoh: Ns. Budi Santoso, S.Kep." />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Nomor Sertifikat</label>
-            <input type="text" id="mc-number" class="form-control" required value="${String((DB.manual_certs || []).length + DB.users.length).padStart(3, '0')}/${escapeHtml(DB.settings.certPrefix)}" />
-          </div>
-        </div>
-
-        <div class="grid-3">
-          <div class="form-group">
-            <label class="form-label">NIK / NIM / No. STR</label>
-            <input type="text" id="mc-nik" class="form-control" placeholder="Opsional" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Asal Instansi / Kampus</label>
-            <input type="text" id="mc-inst" class="form-control" placeholder="Contoh: RSUD Provinsi NTB" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Angkatan / Gelombang</label>
-            <input type="text" id="mc-batch" class="form-control" value="Angkatan Khusus" />
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="form-group">
-            <label class="form-label">Program Pelatihan</label>
-            <select id="mc-training" class="form-control">
-              ${DB.trainings.map(t => `<option value="${t.id}">${escapeHtml(t.title)}</option>`).join('')}
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Pas Foto 3x4 (Kosongkan jika ingin kotak foto manual)</label>
-            <input type="file" id="mc-photo" accept="image/*" class="form-control" />
-          </div>
-        </div>
-
-        <button type="submit" class="btn btn-primary">+ Simpan & Terbitkan Sertifikat Manual</button>
-      </form>
-    </div>
-
-    <div class="card-box">
-      <h4 style="margin-bottom:10px;">Daftar Penerima Sertifikat Manual (${(DB.manual_certs || []).length})</h4>
-      ${(DB.manual_certs || []).length === 0 ? `<p style="font-size:0.84rem;color:var(--text-muted);">Belum ada data peserta sertifikat manual.</p>` :
-        `<div class="table-responsive">
-          <table class="data-table">
-            <thead><tr><th>Foto</th><th>Nama Peserta</th><th>No. Sertifikat</th><th>Instansi</th><th>Aksi</th></tr></thead>
-            <tbody>
-              ${(DB.manual_certs || []).map(m => `
-                <tr>
-                  <td>
-                    ${m.photoUrl
-                      ? `<img src="${m.photoUrl}" style="width:36px;height:48px;object-fit:cover;border-radius:4px;border:1px solid #cbd5e1;" />`
-                      : `<span class="badge badge-warning">Kotak 3x4</span>`}
-                  </td>
-                  <td><strong>${escapeHtml(m.fullName)}</strong><br/><span style="font-size:0.74rem;color:var(--text-muted);">${escapeHtml(m.angkatan || '')}</span></td>
-                  <td><strong>${escapeHtml(m.certNumber)}</strong></td>
-                  <td>${escapeHtml(m.institution || '-')}</td>
-                  <td>
-                    <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                      <button class="btn btn-outline btn-sm" onclick="previewManualCertificateModal('${m.id}')">👁️ Lihat</button>
-                      <button class="btn btn-primary btn-sm" onclick="printUserCertificate('${m.id}', '${activeSize}')">🖨️ Cetak (${activeSize})</button>
-                      <button class="btn btn-danger btn-sm" onclick="deleteManualCertificate('${m.id}')">✕</button>
-                    </div>
-                  </td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>`
-      }
-    </div>
-  `;
-}
-
-async function saveManualCertificateParticipant(e) {
-  e.preventDefault();
-  let photoData = '';
-  const photoInput = document.getElementById('mc-photo');
-  if (photoInput && photoInput.files && photoInput.files[0]) {
-    photoData = await compressImageFile(photoInput.files[0], 360, 0.8);
-  }
-
-  const trnId = document.getElementById('mc-training').value;
-  const trn = DB.trainings.find(t => t.id === trnId) || DB.trainings[0];
-
-  const entry = {
-    id: 'mcert-' + Date.now(),
-    fullName: document.getElementById('mc-name').value.trim(),
-    certNumber: document.getElementById('mc-number').value.trim(),
-    nik: document.getElementById('mc-nik').value.trim(),
-    institution: document.getElementById('mc-inst').value.trim(),
-    angkatan: document.getElementById('mc-batch').value.trim(),
-    trainingId: trnId,
-    trainingTitle: trn ? trn.title : '',
-    photoUrl: photoData,
-    certPublished: true,
-    createdAt: new Date().toISOString()
-  };
-
-  DB.manual_certs = DB.manual_certs || [];
-  DB.manual_certs.unshift(entry);
-  syncCollection('manual_certs');
-  renderActiveTab(false);
-}
-
-function previewManualCertificateModal(id) {
-  const target = (DB.manual_certs || []).find(m => m.id === id);
-  if (!target) return;
-  const size = selectedCertSizeOverride || DB.settings.certPaperSize || 'A4';
-  showModal(`
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-      <h3>Pratinjau Sertifikat (${size})</h3>
-      <div style="display:flex;gap:6px;">
-        <button class="btn btn-primary btn-sm" onclick="printUserCertificate('${target.id}', '${size}')">🖨️ Cetak</button>
-        <button class="btn btn-outline btn-sm" onclick="closeModal()">Tutup</button>
-      </div>
-    </div>
-    <div style="overflow-x:auto;">
-      ${buildCertificateHTML(target, size)}
-    </div>
-  `);
-}
-
-function deleteManualCertificate(id) {
-  if (!confirm('Hapus data sertifikat manual ini?')) return;
-  DB.manual_certs = (DB.manual_certs || []).filter(m => m.id !== id);
-  syncCollection('manual_certs');
-  renderActiveTab(false);
+  pa.innerHTML = buildCertificateHTML(target, paper, orient);
+  setTimeout(() => { window.print(); pa.classList.add('hidden'); }, 280);
 }
 
 // ==========================================================================
-// 15. TAB: ID CARD
+// 14. TAB: ID CARD
 // ==========================================================================
 function buildIdCardHTML(userObj) {
   const s = DB.settings;
@@ -3044,7 +2931,7 @@ function printUserIdCard(userId) {
 }
 
 // ==========================================================================
-// 16. TAB: PELATIHAN & EVALUASI
+// 15. TAB: PELATIHAN & EVALUASI
 // ==========================================================================
 function renderTrainingsTab() {
   return `
@@ -3063,7 +2950,7 @@ function renderTrainingsTab() {
                 </div>
                 <div style="text-align:right;">
                   <div style="font-size:1.1rem;font-weight:800;color:var(--accent);">Rp ${formatRupiah(t.price)}</div>
-                  ${isEnrolled ? `<span class="badge badge-success">Terdaftar (${currentUser.paymentStatus})</span>` : ''}
+                  ${isEnrolled ? `<span class="badge badge-success">Terdaftar (${escapeHtml(currentUser.paymentStatus)})</span>` : ''}
                 </div>
               </div>
               <p style="font-size:0.86rem;margin-bottom:12px;">${escapeHtml(t.description)}</p>
@@ -3108,7 +2995,7 @@ function renderExamTab() {
       ${myResults.length > 0 ? `
         <div style="background:rgba(5,150,105,0.1);border:1px solid #059669;padding:12px;border-radius:12px;margin-bottom:16px;">
           <strong>Riwayat Nilai:</strong>
-          ${myResults.map(r => `<div style="font-size:0.85rem;margin-top:4px;">• ${r.trainingTitle}: <strong>${r.score}%</strong> (${r.correct}/${r.total}) — ${r.date}</div>`).join('')}
+          ${myResults.map(r => `<div style="font-size:0.85rem;margin-top:4px;">• ${escapeHtml(r.trainingTitle)}: <strong>${r.score}%</strong> (${r.correct}/${r.total}) — ${r.date}</div>`).join('')}
         </div>
       ` : ''}
 
@@ -3160,72 +3047,112 @@ function submitExamAnswers(e, trainingId) {
 }
 
 // ==========================================================================
-// 17. FITUR BARU 4: TELENURSING DENGAN REKOMENDASI OTOMATIS GOOGLE AI / CLINICAL ENGINE
+// 16. TAB: TELENURSING DENGAN REKOMENDASI AI GOOGLE OTOMATIS (ITEM 4)
 // ==========================================================================
-function generateBuiltInClinicalAiRecommendation(fmt, patient, details) {
-  const txt = `${patient} ${details}`.toLowerCase();
-  const advices = [];
+function buildBuiltInClinicalAIAdvice(patient, fmt, details) {
+  const text = `${patient} ${details}`.toLowerCase();
+  const findings = [];
+  const interventions = [
+    'Lakukan pengkajian tanda-tanda vital (TD, Nadi, RR, Suhu, SpO2) dan tingkat kesadaran (GCS) secara berkala.',
+    'Pastikan kepatenan jalan napas, oksigenasi adekuat, dan akses vaskular berfungsi baik.'
+  ];
+  const redFlags = [
+    'Penurunan kesadaran mendadak, tekanan darah sistolik < 90 mmHg, SpO2 < 92%, atau perdarahan aktif.'
+  ];
 
-  // Analisis tanda bahaya & sistem organ berdasarkan laporan SOAP/SBAR
-  if (/(sesak|dyspnea|spo2|saturasi|napas|asma|ppok|wheezing|ronkhi|batuk)/.test(txt)) {
-    advices.push('• Manajemen Jalan Napas & Oksigenasi: Posisikan pasien Semi-Fowler atau High-Fowler (45–90°), pantau SpO2, frekuensi & pola napas, auskultasi suara napas, dan kolaborasikan pemberian oksigen sesuai target saturasi.');
+  if (text.match(/luka|ulkus|debridement|hecting|jahit|pus|nanah|post-op|operasi|balutan|eksudat/)) {
+    findings.push('Risiko Infeksi / Gangguan Integritas Kulit & Jaringan (SDKI D.0129 / D.0142)');
+    interventions.push(
+      'Evaluasi luka dengan prinsip TIME (Tissue, Infection/Inflammation, Moisture balance, Edge of wound).',
+      'Lakukan perawatan luka teknik steril/aseptik dengan NaCl 0,9%, pilih modern dressing sesuai jumlah eksudat, dan hindari penekanan berlebih pada area jahitan/ulkus.'
+    );
+    redFlags.push('Eritema meluas, edema hangat, eksudat purulen berbau, atau demam > 38,5°C.');
   }
-  if (/(demam|febris|hipertermia|suhu|38|39|40|menggigil|infeksi)/.test(txt)) {
-    advices.push('• Termoregulasi & Kontrol Infeksi: Pantau suhu tubuh tiap 2 jam, anjurkan hidrasi adekuat, berikan kompres hangat pada lipatan aksila/inguinal, serta evaluasi tanda infeksi lokal maupun sistemik.');
+  if (text.match(/sesak|napas|rr|spo2|batuk|dahak|oksigen|asma|ppok|wheezing|ronkhi/)) {
+    findings.push('Bersihan Jalan Napas Tidak Efektif / Pola Napas Tidak Efektif (SDKI D.0001 / D.0005)');
+    interventions.push(
+      'Atur posisi Semi-Fowler atau High-Fowler (30–45°) untuk memaksimalkan ekspansi paru.',
+      'Monitor saturasi oksigen (target SpO2 ≥ 95% atau 88–92% pada PPOK), ajarkan teknik batuk efektif, dan siapkan kolaborasi terapi oksigen/nebulizer.'
+    );
   }
-  if (/(nyeri|pain|skala|vas|nrs|post-op|post op|operasi|luka|hecting|jahitan|pus|eksudat)/.test(txt)) {
-    advices.push('• Manajemen Nyeri & Perawatan Luka (TIME): Kaji skala nyeri (PQRST), ajarkan teknik relaksasi napas dalam, dan lakukan perawatan luka teknik steril dengan mempertahankan kelembapan seimbang (moist wound healing).');
+  if (text.match(/demam|suhu|panas|menggigil|infeksi|sepsis/)) {
+    findings.push('Hipertermia / Risiko Ketidakseimbangan Cairan (SDKI D.0130)');
+    interventions.push(
+      'Monitor kurva suhu tubuh setiap 2–4 jam, berikan kompres hangat pada lipatan aksila/inguinal, dan tingkatkan hidrasi oral/parenteral sesuai indikasi.'
+    );
   }
-  if (/(tensi|td |hipertensi|hipotensi|syok|nadi|takikardi|bradikardi|pusing|lemas|dehidrasi|muntah|diare|infus)/.test(txt)) {
-    advices.push('• Stabilisasi Hemodinamik & Cairan: Pantau Tekanan Darah, MAP, Nadi, CRT (< 2 detik), dan balance cairan (intake-output); pastikan kepatenan akses intravena.');
+  if (text.match(/nyeri|skala|vas|nrs|sakit|post op/)) {
+    findings.push('Nyeri Akut (SDKI D.0077)');
+    interventions.push(
+      'Kaji karakteristik nyeri komprehensif (PQRST) dan skala nyeri (NRS 0–10).',
+      'Berikan teknik non-farmakologis (relaksasi napas dalam, distraksi, pengaturan posisi nyaman) sambil kolaborasi pemberian analgesik.'
+    );
   }
-  if (/(gula|glukosa|dm|diabetes|hipoglikemia|hiperglikemia|insulin)/.test(txt)) {
-    advices.push('• Pemantauan Glikemik: Lakukan pemeriksaan GDS serial dan waspadai tanda hipoglikemia (keringat dingin, tremor, penurunan kesadaran).');
+  if (text.match(/muntah|diare|cairan|infus|dehidrasi|turgor|urin|oliguria|tensi|hipotensi/)) {
+    findings.push('Hipovolemia / Risiko Ketidakseimbangan Elektrolit (SDKI D.0023)');
+    interventions.push(
+      'Hitung balance cairan (intake-output per 24 jam), pantau produksi urin (target ≥ 0,5–1 mL/kgBB/jam), dan evaluasi kepatenan tetesan cairan intravena.'
+    );
   }
 
-  if (advices.length === 0) {
-    advices.push('• Monitoring Tanda Vital Berkala: Ukur TD, Nadi, RR, Suhu, dan SpO2 setiap 15–30 menit serta observasi perubahan tingkat kesadaran (GCS).');
-    advices.push('• Keselamatan Pasien & Dokumentasi: Pastikan kepatenan akses vaskular/obat, cegah risiko jatuh, dan catat setiap respons intervensi keperawatan.');
+  if (findings.length === 0) {
+    findings.push('Kebutuhan Pemantauan Klinis Keperawatan Komprehensif (SDKI)');
   }
 
-  return (
-    `Rekomendasi Klinis Otomatis (${fmt}) untuk ${patient}:\n` +
-    advices.join('\n') +
-    `\n\nCatatan Kolaborasi: ${DB.settings.telenursingDefaultReply}`
-  );
+  return [
+    `🤖 ANALISIS ASISTEN KLINIS AI (${fmt}) — MENUNGGU VALIDASI NERS SPESIALIS:`,
+    `1. Fokus Masalah Keperawatan (SDKI): ${findings.join('; ')}.`,
+    `2. Rekomendasi Intervensi Awal (SIKI):
+   • ${interventions.join('
+   • ')}`,
+    `3. Tanda Bahaya (Red Flags) Segera Rujuk / Lapor Dokter:
+   • ${redFlags.join('
+   • ')}`
+  ].join('
+');
 }
 
-async function fetchGoogleGeminiTelenursingAdvice(fmt, patient, details) {
-  const fallbackAdvice = generateBuiltInClinicalAiRecommendation(fmt, patient, details);
-  if (!GEMINI_API_KEY) {
-    return fallbackAdvice;
+async function generateGoogleAITelenursingAdvice(consultObj) {
+  const apiKey = (DB.settings.geminiApiKey || GEMINI_API_KEY_CFG || '').trim();
+  const fallbackText = buildBuiltInClinicalAIAdvice(consultObj.patient, consultObj.format, consultObj.details);
+
+  if (!apiKey) {
+    return fallbackText;
   }
 
   try {
-    const prompt = `Anda adalah asisten klinis keperawatan (Ners Spesialis) pada portal Haura Institute.
-Berdasarkan laporan dokumentasi ${fmt} berikut:
-Pasien: ${patient}
-Data Klinis:
-${details}
+    const prompt = `Anda adalah Asisten AI Klinis Keperawatan Google untuk layanan Telenursing Haura Institute.
+Analisis laporan kasus keperawatan format ${consultObj.format} berikut dan berikan rekomendasi klinis singkat, terstruktur, dan berbasis bukti (SDKI/SLKI/SIKI) dalam Bahasa Indonesia sambil menunggu jawaban langsung dari Ners Spesialis/Admin:
 
-Berikan rekomendasi asuhan keperawatan mandiri dan kolaboratif awal yang ringkas, terstruktur dalam poin-poin praktis (monitoring tanda vital, intervensi keperawatan prioritas, dan tanda bahaya yang harus diwaspadai) sambil menunggu konfirmasi langsung Ners Spesialis/Dokter. Gunakan bahasa Indonesia medis yang jelas.`;
+Identitas/Diagnosa Pasien: ${consultObj.patient}
+Data Laporan (${consultObj.format}):
+${consultObj.details}
 
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`, {
+Format jawaban:
+1. Prioritas Triase & Diagnosis Keperawatan (SDKI)
+2. Tindakan Keperawatan Mandiri & Kolaboratif Segera (SIKI)
+3. Parameter Monitoring & Tanda Bahaya (Red Flags)`;
+
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }]
       })
     });
-    const data = await res.json();
-    const aiText = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0]
-      ? data.candidates[0].content.parts[0].text
+    const json = await res.json();
+    const aiText = json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts
+      ? json.candidates[0].content.parts.map(p => p.text).join('
+').trim()
       : '';
-    if (aiText && aiText.trim()) {
-      return aiText.trim();
+
+    if (aiText) {
+      return `✨ REKOMENDASI GOOGLE GEMINI AI (OTOMATIS):
+${aiText}`;
     }
   } catch (e) {}
-  return fallbackAdvice;
+
+  return fallbackText;
 }
 
 function renderTelenursingTab() {
@@ -3237,9 +3164,9 @@ function renderTelenursingTab() {
     return `
       <div class="card-box" style="text-align:center;padding:32px 20px;">
         <span class="badge badge-info" style="margin-bottom:8px;">ENTERPRISE</span>
-        <h3 style="font-size:1.2rem;margin-bottom:8px;">Konsultasi Klinis Telenursing + AI</h3>
+        <h3 style="font-size:1.2rem;margin-bottom:8px;">Konsultasi Klinis Telenursing AI</h3>
         <p style="font-size:0.86rem;color:var(--text-muted);max-width:480px;margin:0 auto 16px;">
-          Konsultasi kasus klinis terstruktur berbasis standar SOAP & SBAR dilengkapi rekomendasi klinis AI otomatis sambil menunggu respons Ners Spesialis.
+          Konsultasi kasus klinis terstruktur berbasis standar SOAP & SBAR dilengkapi analisis otomatis Google AI & Ners Spesialis.
         </p>
         <div style="font-size:1.2rem;font-weight:800;color:var(--primary);margin-bottom:16px;">
           Biaya Aktivasi: Rp ${formatRupiah(s.telenursingFee)}
@@ -3257,10 +3184,10 @@ function renderTelenursingTab() {
     <div class="card-box">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
         <div>
-          <h3 style="font-size:1.08rem;">Konsultasi Telenursing & AI</h3>
-          <div style="font-size:0.75rem;color:var(--text-muted);">Rekomendasi klinis AI muncul otomatis setelah laporan dikirim</div>
+          <h3 style="font-size:1.08rem;">Konsultasi Telenursing + Google AI</h3>
+          <div style="font-size:0.75rem;color:var(--text-muted);">Rekomendasi klinis AI muncul otomatis saat mengirim laporan sambil menunggu jawaban Admin</div>
         </div>
-        <span class="badge badge-success">Aktif</span>
+        <span class="badge badge-success">AI & Ners Aktif</span>
       </div>
 
       <div class="form-group">
@@ -3274,14 +3201,14 @@ function renderTelenursingTab() {
       <form onsubmit="submitTelenursingConsult(event)">
         <div class="form-group">
           <label class="form-label">Identitas Pasien / Diagnosa</label>
-          <input type="text" id="tele-patient" class="form-control" required placeholder="Contoh: Tn. A, 54 Tahun, Post-Op Laparotomi" />
+          <input type="text" id="tele-patient" class="form-control" required placeholder="Contoh: Tn. A, 54 Tahun, Post-Op Laparotomi / Luka Ulkus DM" />
         </div>
 
         <div id="tele-fields-sbar">
-          <div class="form-group"><label class="form-label">S — Situation</label><textarea id="sbar-s" class="form-control" rows="2"></textarea></div>
-          <div class="form-group"><label class="form-label">B — Background</label><textarea id="sbar-b" class="form-control" rows="2"></textarea></div>
-          <div class="form-group"><label class="form-label">A — Assessment</label><textarea id="sbar-a" class="form-control" rows="2"></textarea></div>
-          <div class="form-group"><label class="form-label">R — Recommendation</label><textarea id="sbar-r" class="form-control" rows="2"></textarea></div>
+          <div class="form-group"><label class="form-label">S — Situation (Keluhan & Kondisi Saat Ini)</label><textarea id="sbar-s" class="form-control" rows="2"></textarea></div>
+          <div class="form-group"><label class="form-label">B — Background (Riwayat Penyakit & Tindakan)</label><textarea id="sbar-b" class="form-control" rows="2"></textarea></div>
+          <div class="form-group"><label class="form-label">A — Assessment (TTV, Pemeriksaan Fisik & Luka)</label><textarea id="sbar-a" class="form-control" rows="2"></textarea></div>
+          <div class="form-group"><label class="form-label">R — Recommendation (Usulan Tindakan / Pertanyaan)</label><textarea id="sbar-r" class="form-control" rows="2"></textarea></div>
         </div>
 
         <div id="tele-fields-soap" class="hidden">
@@ -3291,35 +3218,39 @@ function renderTelenursingTab() {
           <div class="form-group"><label class="form-label">P — Plan</label><textarea id="soap-p" class="form-control" rows="2"></textarea></div>
         </div>
 
-        <button type="submit" id="tele-submit-btn" class="btn btn-primary">Kirim & Dapatkan Rekomendasi AI</button>
+        <button type="submit" class="btn btn-primary">Kirim & Analisis AI Otomatis</button>
       </form>
     </div>
 
     <div class="card-box">
       <h3 style="font-size:1.05rem;margin-bottom:10px;">Riwayat Konsultasi & Rekomendasi AI</h3>
-      ${myConsults.length === 0 ? `<p style="font-size:0.83rem;color:var(--text-muted);">Belum ada riwayat konsultasi.</p>` :
+      ${myConsults.length === 0 ? `<p style="font-size:0.83rem;color:var(--text-muted);">Belum ada riwayat.</p>` :
         myConsults.map(c => `
           <div style="background:var(--bg-card-subtle);padding:14px;border-radius:14px;margin-bottom:12px;border:1px solid var(--border-subtle);">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
-              <strong>[${c.format}] ${escapeHtml(c.patient)}</strong>
-              <span style="font-size:0.74rem;color:var(--text-muted);">${c.date}</span>
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+              <strong>[${escapeHtml(c.format)}] ${escapeHtml(c.patient)}</strong>
+              <span style="font-size:0.74rem;color:var(--text-muted);">${escapeHtml(c.userName || '')} • ${escapeHtml(c.date)}</span>
             </div>
             <div style="font-size:0.83rem;white-space:pre-line;margin-bottom:10px;">${escapeHtml(c.details)}</div>
-            <div class="ai-telenursing-box">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                <strong style="color:var(--primary);font-size:0.84rem;">✨ Rekomendasi Klinis AI (Sambil Menunggu Jawaban Admin)</strong>
-                <span class="badge badge-info">Otomatis</span>
-              </div>
-              <div style="font-size:0.83rem;white-space:pre-line;line-height:1.55;">${escapeHtml(c.autoReply)}</div>
+
+            <!-- Rekomendasi AI Google Otomatis -->
+            <div style="background:rgba(15,76,129,0.08);border-left:4px solid var(--primary);padding:10px 12px;border-radius:10px;font-size:0.82rem;white-space:pre-line;margin-bottom:8px;">
+              ${escapeHtml(c.autoReply || 'Memproses analisis AI...')}
             </div>
+
+            <!-- Jawaban Manual Admin / Ners Spesialis -->
             ${c.adminReply ? `
-              <div style="background:rgba(5,150,105,0.12);border-left:4px solid var(--success);padding:10px;border-radius:8px;font-size:0.83rem;margin-top:8px;">
-                <strong>Jawaban Ners Spesialis / Admin:</strong><br/>${escapeHtml(c.adminReply)}
+              <div style="background:rgba(5,150,105,0.12);border-left:4px solid var(--success);padding:10px 12px;border-radius:10px;font-size:0.82rem;white-space:pre-line;">
+                <strong>✅ Jawaban Resmi Ners Spesialis / Admin:</strong><br/>${escapeHtml(c.adminReply)}
               </div>
-            ` : ''}
+            ` : `
+              <div style="font-size:0.75rem;color:var(--warning);font-weight:700;">⏳ Menunggu jawaban langsung dari Admin / Ners Spesialis...</div>
+            `}
+
             ${currentUser.role === 'admin' ? `
-              <div style="margin-top:8px;text-align:right;">
-                <button class="btn btn-outline btn-sm" onclick="replyConsultAsAdmin('${c.id}')">Balas sebagai Admin</button>
+              <div style="margin-top:10px;display:flex;gap:6px;">
+                <input type="text" id="admin-tele-reply-${c.id}" class="form-control" style="padding:6px 10px;font-size:0.8rem;" placeholder="Tulis jawaban resmi Ners Spesialis..." value="${escapeHtml(c.adminReply || '')}" />
+                <button class="btn btn-success btn-sm" onclick="saveAdminTelenursingReply('${c.id}')">Balas</button>
               </div>
             ` : ''}
           </div>
@@ -3327,16 +3258,6 @@ function renderTelenursingTab() {
       }
     </div>
   `;
-}
-
-function replyConsultAsAdmin(consultId) {
-  const c = (DB.consultations || []).find(x => x.id === consultId);
-  if (!c) return;
-  const rep = prompt('Masukkan jawaban / arahan Ners Spesialis:', c.adminReply || '');
-  if (rep === null) return;
-  c.adminReply = rep.trim();
-  syncCollection('consultations');
-  renderActiveTab(false);
 }
 
 function toggleTelenursingFields() {
@@ -3347,23 +3268,23 @@ function toggleTelenursingFields() {
 
 async function submitTelenursingConsult(e) {
   e.preventDefault();
-  const btn = document.getElementById('tele-submit-btn');
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = 'Menganalisis Kasus dengan AI...';
-  }
-
   const fmt = document.getElementById('tele-format-select').value;
   const patient = document.getElementById('tele-patient').value.trim();
   let details = '';
   if (fmt === 'SBAR') {
-    details = `S: ${document.getElementById('sbar-s').value}\nB: ${document.getElementById('sbar-b').value}\nA: ${document.getElementById('sbar-a').value}\nR: ${document.getElementById('sbar-r').value}`;
+    details = `S: ${document.getElementById('sbar-s').value}
+B: ${document.getElementById('sbar-b').value}
+A: ${document.getElementById('sbar-a').value}
+R: ${document.getElementById('sbar-r').value}`;
   } else {
-    details = `S: ${document.getElementById('soap-s').value}\nO: ${document.getElementById('soap-o').value}\nA: ${document.getElementById('soap-a').value}\nP: ${document.getElementById('soap-p').value}`;
+    details = `S: ${document.getElementById('soap-s').value}
+O: ${document.getElementById('soap-o').value}
+A: ${document.getElementById('soap-a').value}
+P: ${document.getElementById('soap-p').value}`;
   }
 
-  const aiRecommendation = await fetchGoogleGeminiTelenursingAdvice(fmt, patient, details);
-
+  // Segera tampilkan analisis klinis instan sambil memanggil Google Gemini API jika key tersedia
+  const instantAI = buildBuiltInClinicalAIAdvice(patient, fmt, details);
   const newConsult = {
     id: 'tel-' + Date.now(),
     userId: currentUser.id,
@@ -3371,20 +3292,36 @@ async function submitTelenursingConsult(e) {
     format: fmt,
     patient,
     details,
-    autoReply: aiRecommendation,
+    autoReply: instantAI,
     adminReply: '',
     date: new Date().toLocaleString('id-ID')
   };
   DB.consultations.unshift(newConsult);
   syncCollection('consultations');
   renderActiveTab(false);
+  showMicroToast('Telenursing AI', 'Rekomendasi klinis AI otomatis telah dibuat.');
 
-  const waText = encodeURIComponent(`*KONSULTASI TELENURSING (${fmt}) - ${DB.settings.appName}*\nPengirim: ${currentUser.fullName} (${currentUser.regNumber})\nPasien: ${patient}\n\n${details}`);
-  window.open(`https://api.whatsapp.com/send?phone=${DB.settings.telenursingWA}&text=${waText}`, '_blank');
+  // Tingkatkan dengan Google Gemini API secara asynchronous jika API key dikonfigurasi
+  const enhancedAI = await generateGoogleAITelenursingAdvice(newConsult);
+  if (enhancedAI && enhancedAI !== instantAI) {
+    newConsult.autoReply = enhancedAI;
+    syncCollection('consultations');
+    if (currentTab === 'telenursing') renderActiveTab(false);
+  }
+}
+
+function saveAdminTelenursingReply(consultId) {
+  const c = (DB.consultations || []).find(x => x.id === consultId);
+  const inp = document.getElementById('admin-tele-reply-' + consultId);
+  if (!c || !inp) return;
+  c.adminReply = inp.value.trim();
+  syncCollection('consultations');
+  renderActiveTab(false);
+  showMicroToast('Terkirim', 'Jawaban Ners Spesialis disimpan.');
 }
 
 // ==========================================================================
-// 18. TAB: PRAKTIK MANDIRI
+// 17. TAB: PRAKTIK MANDIRI
 // ==========================================================================
 function renderFutureTab() {
   const s = DB.settings;
@@ -3475,43 +3412,580 @@ function submitFutureDeposit(e) {
 }
 
 // ==========================================================================
-// 19. TAB: KONFERENSI VIDEO (TETAP STABIL & OPTIMAL)
+// 18. TAB: KONFERENSI VIDEO NATIVE WEBRTC TANPA PIHAK KETIGA (ITEMS 3 & 10)
 // ==========================================================================
+let nativeMeetState = {
+  activeRoomId: null,
+  activeRoomTitle: '',
+  localStream: null,
+  screenStream: null,
+  peers: {}, // peerId -> { pc, name, stream }
+  micEnabled: true,
+  camEnabled: true,
+  broadcastChan: null,
+  pollTimer: null,
+  processedSignalIds: new Set(),
+  roomChats: []
+};
+
+function canUserAccessMeeting(meetObj, user) {
+  if (!user) return false;
+  if (user.role === 'admin') return true;
+  const type = meetObj.accessType || 'all';
+  if (type === 'all') return true;
+  if (type === 'batch') return (user.angkatan || '').toLowerCase() === (meetObj.accessBatch || '').toLowerCase();
+  if (type === 'training') return user.trainingId === meetObj.accessTrainingId;
+  if (type === 'users') return Array.isArray(meetObj.accessUserIds) && meetObj.accessUserIds.includes(user.id);
+  return true;
+}
+
+function describeAccessRule(obj) {
+  const t = obj.accessType || 'all';
+  if (t === 'all') return 'Semua Peserta';
+  if (t === 'batch') return `Angkatan: ${obj.accessBatch || '-'}`;
+  if (t === 'training') {
+    const trn = DB.trainings.find(x => x.id === obj.accessTrainingId);
+    return `Pelatihan: ${trn ? trn.title : '-'}`;
+  }
+  if (t === 'users') return `Peserta Khusus (${(obj.accessUserIds || []).length} orang)`;
+  return 'Semua Peserta';
+}
+
 function renderMeetingTab() {
-  const defaultRoom = 'HauraInstituteRoom-' + (DB.settings.appName || 'Class').replace(/[^a-zA-Z0-9]/g, '');
+  const isAdmin = currentUser.role === 'admin';
+  const visibleMeetings = (DB.meetings || []).filter(m => canUserAccessMeeting(m, currentUser));
+
+  if (nativeMeetState.activeRoomId) {
+    return renderActiveNativeMeetRoom();
+  }
+
   return `
     <div class="card-box">
-      <h3 style="font-size:1.08rem;margin-bottom:12px;">Ruang Konferensi Video</h3>
-      
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
-        <input type="text" id="meet-room-name" class="form-control" style="max-width:320px;" value="${defaultRoom}" placeholder="Nama Ruang" />
-        <button class="btn btn-primary" onclick="launchUnlimitedMeeting()">Mulai Meeting</button>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
+        <div>
+          <h3 style="font-size:1.1rem;">Ruang Meet Internal (Tanpa Aplikasi Pihak Ketiga)</h3>
+          <div style="font-size:0.76rem;color:var(--text-muted);">Video conference WebRTC langsung di dalam portal dengan kontrol akses peserta</div>
+        </div>
+        ${isAdmin ? `
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick="joinNativeMeetRoom('instant-room', 'Ruang Diskusi Cepat Admin')">⚡ Ruang Instan</button>
+            <button class="btn btn-primary btn-sm" onclick="openScheduleMeetModal()">+ Jadwalkan Meet</button>
+          </div>
+        ` : ''}
       </div>
 
-      <div id="meet-iframe-holder" style="border-radius:18px;overflow:hidden;background:#0f172a;min-height:480px;display:flex;align-items:center;justify-content:center;color:#94a3b8;">
-        <div style="text-align:center;padding:24px;">
-          <div style="font-size:2.2rem;margin-bottom:8px;">🎥</div>
-          <div>Siap memulai sesi konferensi video.</div>
+      ${visibleMeetings.length === 0 ? `<p style="font-size:0.85rem;color:var(--text-muted);">Belum ada jadwal konferensi video yang ditujukan untuk Anda.</p>` :
+        `<div style="display:grid;gap:12px;">
+          ${visibleMeetings.map(m => `
+            <div style="background:var(--bg-card-subtle);border:1px solid var(--border-subtle);border-radius:16px;padding:15px;">
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;">
+                <div>
+                  <span class="badge ${m.status === 'Berlangsung' ? 'badge-success' : 'badge-info'}" style="margin-bottom:4px;">${escapeHtml(m.status || 'Terjadwal')}</span>
+                  <h4 style="font-size:1rem;color:var(--primary);">${escapeHtml(m.title)}</h4>
+                </div>
+                <div style="text-align:right;font-size:0.78rem;font-weight:700;">
+                  📅 ${escapeHtml(m.date)}<br/>⏰ ${escapeHtml(m.startTime)} – ${escapeHtml(m.endTime)} WITA
+                </div>
+              </div>
+              <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:8px;">${escapeHtml(m.description || '')}</p>
+              <div style="font-size:0.74rem;color:var(--accent);font-weight:700;margin-bottom:10px;">
+                👥 Akses Peserta: ${escapeHtml(describeAccessRule(m))}
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                <button class="btn btn-primary btn-sm" onclick="joinNativeMeetRoom('${m.id}', '${escapeHtml(m.title)}')">🎥 Gabung Sekarang</button>
+                ${isAdmin ? `
+                  <select class="form-control" style="max-width:150px;padding:4px 8px;font-size:0.75rem;" onchange="updateMeetScheduleStatus('${m.id}', this.value)">
+                    <option value="Terjadwal" ${m.status === 'Terjadwal' ? 'selected' : ''}>Terjadwal</option>
+                    <option value="Berlangsung" ${m.status === 'Berlangsung' ? 'selected' : ''}>Berlangsung</option>
+                    <option value="Selesai" ${m.status === 'Selesai' ? 'selected' : ''}>Selesai</option>
+                  </select>
+                  <button class="btn btn-danger btn-sm" onclick="deleteMeetSchedule('${m.id}')">Hapus</button>
+                ` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>`
+      }
+    </div>
+  `;
+}
+
+let tempMeetSelectedUserIds = [];
+
+function openScheduleMeetModal() {
+  tempMeetSelectedUserIds = [];
+  const batches = [...new Set(DB.users.map(u => u.angkatan || 'Umum'))];
+  const trainingOpts = DB.trainings.map(t => `<option value="${t.id}">${escapeHtml(t.title)}</option>`).join('');
+  const batchOpts = batches.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+  const participants = DB.users.filter(u => u.role !== 'admin');
+
+  showModal(`
+    <h3 style="margin-bottom:12px;">Jadwalkan Konferensi Video (Native Meet)</h3>
+    <form onsubmit="saveNewMeetSchedule(event)">
+      <div class="form-group">
+        <label class="form-label">Judul Sesi / Kelas</label>
+        <input type="text" id="mt-title" class="form-control" required placeholder="Contoh: Bimtek Pemasangan Infus & Evaluasi" />
+      </div>
+      <div class="grid-3">
+        <div class="form-group"><label class="form-label">Tanggal</label><input type="date" id="mt-date" class="form-control" required value="${new Date().toISOString().slice(0, 10)}" /></div>
+        <div class="form-group"><label class="form-label">Waktu Mulai</label><input type="time" id="mt-start" class="form-control" required value="19:30" /></div>
+        <div class="form-group"><label class="form-label">Waktu Selesai</label><input type="time" id="mt-end" class="form-control" required value="21:00" /></div>
+      </div>
+
+      <!-- Pengaturan Siapa Saja yang Bisa Gabung Menggunakan Dropdown Ringkas -->
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Izin Akses Peserta (Dropdown)</label>
+          <select id="mt-access-type" class="form-control" onchange="toggleMeetAccessDropdowns()">
+            <option value="all">Semua Peserta</option>
+            <option value="batch">Per Angkatan</option>
+            <option value="training">Per Program Pelatihan</option>
+            <option value="users">Pilih Peserta Tertentu</option>
+          </select>
         </div>
+
+        <div class="form-group" id="mt-sub-batch" style="display:none;">
+          <label class="form-label">Pilih Angkatan</label>
+          <select id="mt-batch-val" class="form-control">${batchOpts}</select>
+        </div>
+
+        <div class="form-group" id="mt-sub-training" style="display:none;">
+          <label class="form-label">Pilih Program Pelatihan</label>
+          <select id="mt-training-val" class="form-control">${trainingOpts}</select>
+        </div>
+
+        <div class="form-group" id="mt-sub-users" style="display:none;">
+          <label class="form-label">Peserta yang Diizinkan</label>
+          <div class="compact-dropdown-wrap">
+            <button type="button" class="form-control" style="text-align:left;display:flex;justify-content:space-between;align-items:center;" onclick="document.getElementById('mt-users-menu').classList.toggle('hidden')">
+              <span id="mt-users-btn-label">Pilih Peserta (0)</span>
+              <span>▾</span>
+            </button>
+            <div id="mt-users-menu" class="compact-dropdown-menu hidden">
+              ${participants.length === 0 ? `<div style="font-size:0.78rem;padding:6px;">Belum ada peserta.</div>` :
+                participants.map(p => `
+                  <label style="display:flex;align-items:center;gap:7px;padding:5px 7px;font-size:0.8rem;cursor:pointer;">
+                    <input type="checkbox" value="${p.id}" onchange="toggleTempMeetUser('${p.id}', this.checked)" />
+                    <span>${escapeHtml(p.fullName)} (${escapeHtml(p.angkatan || '-')})</span>
+                  </label>
+                `).join('')
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Agenda / Keterangan</label>
+        <textarea id="mt-desc" class="form-control" rows="2"></textarea>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal()">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Jadwal</button>
+      </div>
+    </form>
+  `);
+}
+
+function toggleMeetAccessDropdowns() {
+  const val = document.getElementById('mt-access-type').value;
+  document.getElementById('mt-sub-batch').style.display = val === 'batch' ? 'block' : 'none';
+  document.getElementById('mt-sub-training').style.display = val === 'training' ? 'block' : 'none';
+  document.getElementById('mt-sub-users').style.display = val === 'users' ? 'block' : 'none';
+}
+
+function toggleTempMeetUser(uid, checked) {
+  if (checked) {
+    if (!tempMeetSelectedUserIds.includes(uid)) tempMeetSelectedUserIds.push(uid);
+  } else {
+    tempMeetSelectedUserIds = tempMeetSelectedUserIds.filter(x => x !== uid);
+  }
+  const lbl = document.getElementById('mt-users-btn-label');
+  if (lbl) lbl.textContent = `Pilih Peserta (${tempMeetSelectedUserIds.length})`;
+}
+
+function saveNewMeetSchedule(e) {
+  e.preventDefault();
+  const accessType = document.getElementById('mt-access-type').value;
+  const newMeet = {
+    id: 'meet-' + Date.now(),
+    title: document.getElementById('mt-title').value.trim(),
+    date: document.getElementById('mt-date').value,
+    startTime: document.getElementById('mt-start').value,
+    endTime: document.getElementById('mt-end').value,
+    description: document.getElementById('mt-desc').value.trim(),
+    accessType,
+    accessBatch: accessType === 'batch' ? document.getElementById('mt-batch-val').value : '',
+    accessTrainingId: accessType === 'training' ? document.getElementById('mt-training-val').value : '',
+    accessUserIds: accessType === 'users' ? [...tempMeetSelectedUserIds] : [],
+    status: 'Terjadwal',
+    createdBy: currentUser.id
+  };
+
+  DB.meetings = DB.meetings || [];
+  DB.meetings.unshift(newMeet);
+  syncCollection('meetings');
+  closeModal();
+  renderActiveTab(false);
+  pushAppNotification('Jadwal Meet Dibuat', `${newMeet.title} (${newMeet.date} ${newMeet.startTime})`, 'meeting', true);
+}
+
+function updateMeetScheduleStatus(meetId, status) {
+  const m = (DB.meetings || []).find(x => x.id === meetId);
+  if (m) {
+    m.status = status;
+    syncCollection('meetings');
+    renderActiveTab(false);
+  }
+}
+
+function deleteMeetSchedule(meetId) {
+  if (!confirm('Hapus jadwal pertemuan ini?')) return;
+  DB.meetings = (DB.meetings || []).filter(x => x.id !== meetId);
+  syncCollection('meetings');
+  renderActiveTab(false);
+}
+
+function renderActiveNativeMeetRoom() {
+  const remoteEntries = Object.entries(nativeMeetState.peers);
+  return `
+    <div class="card-box">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+        <div>
+          <span class="badge badge-success">● LIVE INTERNAL WEBRTC</span>
+          <h3 style="font-size:1.05rem;margin-top:3px;">${escapeHtml(nativeMeetState.activeRoomTitle)}</h3>
+        </div>
+        <span style="font-size:0.76rem;color:var(--text-muted);">Peserta di ruang: ${remoteEntries.length + 1}</span>
+      </div>
+
+      <div class="native-meet-grid" id="native-meet-video-grid">
+        <div class="meet-video-tile">
+          <video id="meet-local-video" autoplay muted playsinline></video>
+          <div class="meet-tile-label">${escapeHtml(currentUser.fullName)} (Anda) ${nativeMeetState.micEnabled ? '🎤' : '🔇'}</div>
+        </div>
+        ${remoteEntries.map(([pid, pObj]) => `
+          <div class="meet-video-tile" id="peer-tile-${pid}">
+            <video id="peer-vid-${pid}" autoplay playsinline></video>
+            <div class="meet-tile-label">${escapeHtml(pObj.name || 'Peserta')}</div>
+          </div>
+        `).join('')}
+      </div>
+
+      <!-- Kontrol Ruang Meet -->
+      <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px;">
+        <button class="btn ${nativeMeetState.micEnabled ? 'btn-outline' : 'btn-danger'} btn-sm" onclick="toggleNativeMeetMic()">
+          ${nativeMeetState.micEnabled ? '🎤 Mikrofon Aktif' : '🔇 Mikrofon Mati'}
+        </button>
+        <button class="btn ${nativeMeetState.camEnabled ? 'btn-outline' : 'btn-danger'} btn-sm" onclick="toggleNativeMeetCam()">
+          ${nativeMeetState.camEnabled ? '📹 Kamera Aktif' : '🚫 Kamera Mati'}
+        </button>
+        <button class="btn btn-accent btn-sm" onclick="shareNativeMeetScreen()">
+          🖥️ Bagikan Layar
+        </button>
+        <button class="btn btn-danger btn-sm" onclick="leaveNativeMeetRoom()">
+          🔴 Keluar Ruang
+        </button>
+      </div>
+
+      <!-- Obrolan Cepat Dalam Ruang -->
+      <div style="margin-top:16px;background:var(--bg-card-subtle);padding:12px;border-radius:14px;border:1px solid var(--border-subtle);">
+        <div style="font-weight:700;font-size:0.84rem;margin-bottom:6px;">💬 Obrolan Sesi</div>
+        <div id="meet-room-chat-log" style="max-height:130px;overflow-y:auto;font-size:0.8rem;margin-bottom:8px;">
+          ${nativeMeetState.roomChats.length === 0 ? `<div style="color:var(--text-muted);">Belum ada pesan di ruang ini.</div>` :
+            nativeMeetState.roomChats.map(ch => `<div><strong>${escapeHtml(ch.sender)}:</strong> ${escapeHtml(ch.text)}</div>`).join('')
+          }
+        </div>
+        <form onsubmit="sendNativeMeetChat(event)" style="display:flex;gap:6px;">
+          <input type="text" id="meet-chat-inp" class="form-control" style="padding:7px 10px;font-size:0.82rem;" placeholder="Tulis pesan untuk peserta ruang..." required />
+          <button type="submit" class="btn btn-primary btn-sm">Kirim</button>
+        </form>
       </div>
     </div>
   `;
 }
 
-function launchUnlimitedMeeting() {
-  const room = (document.getElementById('meet-room-name').value || 'HauraInstituteClass').replace(/[^a-zA-Z0-9_-]/g, '');
-  const holder = document.getElementById('meet-iframe-holder');
-  holder.innerHTML = `
-    <iframe
-      src="https://meet.jit.si/${room}#userInfo.displayName=%22${encodeURIComponent(currentUser.fullName)}%22"
-      allow="camera; microphone; fullscreen; display-capture; autoplay"
-      style="width:100%;height:560px;border:0;display:block;">
-    </iframe>
-  `;
+async function joinNativeMeetRoom(roomId, roomTitle) {
+  nativeMeetState.activeRoomId = roomId;
+  nativeMeetState.activeRoomTitle = roomTitle || 'Ruang Meet';
+  nativeMeetState.peers = {};
+  nativeMeetState.roomChats = [];
+  nativeMeetState.processedSignalIds.clear();
+
+  try {
+    nativeMeetState.localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    nativeMeetState.micEnabled = true;
+    nativeMeetState.camEnabled = true;
+  } catch (err) {
+    try {
+      nativeMeetState.localStream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
+      nativeMeetState.camEnabled = false;
+    } catch (e2) {
+      nativeMeetState.localStream = null;
+      nativeMeetState.micEnabled = false;
+      nativeMeetState.camEnabled = false;
+      showMicroToast('Kamera/Mikrofon', 'Bergabung dalam mode pemantau (izin kamera/mikrofon tidak aktif).');
+    }
+  }
+
+  renderActiveTab(false);
+  attachLocalMeetStream();
+  startNativeMeetSignaling(roomId);
+}
+
+function attachLocalMeetStream() {
+  const vid = document.getElementById('meet-local-video');
+  if (vid && nativeMeetState.localStream) {
+    vid.srcObject = nativeMeetState.localStream;
+  }
+  Object.entries(nativeMeetState.peers).forEach(([pid, pObj]) => {
+    const pVid = document.getElementById('peer-vid-' + pid);
+    if (pVid && pObj.stream) pVid.srcObject = pObj.stream;
+  });
+}
+
+function toggleNativeMeetMic() {
+  if (!nativeMeetState.localStream) return;
+  nativeMeetState.micEnabled = !nativeMeetState.micEnabled;
+  nativeMeetState.localStream.getAudioTracks().forEach(t => { t.enabled = nativeMeetState.micEnabled; });
+  renderActiveTab(false);
+  attachLocalMeetStream();
+}
+
+function toggleNativeMeetCam() {
+  if (!nativeMeetState.localStream) return;
+  nativeMeetState.camEnabled = !nativeMeetState.camEnabled;
+  nativeMeetState.localStream.getVideoTracks().forEach(t => { t.enabled = nativeMeetState.camEnabled; });
+  renderActiveTab(false);
+  attachLocalMeetStream();
+}
+
+async function shareNativeMeetScreen() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+    showMicroToast('Berbagi Layar', 'Perangkat/browser ini tidak mendukung screen share.');
+    return;
+  }
+  try {
+    const scrStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+    nativeMeetState.screenStream = scrStream;
+    const scrTrack = scrStream.getVideoTracks()[0];
+    const vid = document.getElementById('meet-local-video');
+    if (vid) vid.srcObject = scrStream;
+
+    Object.values(nativeMeetState.peers).forEach(pObj => {
+      if (pObj.pc) {
+        const sender = pObj.pc.getSenders().find(s => s.track && s.track.kind === 'video');
+        if (sender) sender.replaceTrack(scrTrack);
+      }
+    });
+
+    scrTrack.onended = () => {
+      attachLocalMeetStream();
+      if (nativeMeetState.localStream) {
+        const camTrack = nativeMeetState.localStream.getVideoTracks()[0];
+        Object.values(nativeMeetState.peers).forEach(pObj => {
+          if (pObj.pc && camTrack) {
+            const sender = pObj.pc.getSenders().find(s => s.track && s.track.kind === 'video');
+            if (sender) sender.replaceTrack(camTrack);
+          }
+        });
+      }
+    };
+  } catch (e) {}
+}
+
+function startNativeMeetSignaling(roomId) {
+  if (nativeMeetState.broadcastChan) {
+    try { nativeMeetState.broadcastChan.close(); } catch (e) {}
+  }
+  if ('BroadcastChannel' in window) {
+    nativeMeetState.broadcastChan = new BroadcastChannel('haura_meet_' + roomId);
+    nativeMeetState.broadcastChan.onmessage = (ev) => {
+      if (ev.data) handleIncomingMeetSignal(ev.data);
+    };
+  }
+
+  sendMeetSignal({
+    id: 'sig-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    roomId,
+    fromId: currentUser.id,
+    fromName: currentUser.fullName,
+    toId: 'ALL',
+    kind: 'join',
+    time: Date.now()
+  });
+
+  if (nativeMeetState.pollTimer) clearInterval(nativeMeetState.pollTimer);
+  nativeMeetState.pollTimer = setInterval(async () => {
+    if (!nativeMeetState.activeRoomId) return;
+    try {
+      const res = await fetch(`${GAS_WEBAPP_URL}?action=getMeetSignals&roomId=${encodeURIComponent(roomId)}&t=${Date.now()}`);
+      const json = await res.json();
+      if (json && json.status === 'ok' && Array.isArray(json.signals)) {
+        json.signals.forEach(s => handleIncomingMeetSignal(s));
+      }
+    } catch (e) {}
+  }, 3500);
+}
+
+async function sendMeetSignal(sig) {
+  if (nativeMeetState.broadcastChan) {
+    try { nativeMeetState.broadcastChan.postMessage(sig); } catch (e) {}
+  }
+  try {
+    await fetch(GAS_WEBAPP_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'pushMeetSignal', signal: sig })
+    });
+  } catch (e) {}
+}
+
+function createPeerConnectionForUser(peerId, peerName) {
+  if (nativeMeetState.peers[peerId] && nativeMeetState.peers[peerId].pc) {
+    return nativeMeetState.peers[peerId].pc;
+  }
+  const pc = new RTCPeerConnection({
+    iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+  });
+  nativeMeetState.peers[peerId] = { pc, name: peerName, stream: null };
+
+  if (nativeMeetState.localStream) {
+    nativeMeetState.localStream.getTracks().forEach(track => {
+      pc.addTrack(track, nativeMeetState.localStream);
+    });
+  }
+
+  pc.onicecandidate = (ev) => {
+    if (ev.candidate) {
+      sendMeetSignal({
+        id: 'sig-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+        roomId: nativeMeetState.activeRoomId,
+        fromId: currentUser.id,
+        fromName: currentUser.fullName,
+        toId: peerId,
+        kind: 'ice',
+        payload: JSON.stringify(ev.candidate),
+        time: Date.now()
+      });
+    }
+  };
+
+  pc.ontrack = (ev) => {
+    if (ev.streams && ev.streams[0]) {
+      nativeMeetState.peers[peerId].stream = ev.streams[0];
+      renderActiveTab(false);
+      attachLocalMeetStream();
+    }
+  };
+
+  renderActiveTab(false);
+  attachLocalMeetStream();
+  return pc;
+}
+
+async function handleIncomingMeetSignal(sig) {
+  if (!sig || sig.fromId === currentUser.id) return;
+  if (sig.toId !== 'ALL' && sig.toId !== currentUser.id) return;
+  if (nativeMeetState.processedSignalIds.has(sig.id)) return;
+  nativeMeetState.processedSignalIds.add(sig.id);
+
+  if (sig.kind === 'chat') {
+    nativeMeetState.roomChats.push({ sender: sig.fromName, text: sig.payload });
+    const log = document.getElementById('meet-room-chat-log');
+    if (log) {
+      log.innerHTML = nativeMeetState.roomChats.map(ch => `<div><strong>${escapeHtml(ch.sender)}:</strong> ${escapeHtml(ch.text)}</div>`).join('');
+    }
+    return;
+  }
+
+  if (sig.kind === 'join') {
+    const pc = createPeerConnectionForUser(sig.fromId, sig.fromName);
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    sendMeetSignal({
+      id: 'sig-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+      roomId: nativeMeetState.activeRoomId,
+      fromId: currentUser.id,
+      fromName: currentUser.fullName,
+      toId: sig.fromId,
+      kind: 'offer',
+      payload: JSON.stringify(offer),
+      time: Date.now()
+    });
+  } else if (sig.kind === 'offer') {
+    const pc = createPeerConnectionForUser(sig.fromId, sig.fromName);
+    await pc.setRemoteDescription(new RTCSessionDescription(JSON.parse(sig.payload)));
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    sendMeetSignal({
+      id: 'sig-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+      roomId: nativeMeetState.activeRoomId,
+      fromId: currentUser.id,
+      fromName: currentUser.fullName,
+      toId: sig.fromId,
+      kind: 'answer',
+      payload: JSON.stringify(answer),
+      time: Date.now()
+    });
+  } else if (sig.kind === 'answer') {
+    const pObj = nativeMeetState.peers[sig.fromId];
+    if (pObj && pObj.pc) {
+      await pObj.pc.setRemoteDescription(new RTCSessionDescription(JSON.parse(sig.payload)));
+    }
+  } else if (sig.kind === 'ice') {
+    const pObj = nativeMeetState.peers[sig.fromId];
+    if (pObj && pObj.pc) {
+      try { await pObj.pc.addIceCandidate(new RTCIceCandidate(JSON.parse(sig.payload))); } catch (e) {}
+    }
+  }
+}
+
+function sendNativeMeetChat(e) {
+  e.preventDefault();
+  const inp = document.getElementById('meet-chat-inp');
+  const txt = inp.value.trim();
+  if (!txt) return;
+  inp.value = '';
+  nativeMeetState.roomChats.push({ sender: currentUser.fullName, text: txt });
+  const log = document.getElementById('meet-room-chat-log');
+  if (log) {
+    log.innerHTML = nativeMeetState.roomChats.map(ch => `<div><strong>${escapeHtml(ch.sender)}:</strong> ${escapeHtml(ch.text)}</div>`).join('');
+  }
+  sendMeetSignal({
+    id: 'sig-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+    roomId: nativeMeetState.activeRoomId,
+    fromId: currentUser.id,
+    fromName: currentUser.fullName,
+    toId: 'ALL',
+    kind: 'chat',
+    payload: txt,
+    time: Date.now()
+  });
+}
+
+function leaveNativeMeetRoom() {
+  if (nativeMeetState.pollTimer) clearInterval(nativeMeetState.pollTimer);
+  if (nativeMeetState.broadcastChan) {
+    try { nativeMeetState.broadcastChan.close(); } catch (e) {}
+  }
+  if (nativeMeetState.localStream) {
+    nativeMeetState.localStream.getTracks().forEach(t => t.stop());
+  }
+  if (nativeMeetState.screenStream) {
+    nativeMeetState.screenStream.getTracks().forEach(t => t.stop());
+  }
+  Object.values(nativeMeetState.peers).forEach(p => {
+    if (p.pc) try { p.pc.close(); } catch (e) {}
+  });
+  nativeMeetState.activeRoomId = null;
+  nativeMeetState.localStream = null;
+  nativeMeetState.screenStream = null;
+  nativeMeetState.peers = {};
+  if (currentTab === 'meeting') renderActiveTab(false);
 }
 
 // ==========================================================================
-// 20. ADMIN MODULES (TERMASUK PENGATURAN UKURAN & BACKGROUND SERTIFIKAT)
+// 19. ADMIN MODULES (SETTINGS, USERS, CERT + MANUAL PARTICIPANT, BOOKS DROPDOWN, EXAMS, FINANCE, MEDIA, ENTERPRISE)
 // ==========================================================================
 function requireAdmin() {
   return currentUser && currentUser.role === 'admin';
@@ -3522,8 +3996,13 @@ function renderAdminSettingsTab() {
   const s = DB.settings;
   return `
     <div class="card-box">
-      <h3 style="font-size:1.12rem;margin-bottom:14px;">Identitas Lembaga</h3>
+      <h3 style="font-size:1.12rem;margin-bottom:14px;">Identitas Lembaga & Koneksi Database</h3>
       
+      <div style="background:var(--primary-soft);padding:10px 12px;border-radius:12px;font-size:0.78rem;margin-bottom:14px;">
+        <strong>Endpoint Database Aktif (dari <code>db-config.js</code>):</strong><br/>
+        <span style="word-break:break-all;color:var(--primary);">${escapeHtml(GAS_WEBAPP_URL)}</span>
+      </div>
+
       <form onsubmit="saveAdminInstitutionSettings(event)">
         <div class="grid-2">
           <div class="form-group"><label class="form-label">Nama Aplikasi</label><input type="text" id="set-appname" class="form-control" value="${escapeHtml(s.appName)}" required /></div>
@@ -3598,7 +4077,6 @@ function renderAdminUsersTab() {
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
         <h3 style="font-size:1.12rem;">Manajemen Peserta</h3>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-accent btn-sm" onclick="switchTab('admin_manual_cert')">✍️ Sertifikat Manual (Tanpa Akun)</button>
           <button class="btn btn-outline btn-sm" onclick="printParticipantsReport()">Cetak Rekap</button>
           <button class="btn btn-primary btn-sm" onclick="openAdminAddUserModal()">+ Peserta</button>
         </div>
@@ -3715,12 +4193,12 @@ function printParticipantsReport() {
   pa.classList.remove('hidden');
   pa.innerHTML = `
     <div style="padding:24px;font-family:sans-serif;">
-      <h2>${DB.settings.companyName} — Rekapitulasi Peserta (${filterAngkatanAdmin})</h2>
+      <h2>${escapeHtml(DB.settings.companyName)} — Rekapitulasi Peserta (${filterAngkatanAdmin})</h2>
       <p style="font-size:12px;">${new Date().toLocaleDateString('id-ID')}</p>
       <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:12px;">
         <thead><tr style="background:#0f4c81;color:#fff;"><th style="padding:6px;border:1px solid #ccc;">No</th><th style="padding:6px;border:1px solid #ccc;">Nama</th><th style="padding:6px;border:1px solid #ccc;">Angkatan</th><th style="padding:6px;border:1px solid #ccc;">No. Sertifikat</th><th style="padding:6px;border:1px solid #ccc;">Status</th></tr></thead>
         <tbody>
-          ${DB.users.map((u, i) => `<tr><td style="padding:6px;border:1px solid #ccc;">${i+1}</td><td style="padding:6px;border:1px solid #ccc;">${u.fullName}</td><td style="padding:6px;border:1px solid #ccc;">${u.angkatan}</td><td style="padding:6px;border:1px solid #ccc;">${u.certNumber}</td><td style="padding:6px;border:1px solid #ccc;">${u.paymentStatus}</td></tr>`).join('')}
+          ${DB.users.map((u, i) => `<tr><td style="padding:6px;border:1px solid #ccc;">${i+1}</td><td style="padding:6px;border:1px solid #ccc;">${escapeHtml(u.fullName)}</td><td style="padding:6px;border:1px solid #ccc;">${escapeHtml(u.angkatan)}</td><td style="padding:6px;border:1px solid #ccc;">${escapeHtml(u.certNumber)}</td><td style="padding:6px;border:1px solid #ccc;">${escapeHtml(u.paymentStatus)}</td></tr>`).join('')}
         </tbody>
       </table>
     </div>
@@ -3728,39 +4206,133 @@ function printParticipantsReport() {
   setTimeout(() => { window.print(); pa.classList.add('hidden'); }, 250);
 }
 
+// ==========================================================================
+// ADMIN SERTIFIKAT (UKURAN A4/A5/F4, PORTRAIT/LANDSCAPE, BACKGROUND MANUAL,
+// INPUT PESERTA MANUAL TANPA AKUN) (ITEMS 5 & 9)
+// ==========================================================================
 function renderAdminCertConfigTab() {
   if (!requireAdmin()) return '';
   const s = DB.settings;
+  const manuals = DB.manual_certificates || [];
+  const trainingOpts = DB.trainings.map(t => `<option value="${t.id}">${escapeHtml(t.title)}</option>`).join('');
+  const nextManualNo = `${String(DB.users.length + manuals.length + 1).padStart(3, '0')}/${s.certPrefix}`;
+
   return `
+    <!-- MENU KHUSUS INPUT DATA PESERTA SERTIFIKAT MANUAL (TANPA AKUN) -->
     <div class="card-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
-        <h3 style="font-size:1.12rem;">Konfigurasi Sertifikat (Ukuran A5/A4/F4 & Background)</h3>
-        <button class="btn btn-accent btn-sm" onclick="switchTab('admin_manual_cert')">✍️ Input Peserta Sertifikat Manual</button>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+        <div>
+          <h3 style="font-size:1.1rem;">Input Data Peserta Sertifikat Manual (Tanpa Akun)</h3>
+          <div style="font-size:0.76rem;color:var(--text-muted);">Khusus peserta yang tidak membuat akun; jika foto tidak diunggah, otomatis tersedia kotak pas foto 3x4 manual</div>
+        </div>
+        <span class="badge badge-info">Total Manual: ${manuals.length}</span>
       </div>
+
+      <form onsubmit="saveManualCertificateParticipant(event)">
+        <div class="grid-3">
+          <div class="form-group"><label class="form-label">Nama Lengkap & Gelar</label><input type="text" id="mcert-name" class="form-control" required placeholder="Contoh: Ns. Budi Santoso, S.Kep." /></div>
+          <div class="form-group"><label class="form-label">Nomor Sertifikat</label><input type="text" id="mcert-no" class="form-control" required value="${escapeHtml(nextManualNo)}" /></div>
+          <div class="form-group"><label class="form-label">NIK / NIM / STR</label><input type="text" id="mcert-nik" class="form-control" placeholder="Opsional" /></div>
+        </div>
+        <div class="grid-3">
+          <div class="form-group"><label class="form-label">Instansi / Asal Kampus</label><input type="text" id="mcert-inst" class="form-control" placeholder="Contoh: RSUD Provinsi NTB" /></div>
+          <div class="form-group"><label class="form-label">Angkatan / Gelombang</label><input type="text" id="mcert-batch" class="form-control" value="Angkatan Umum" /></div>
+          <div class="form-group"><label class="form-label">Program Pelatihan</label><select id="mcert-trn" class="form-control">${trainingOpts}</select></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Pas Foto Peserta 3x4 (Opsional — Kosongkan jika akan ditempel foto fisik 3x4 manual)</label>
+          <input type="file" id="mcert-photo" accept="image/*" class="form-control" />
+        </div>
+        <button type="submit" class="btn btn-success">+ Simpan & Terbitkan Sertifikat Manual</button>
+      </form>
+
+      ${manuals.length > 0 ? `
+        <div class="table-responsive" style="margin-top:16px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Foto</th>
+                <th>Nama Peserta</th>
+                <th>No. Sertifikat</th>
+                <th>Program</th>
+                <th>Cetak (${escapeHtml(s.certPaperSize || 'A4')} ${escapeHtml(s.certOrientation || 'landscape')})</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${manuals.map(m => {
+                const trn = DB.trainings.find(t => t.id === m.trainingId);
+                return `
+                  <tr>
+                    <td>
+                      ${m.photoUrl
+                        ? `<img src="${m.photoUrl}" style="width:30px;height:40px;object-fit:cover;border-radius:4px;border:1px solid #cbd5e1;" />`
+                        : `<span class="badge badge-warning">Kotak 3x4</span>`
+                      }
+                    </td>
+                    <td><strong>${escapeHtml(m.fullName)}</strong><br/><span style="font-size:0.72rem;color:var(--text-muted);">${escapeHtml(m.institution || '-')}</span></td>
+                    <td>${escapeHtml(m.certNumber)}</td>
+                    <td style="font-size:0.78rem;">${trn ? escapeHtml(trn.title) : '-'}</td>
+                    <td>
+                      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                        <button class="btn btn-primary btn-sm" onclick="previewManualCertificateModal('${m.id}')">Pratinjau</button>
+                        <button class="btn btn-accent btn-sm" onclick="printUserCertificate('${m.id}')">🖨️ Cetak</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteManualCertificate('${m.id}')">✕</button>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      ` : ''}
+    </div>
+
+    <!-- KONFIGURASI UKURAN, ORIENTASI, BACKGROUND & PENANDA TANGAN SERTIFIKAT -->
+    <div class="card-box">
+      <h3 style="font-size:1.12rem;margin-bottom:14px;">Pengaturan Ukuran, Orientasi, Background & Tanda Tangan Sertifikat</h3>
 
       <form onsubmit="saveAdminCertSettings(event)">
         <div class="grid-3">
           <div class="form-group">
-            <label class="form-label">Ukuran Kertas Sertifikat Default</label>
-            <select id="cfg-cert-size" class="form-control">
-              <option value="A5" ${(s.certPaperSize || 'A4') === 'A5' ? 'selected' : ''}>A5 (210 x 148 mm)</option>
-              <option value="A4" ${(s.certPaperSize || 'A4') === 'A4' ? 'selected' : ''}>A4 (297 x 210 mm)</option>
-              <option value="F4" ${(s.certPaperSize || 'A4') === 'F4' ? 'selected' : ''}>F4 / Folio (330 x 215 mm)</option>
+            <label class="form-label">Ukuran Kertas Sertifikat</label>
+            <select id="cfg-cert-paper" class="form-control">
+              <option value="A4" ${(s.certPaperSize || 'A4') === 'A4' ? 'selected' : ''}>A4 (210 x 297 mm)</option>
+              <option value="A5" ${s.certPaperSize === 'A5' ? 'selected' : ''}>A5 (148 x 210 mm)</option>
+              <option value="F4" ${s.certPaperSize === 'F4' ? 'selected' : ''}>F4 / Folio (215 x 330 mm)</option>
             </select>
           </div>
-          <div class="form-group"><label class="form-label">Format Nomor Sertifikat</label><input type="text" id="cfg-cert-prefix" class="form-control" value="${escapeHtml(s.certPrefix)}" /></div>
-          <div class="form-group"><label class="form-label">Judul Sertifikat</label><input type="text" id="cfg-cert-title" class="form-control" value="${escapeHtml(s.certTitle)}" /></div>
+          <div class="form-group">
+            <label class="form-label">Orientasi Sertifikat</label>
+            <select id="cfg-cert-orient" class="form-control">
+              <option value="landscape" ${(s.certOrientation || 'landscape') === 'landscape' ? 'selected' : ''}>Landscape (Mendatar)</option>
+              <option value="portrait" ${s.certOrientation === 'portrait' ? 'selected' : ''}>Portrait (Tegak)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Transparansi Lapisan Background</label>
+            <select id="cfg-cert-bgop" class="form-control">
+              <option value="0.92" ${Number(s.certBgOpacity) === 0.92 ? 'selected' : ''}>Halus (Teks Sangat Tajam)</option>
+              <option value="0.82" ${Number(s.certBgOpacity) === 0.82 ? 'selected' : ''}>Seimbang (Standar)</option>
+              <option value="0.65" ${Number(s.certBgOpacity) === 0.65 ? 'selected' : ''}>Background Terlihat Jelas</option>
+              <option value="0.25" ${Number(s.certBgOpacity) === 0.25 ? 'selected' : ''}>Full Background</option>
+            </select>
+          </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Background / Bingkai Sertifikat Manual (Unggah Gambar)</label>
+          <label class="form-label">Upload Gambar Background Sertifikat Manual (Bingkai / Desain Template)</label>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <input type="file" id="cfg-cert-bg" accept="image/*" class="form-control" style="max-width:340px;" />
-            ${s.certBgUrl ? `<button type="button" class="btn btn-danger btn-sm" onclick="DB.settings.certBgUrl='';syncCollection('settings');renderActiveTab(false);">Hapus Background</button>` : ''}
+            <input type="file" id="cfg-cert-bgfile" accept="image/*" class="form-control" style="max-width:340px;" />
+            ${s.certBgImage ? `<button type="button" class="btn btn-danger btn-sm" onclick="removeCertificateBackground()">Hapus Background</button>` : ''}
           </div>
-          ${s.certBgUrl ? `<img src="${s.certBgUrl}" style="height:64px;margin-top:8px;border-radius:8px;border:1px solid var(--border-subtle);" />` : ''}
+          ${s.certBgImage ? `<img src="${s.certBgImage}" style="height:56px;margin-top:6px;border-radius:8px;border:1px solid var(--border-subtle);" />` : ''}
         </div>
 
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Format Nomor Sertifikat</label><input type="text" id="cfg-cert-prefix" class="form-control" value="${escapeHtml(s.certPrefix)}" /></div>
+          <div class="form-group"><label class="form-label">Judul Sertifikat</label><input type="text" id="cfg-cert-title" class="form-control" value="${escapeHtml(s.certTitle)}" /></div>
+        </div>
         <div class="form-group"><label class="form-label">Redaksi Sertifikat</label><textarea id="cfg-cert-body" class="form-control" rows="2">${escapeHtml(s.certBody)}</textarea></div>
         <div class="grid-2">
           <div class="form-group"><label class="form-label">Tempat Terbit</label><input type="text" id="cfg-cert-city" class="form-control" value="${escapeHtml(s.certCity)}" /></div>
@@ -3768,7 +4340,7 @@ function renderAdminCertConfigTab() {
         </div>
 
         <hr style="border:none;border-top:1px solid var(--border-subtle);margin:14px 0;" />
-        <h4 style="font-size:0.95rem;margin-bottom:10px;">Penanda Tangan (Foto 3x4 & Barcode Otomatis di Tengah)</h4>
+        <h4 style="font-size:0.95rem;margin-bottom:10px;">Penanda Tangan Kiri & Kanan (Tengah: Foto 3x4 & Barcode Validitas)</h4>
         <div class="grid-2">
           <div>
             <div class="form-group"><label class="form-label">Jabatan Kiri</label><input type="text" id="cfg-lrole" class="form-control" value="${escapeHtml(s.certLeftRole)}" /></div>
@@ -3785,16 +4357,11 @@ function renderAdminCertConfigTab() {
         <hr style="border:none;border-top:1px solid var(--border-subtle);margin:14px 0;" />
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
           <input type="checkbox" id="cfg-partner-on" ${s.partnerEnabled ? 'checked' : ''} />
-          <label for="cfg-partner-on" style="font-weight:700;font-size:0.92rem;">Sertakan Mitra Penyelenggara</label>
+          <label for="cfg-partner-on" style="font-weight:700;font-size:0.92rem;">Sertakan Logo Mitra Penyelenggara</label>
         </div>
         <div class="grid-2">
           <div class="form-group"><label class="form-label">Nama Mitra</label><input type="text" id="cfg-pname" class="form-control" value="${escapeHtml(s.partnerName)}" /></div>
           <div class="form-group"><label class="form-label">Logo Mitra</label><input type="file" id="cfg-plogo" accept="image/*" class="form-control" /></div>
-        </div>
-        <div class="grid-3">
-          <div class="form-group"><label class="form-label">Jabatan Mitra</label><input type="text" id="cfg-prole" class="form-control" value="${escapeHtml(s.partnerSignRole)}" /></div>
-          <div class="form-group"><label class="form-label">Nama Pimpinan Mitra</label><input type="text" id="cfg-psignname" class="form-control" value="${escapeHtml(s.partnerSignName)}" /></div>
-          <div class="form-group"><label class="form-label">Tanda Tangan Mitra</label><input type="file" id="cfg-psignimg" accept="image/*" class="form-control" /></div>
         </div>
 
         <button type="submit" class="btn btn-primary">Simpan Konfigurasi Sertifikat</button>
@@ -3833,11 +4400,64 @@ function renderAdminCertConfigTab() {
   `;
 }
 
+async function saveManualCertificateParticipant(e) {
+  e.preventDefault();
+  let photoUrl = '';
+  const f = document.getElementById('mcert-photo').files[0];
+  if (f) photoUrl = await compressImageFile(f, 420, 0.8);
+
+  const rec = {
+    id: 'mcert-' + Date.now(),
+    fullName: document.getElementById('mcert-name').value.trim(),
+    certNumber: document.getElementById('mcert-no').value.trim(),
+    nik: document.getElementById('mcert-nik').value.trim(),
+    institution: document.getElementById('mcert-inst').value.trim(),
+    angkatan: document.getElementById('mcert-batch').value.trim(),
+    trainingId: document.getElementById('mcert-trn').value,
+    photoUrl,
+    certPublished: true
+  };
+  DB.manual_certificates = DB.manual_certificates || [];
+  DB.manual_certificates.unshift(rec);
+  syncCollection('manual_certificates');
+  renderActiveTab(false);
+  showMicroToast('Sertifikat Manual', `Data sertifikat ${rec.fullName} berhasil disimpan.`);
+}
+
+function previewManualCertificateModal(manualId) {
+  const rec = (DB.manual_certificates || []).find(m => m.id === manualId);
+  if (!rec) return;
+  showModal(`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong>Pratinjau Sertifikat: ${escapeHtml(rec.fullName)}</strong>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-primary btn-sm" onclick="printUserCertificate('${rec.id}')">Cetak PDF</button>
+        <button class="btn btn-outline btn-sm" onclick="closeModal()">Tutup</button>
+      </div>
+    </div>
+    ${buildCertificateHTML(rec)}
+  `);
+}
+
+function deleteManualCertificate(manualId) {
+  if (!confirm('Hapus data sertifikat manual ini?')) return;
+  DB.manual_certificates = (DB.manual_certificates || []).filter(m => m.id !== manualId);
+  syncCollection('manual_certificates');
+  renderActiveTab(false);
+}
+
+function removeCertificateBackground() {
+  DB.settings.certBgImage = '';
+  syncCollection('settings');
+  renderActiveTab(false);
+}
+
 async function saveAdminCertSettings(e) {
   e.preventDefault();
   const s = DB.settings;
-  s.certPaperSize = document.getElementById('cfg-cert-size').value;
-  selectedCertSizeOverride = s.certPaperSize;
+  s.certPaperSize = document.getElementById('cfg-cert-paper').value;
+  s.certOrientation = document.getElementById('cfg-cert-orient').value;
+  s.certBgOpacity = Number(document.getElementById('cfg-cert-bgop').value || 0.88);
   s.certPrefix = document.getElementById('cfg-cert-prefix').value.trim();
   s.certTitle = document.getElementById('cfg-cert-title').value.trim();
   s.certBody = document.getElementById('cfg-cert-body').value.trim();
@@ -3849,27 +4469,28 @@ async function saveAdminCertSettings(e) {
   s.certRightName = document.getElementById('cfg-rname').value.trim();
   s.partnerEnabled = document.getElementById('cfg-partner-on').checked;
   s.partnerName = document.getElementById('cfg-pname').value.trim();
-  s.partnerSignRole = document.getElementById('cfg-prole').value.trim();
-  s.partnerSignName = document.getElementById('cfg-psignname').value.trim();
 
-  const fBg = document.getElementById('cfg-cert-bg').files[0];
-  if (fBg) s.certBgUrl = await compressImageFile(fBg, 1100, 0.78);
+  previewCertPaper = s.certPaperSize;
+  previewCertOrient = s.certOrientation;
+
+  const fBg = document.getElementById('cfg-cert-bgfile').files[0];
+  if (fBg) s.certBgImage = await compressImageFile(fBg, 1100, 0.78);
   const fL = document.getElementById('cfg-lsign').files[0];
   if (fL) s.certLeftSign = await compressImageFile(fL, 340, 0.85);
   const fR = document.getElementById('cfg-rsign').files[0];
   if (fR) s.certRightSign = await compressImageFile(fR, 340, 0.85);
   const fPL = document.getElementById('cfg-plogo').files[0];
   if (fPL) s.partnerLogo = await compressImageFile(fPL, 320, 0.85);
-  const fPS = document.getElementById('cfg-psignimg').files[0];
-  if (fPS) s.partnerSignImg = await compressImageFile(fPS, 340, 0.85);
 
   syncCollection('settings');
   renderActiveTab(false);
+  showMicroToast('Tersimpan', `Konfigurasi sertifikat ${s.certPaperSize} ${s.certOrientation} disimpan.`);
 }
 
 function addNewTrainingProgram(e) {
   e.preventDefault();
-  const comps = document.getElementById('trn-comps').value.split('\n').map(x => x.trim()).filter(Boolean);
+  const comps = document.getElementById('trn-comps').value.split('
+').map(x => x.trim()).filter(Boolean);
   DB.trainings.push({
     id: 'trn-' + Date.now(),
     title: document.getElementById('trn-title').value.trim(),
@@ -3888,35 +4509,93 @@ function deleteTraining(id) {
   renderActiveTab(false);
 }
 
+// ==========================================================================
+// ADMIN BOOKS WITH COMPACT DROPDOWN ACCESS CONTROL (ITEM 11)
+// ==========================================================================
+let tempNewBookUserIds = [];
+
 function renderAdminBooksTab() {
   if (!requireAdmin()) return '';
+  const batches = [...new Set(DB.users.map(u => u.angkatan || 'Umum'))];
+  const trainingOpts = DB.trainings.map(t => `<option value="${t.id}">${escapeHtml(t.title)}</option>`).join('');
+  const batchOpts = batches.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+  const participants = DB.users.filter(u => u.role !== 'admin');
+
   return `
     <div class="card-box">
-      <h3 style="font-size:1.12rem;margin-bottom:14px;">Manajemen Modul Digital</h3>
+      <h3 style="font-size:1.12rem;margin-bottom:14px;">Manajemen & Distribusi Modul Digital</h3>
       
       <form onsubmit="submitNewHtmlBook(event)">
         <div class="grid-2">
           <div class="form-group"><label class="form-label">Judul Modul</label><input type="text" id="book-title" class="form-control" required /></div>
           <div class="form-group"><label class="form-label">Kategori</label><input type="text" id="book-cat" class="form-control" value="Modul Klinis" /></div>
         </div>
+
+        <!-- PENGATURAN DISTRIBUSI BUKU DENGAN DROPDOWN HEMAT LAYAR -->
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Akses Distribusi Buku (Dropdown)</label>
+            <select id="book-access-type" class="form-control" onchange="toggleNewBookAccessDropdown()">
+              <option value="all">Semua Peserta</option>
+              <option value="training">Per Program Pelatihan</option>
+              <option value="batch">Per Angkatan</option>
+              <option value="users">Per Peserta Tertentu</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="book-acc-training-box" style="display:none;">
+            <label class="form-label">Pilih Program Pelatihan</label>
+            <select id="book-acc-training" class="form-control">${trainingOpts}</select>
+          </div>
+
+          <div class="form-group" id="book-acc-batch-box" style="display:none;">
+            <label class="form-label">Pilih Angkatan</label>
+            <select id="book-acc-batch" class="form-control">${batchOpts}</select>
+          </div>
+
+          <div class="form-group" id="book-acc-users-box" style="display:none;">
+            <label class="form-label">Pilih Peserta</label>
+            <div class="compact-dropdown-wrap">
+              <button type="button" class="form-control" style="text-align:left;display:flex;justify-content:space-between;align-items:center;" onclick="document.getElementById('book-users-dd').classList.toggle('hidden')">
+                <span id="book-users-dd-label">Pilih Peserta (0)</span>
+                <span>▾</span>
+              </button>
+              <div id="book-users-dd" class="compact-dropdown-menu hidden">
+                ${participants.length === 0 ? `<div style="font-size:0.78rem;padding:6px;">Belum ada peserta.</div>` :
+                  participants.map(p => `
+                    <label style="display:flex;align-items:center;gap:7px;padding:5px 7px;font-size:0.8rem;cursor:pointer;">
+                      <input type="checkbox" value="${p.id}" onchange="toggleTempNewBookUser('${p.id}', this.checked)" />
+                      <span>${escapeHtml(p.fullName)} (${escapeHtml(p.angkatan || '-')})</span>
+                    </label>
+                  `).join('')
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="form-group">
           <label class="form-label">Unggah File (.html)</label>
           <input type="file" id="book-html-file" accept=".html,.htm" class="form-control" onchange="loadHtmlFileIntoTextarea(event)" />
         </div>
         <div class="form-group">
           <label class="form-label">Kode HTML</label>
-          <textarea id="book-html-code" class="form-control" rows="7" required></textarea>
+          <textarea id="book-html-code" class="form-control" rows="6" required></textarea>
         </div>
         <button type="submit" class="btn btn-primary">Terbitkan Modul</button>
       </form>
     </div>
 
     <div class="card-box">
-      <h4 style="margin-bottom:10px;">Daftar Modul (${DB.books.length})</h4>
+      <h4 style="margin-bottom:10px;">Daftar Modul & Pengaturan Akses (${DB.books.length})</h4>
       ${DB.books.map(b => `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;border-bottom:1px solid var(--border-subtle);">
-          <div><strong>${escapeHtml(b.title)}</strong> <span class="badge badge-info">${escapeHtml(b.category)}</span></div>
-          <div style="display:flex;gap:6px;">
+        <div style="padding:12px;border-bottom:1px solid var(--border-subtle);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+          <div>
+            <strong>${escapeHtml(b.title)}</strong> <span class="badge badge-info">${escapeHtml(b.category)}</span><br/>
+            <span style="font-size:0.75rem;color:var(--accent);font-weight:700;">🔒 Akses: ${escapeHtml(describeAccessRule(b))}</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <button class="btn btn-outline btn-sm" onclick="openEditBookAccessModal('${b.id}')">Atur Akses ▾</button>
             <button class="btn btn-outline btn-sm" onclick="openDigitalBookReader('${b.id}')">Pratinjau</button>
             <button class="btn btn-danger btn-sm" onclick="deleteDigitalBook('${b.id}')">Hapus</button>
           </div>
@@ -3924,6 +4603,112 @@ function renderAdminBooksTab() {
       `).join('')}
     </div>
   `;
+}
+
+function toggleNewBookAccessDropdown() {
+  const val = document.getElementById('book-access-type').value;
+  document.getElementById('book-acc-training-box').style.display = val === 'training' ? 'block' : 'none';
+  document.getElementById('book-acc-batch-box').style.display = val === 'batch' ? 'block' : 'none';
+  document.getElementById('book-acc-users-box').style.display = val === 'users' ? 'block' : 'none';
+}
+
+function toggleTempNewBookUser(uid, checked) {
+  if (checked) {
+    if (!tempNewBookUserIds.includes(uid)) tempNewBookUserIds.push(uid);
+  } else {
+    tempNewBookUserIds = tempNewBookUserIds.filter(x => x !== uid);
+  }
+  const lbl = document.getElementById('book-users-dd-label');
+  if (lbl) lbl.textContent = `Pilih Peserta (${tempNewBookUserIds.length})`;
+}
+
+let editBookTempUserIds = [];
+function openEditBookAccessModal(bookId) {
+  const book = (DB.books || []).find(b => b.id === bookId);
+  if (!book) return;
+  editBookTempUserIds = [...(book.accessUserIds || [])];
+  const batches = [...new Set(DB.users.map(u => u.angkatan || 'Umum'))];
+  const trainingOpts = DB.trainings.map(t => `<option value="${t.id}" ${book.accessTrainingId === t.id ? 'selected' : ''}>${escapeHtml(t.title)}</option>`).join('');
+  const batchOpts = batches.map(b => `<option value="${escapeHtml(b)}" ${book.accessBatch === b ? 'selected' : ''}>${escapeHtml(b)}</option>`).join('');
+  const participants = DB.users.filter(u => u.role !== 'admin');
+  const curType = book.accessType || 'all';
+
+  showModal(`
+    <h3 style="margin-bottom:12px;">Atur Distribusi Modul</h3>
+    <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px;">${escapeHtml(book.title)}</p>
+    <div class="form-group">
+      <label class="form-label">Target Penerima Modul</label>
+      <select id="edit-bk-type" class="form-control" onchange="toggleEditBookAccessUI()">
+        <option value="all" ${curType === 'all' ? 'selected' : ''}>Semua Peserta</option>
+        <option value="training" ${curType === 'training' ? 'selected' : ''}>Per Program Pelatihan</option>
+        <option value="batch" ${curType === 'batch' ? 'selected' : ''}>Per Angkatan</option>
+        <option value="users" ${curType === 'users' ? 'selected' : ''}>Per Peserta Tertentu</option>
+      </select>
+    </div>
+
+    <div class="form-group" id="ebk-trn-box" style="display:${curType === 'training' ? 'block' : 'none'};">
+      <label class="form-label">Pilih Program Pelatihan</label>
+      <select id="ebk-trn-val" class="form-control">${trainingOpts}</select>
+    </div>
+
+    <div class="form-group" id="ebk-batch-box" style="display:${curType === 'batch' ? 'block' : 'none'};">
+      <label class="form-label">Pilih Angkatan</label>
+      <select id="ebk-batch-val" class="form-control">${batchOpts}</select>
+    </div>
+
+    <div class="form-group" id="ebk-users-box" style="display:${curType === 'users' ? 'block' : 'none'};">
+      <label class="form-label">Pilih Peserta</label>
+      <div class="compact-dropdown-wrap">
+        <button type="button" class="form-control" style="text-align:left;display:flex;justify-content:space-between;" onclick="document.getElementById('ebk-users-menu').classList.toggle('hidden')">
+          <span id="ebk-users-lbl">Pilih Peserta (${editBookTempUserIds.length})</span>
+          <span>▾</span>
+        </button>
+        <div id="ebk-users-menu" class="compact-dropdown-menu hidden">
+          ${participants.map(p => `
+            <label style="display:flex;align-items:center;gap:7px;padding:5px 7px;font-size:0.8rem;cursor:pointer;">
+              <input type="checkbox" value="${p.id}" ${editBookTempUserIds.includes(p.id) ? 'checked' : ''} onchange="toggleEditBookUser('${p.id}', this.checked)" />
+              <span>${escapeHtml(p.fullName)}</span>
+            </label>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+      <button class="btn btn-outline" onclick="closeModal()">Batal</button>
+      <button class="btn btn-primary" onclick="saveEditedBookAccess('${book.id}')">Simpan Akses</button>
+    </div>
+  `);
+}
+
+function toggleEditBookAccessUI() {
+  const v = document.getElementById('edit-bk-type').value;
+  document.getElementById('ebk-trn-box').style.display = v === 'training' ? 'block' : 'none';
+  document.getElementById('ebk-batch-box').style.display = v === 'batch' ? 'block' : 'none';
+  document.getElementById('ebk-users-box').style.display = v === 'users' ? 'block' : 'none';
+}
+
+function toggleEditBookUser(uid, checked) {
+  if (checked) {
+    if (!editBookTempUserIds.includes(uid)) editBookTempUserIds.push(uid);
+  } else {
+    editBookTempUserIds = editBookTempUserIds.filter(x => x !== uid);
+  }
+  const lbl = document.getElementById('ebk-users-lbl');
+  if (lbl) lbl.textContent = `Pilih Peserta (${editBookTempUserIds.length})`;
+}
+
+function saveEditedBookAccess(bookId) {
+  const book = (DB.books || []).find(b => b.id === bookId);
+  if (!book) return;
+  const t = document.getElementById('edit-bk-type').value;
+  book.accessType = t;
+  book.accessTrainingId = t === 'training' ? document.getElementById('ebk-trn-val').value : '';
+  book.accessBatch = t === 'batch' ? document.getElementById('ebk-batch-val').value : '';
+  book.accessUserIds = t === 'users' ? [...editBookTempUserIds] : [];
+  syncCollection('books');
+  closeModal();
+  renderActiveTab(false);
 }
 
 function loadHtmlFileIntoTextarea(e) {
@@ -3941,13 +4726,19 @@ function loadHtmlFileIntoTextarea(e) {
 
 function submitNewHtmlBook(e) {
   e.preventDefault();
+  const accessType = document.getElementById('book-access-type').value;
   DB.books.unshift({
     id: 'book-' + Date.now(),
     title: document.getElementById('book-title').value.trim(),
     category: document.getElementById('book-cat').value.trim(),
     updatedAt: new Date().toLocaleDateString('id-ID'),
+    accessType,
+    accessTrainingId: accessType === 'training' ? document.getElementById('book-acc-training').value : '',
+    accessBatch: accessType === 'batch' ? document.getElementById('book-acc-batch').value : '',
+    accessUserIds: accessType === 'users' ? [...tempNewBookUserIds] : [],
     htmlContent: document.getElementById('book-html-code').value
   });
+  tempNewBookUserIds = [];
   syncCollection('books');
   renderActiveTab(false);
 }
@@ -3960,34 +4751,27 @@ function deleteDigitalBook(id) {
 
 function renderAdminExamsTab() {
   if (!requireAdmin()) return '';
+  const trainingOpts = DB.trainings.map(t => `<option value="${t.id}">${escapeHtml(t.title)}</option>`).join('');
   return `
     <div class="card-box">
       <h3 style="font-size:1.12rem;margin-bottom:14px;">Bank Soal Evaluasi</h3>
-      
       <form onsubmit="addNewExamQuestion(event)">
-        <div class="form-group">
-          <label class="form-label">Program Pelatihan</label>
-          <select id="ex-trn" class="form-control">
-            ${DB.trainings.map(t => `<option value="${t.id}">${escapeHtml(t.title)}</option>`).join('')}
-          </select>
-        </div>
-        <div class="form-group"><label class="form-label">Pertanyaan</label><textarea id="ex-q" class="form-control" rows="2" required></textarea></div>
+        <div class="form-group"><label class="form-label">Program Pelatihan</label><select id="q-trn" class="form-control">${trainingOpts}</select></div>
+        <div class="form-group"><label class="form-label">Pertanyaan</label><textarea id="q-text" class="form-control" rows="2" required></textarea></div>
         <div class="grid-2">
-          <div class="form-group"><label class="form-label">Pilihan A</label><input type="text" id="ex-o0" class="form-control" required /></div>
-          <div class="form-group"><label class="form-label">Pilihan B</label><input type="text" id="ex-o1" class="form-control" required /></div>
-          <div class="form-group"><label class="form-label">Pilihan C</label><input type="text" id="ex-o2" class="form-control" required /></div>
-          <div class="form-group"><label class="form-label">Pilihan D</label><input type="text" id="ex-o3" class="form-control" required /></div>
-          <div class="form-group"><label class="form-label">Pilihan E</label><input type="text" id="ex-o4" class="form-control" required /></div>
-          <div class="form-group">
-            <label class="form-label">Kunci Jawaban</label>
-            <select id="ex-ans" class="form-control">
-              <option value="0">A</option>
-              <option value="1">B</option>
-              <option value="2">C</option>
-              <option value="3">D</option>
-              <option value="4">E</option>
-            </select>
-          </div>
+          <div class="form-group"><label class="form-label">Pilihan A</label><input type="text" id="q-opt0" class="form-control" required /></div>
+          <div class="form-group"><label class="form-label">Pilihan B</label><input type="text" id="q-opt1" class="form-control" required /></div>
+          <div class="form-group"><label class="form-label">Pilihan C</label><input type="text" id="q-opt2" class="form-control" required /></div>
+          <div class="form-group"><label class="form-label">Pilihan D</label><input type="text" id="q-opt3" class="form-control" required /></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Jawaban Benar</label>
+          <select id="q-ans" class="form-control">
+            <option value="0">Pilihan A</option>
+            <option value="1">Pilihan B</option>
+            <option value="2">Pilihan C</option>
+            <option value="3">Pilihan D</option>
+          </select>
         </div>
         <button type="submit" class="btn btn-primary">+ Tambah Soal</button>
       </form>
@@ -3995,19 +4779,12 @@ function renderAdminExamsTab() {
 
     <div class="card-box">
       <h4 style="margin-bottom:10px;">Daftar Soal (${DB.exams.length})</h4>
-      ${DB.exams.map((q, i) => {
-        const trn = DB.trainings.find(t => t.id === q.trainingId);
-        return `
-          <div style="padding:10px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;gap:10px;">
-            <div>
-              <span class="badge badge-info">${trn ? escapeHtml(trn.title) : 'Umum'}</span>
-              <div style="font-weight:700;font-size:0.86rem;margin-top:4px;">${i + 1}. ${escapeHtml(q.question)}</div>
-              <div style="font-size:0.76rem;color:var(--success);">Kunci: ${String.fromCharCode(65 + q.answerIndex)}. ${escapeHtml(q.options[q.answerIndex])}</div>
-            </div>
-            <button class="btn btn-danger btn-sm" onclick="deleteExamQuestion('${q.id}')">Hapus</button>
-          </div>
-        `;
-      }).join('')}
+      ${DB.exams.map((q, idx) => `
+        <div style="padding:10px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <div style="font-size:0.85rem;"><strong>${idx + 1}.</strong> ${escapeHtml(q.question)} <span class="badge badge-success">Kunci: ${String.fromCharCode(65 + Number(q.answerIndex))}</span></div>
+          <button class="btn btn-danger btn-sm" onclick="deleteExamQuestion('${q.id}')">Hapus</button>
+        </div>
+      `).join('')}
     </div>
   `;
 }
@@ -4016,16 +4793,15 @@ function addNewExamQuestion(e) {
   e.preventDefault();
   DB.exams.push({
     id: 'q-' + Date.now(),
-    trainingId: document.getElementById('ex-trn').value,
-    question: document.getElementById('ex-q').value.trim(),
+    trainingId: document.getElementById('q-trn').value,
+    question: document.getElementById('q-text').value.trim(),
     options: [
-      document.getElementById('ex-o0').value.trim(),
-      document.getElementById('ex-o1').value.trim(),
-      document.getElementById('ex-o2').value.trim(),
-      document.getElementById('ex-o3').value.trim(),
-      document.getElementById('ex-o4').value.trim()
+      document.getElementById('q-opt0').value.trim(),
+      document.getElementById('q-opt1').value.trim(),
+      document.getElementById('q-opt2').value.trim(),
+      document.getElementById('q-opt3').value.trim()
     ],
-    answerIndex: Number(document.getElementById('ex-ans').value)
+    answerIndex: Number(document.getElementById('q-ans').value)
   });
   syncCollection('exams');
   renderActiveTab(false);
@@ -4039,71 +4815,54 @@ function deleteExamQuestion(id) {
 
 function renderAdminFinanceTab() {
   if (!requireAdmin()) return '';
-  const participants = DB.users.filter(u => u.role !== 'admin');
-  const incomeFromParticipants = participants
-    .filter(u => u.paymentStatus === 'Lunas' || u.paymentStatus === 'Lunas (Dispensasi)')
-    .reduce((sum, u) => sum + Number(u.paymentAmount || 0), 0);
-
-  const extraIncome = (DB.finance || []).filter(f => f.type === 'income').reduce((sum, f) => sum + Number(f.amount || 0), 0);
-  const totalIncome = incomeFromParticipants + extraIncome;
-  const totalExpense = (DB.finance || []).filter(f => f.type === 'expense').reduce((sum, f) => sum + Number(f.amount || 0), 0);
-  const netBalance = totalIncome - totalExpense;
-
-  const trainingStats = DB.trainings.map(t => {
-    const enrolled = participants.filter(u => u.trainingId === t.id && (u.paymentStatus === 'Lunas' || u.paymentStatus === 'Lunas (Dispensasi)'));
-    const rev = enrolled.reduce((s, u) => s + Number(u.paymentAmount || 0), 0);
-    return { title: t.title, count: enrolled.length, revenue: rev };
-  }).sort((a, b) => b.revenue - a.revenue);
-
-  const topTraining = trainingStats[0];
+  const totalTuitionIncome = DB.users.reduce((sum, u) => sum + Number(u.paymentAmount || 0), 0);
+  const manualIncome = (DB.finance || []).filter(f => f.type === 'income').reduce((s, f) => s + Number(f.amount || 0), 0);
+  const totalExpense = (DB.finance || []).filter(f => f.type === 'expense').reduce((s, f) => s + Number(f.amount || 0), 0);
+  const netBalance = (totalTuitionIncome + manualIncome) - totalExpense;
 
   return `
     <div class="card-box">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px;">
-        <h3 style="font-size:1.12rem;">Manajemen Keuangan</h3>
-        <button class="btn btn-primary btn-sm" onclick="printFinancialReport()">Cetak Laporan</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+        <h3 style="font-size:1.12rem;">Keuangan & Pembayaran</h3>
+        <button class="btn btn-outline btn-sm" onclick="printFinanceLedger()">Cetak Laporan</button>
       </div>
 
-      <div class="grid-3" style="margin-bottom:18px;">
+      <div class="grid-3" style="margin-bottom:16px;">
         <div style="background:rgba(5,150,105,0.1);padding:14px;border-radius:14px;border:1px solid #059669;">
           <div style="font-size:0.75rem;color:#059669;font-weight:700;">Total Pemasukan</div>
-          <div style="font-size:1.25rem;font-weight:800;color:#059669;">Rp ${formatRupiah(totalIncome)}</div>
+          <div style="font-size:1.2rem;font-weight:800;color:#059669;">Rp ${formatRupiah(totalTuitionIncome + manualIncome)}</div>
         </div>
         <div style="background:rgba(220,38,38,0.1);padding:14px;border-radius:14px;border:1px solid #dc2626;">
           <div style="font-size:0.75rem;color:#dc2626;font-weight:700;">Total Pengeluaran</div>
-          <div style="font-size:1.25rem;font-weight:800;color:#dc2626;">Rp ${formatRupiah(totalExpense)}</div>
+          <div style="font-size:1.2rem;font-weight:800;color:#dc2626;">Rp ${formatRupiah(totalExpense)}</div>
         </div>
         <div style="background:var(--primary-soft);padding:14px;border-radius:14px;border:1px solid var(--primary);">
-          <div style="font-size:0.75rem;color:var(--primary);font-weight:700;">Saldo Kas</div>
-          <div style="font-size:1.25rem;font-weight:800;color:var(--primary);">Rp ${formatRupiah(netBalance)}</div>
+          <div style="font-size:0.75rem;color:var(--primary);font-weight:700;">Saldo Bersih</div>
+          <div style="font-size:1.2rem;font-weight:800;color:var(--primary);">Rp ${formatRupiah(netBalance)}</div>
         </div>
       </div>
 
-      ${topTraining ? `
-        <div style="background:var(--bg-card-subtle);padding:12px 14px;border-radius:12px;margin-bottom:16px;border-left:4px solid var(--accent);font-size:0.85rem;">
-          <strong>Kontribusi Terbesar:</strong> ${escapeHtml(topTraining.title)} (${topTraining.count} Peserta — Rp ${formatRupiah(topTraining.revenue)})
-        </div>
-      ` : ''}
-
-      <h4 style="margin-bottom:10px;">Pembayaran Peserta</h4>
-      <div class="table-responsive" style="margin-bottom:20px;">
+      <h4 style="font-size:0.95rem;margin-bottom:8px;">Pembayaran Peserta</h4>
+      <div class="table-responsive" style="margin-bottom:18px;">
         <table class="data-table">
-          <thead><tr><th>Peserta</th><th>Program</th><th>Nominal</th><th>Status</th><th>Aksi</th></tr></thead>
+          <thead><tr><th>Peserta</th><th>Program</th><th>Nominal Dibayar (Rp)</th><th>Status</th><th>Kwitansi</th></tr></thead>
           <tbody>
-            ${participants.map(u => {
-              const trn = DB.trainings.find(t => t.id === u.trainingId) || { title: '-', price: 0 };
+            ${DB.users.filter(u => u.role !== 'admin').map(u => {
+              const trn = DB.trainings.find(t => t.id === u.trainingId);
               return `
                 <tr>
-                  <td><strong>${escapeHtml(u.fullName)}</strong><br/><span style="font-size:0.73rem;color:var(--text-muted);">${escapeHtml(u.angkatan)}</span></td>
-                  <td>${escapeHtml(trn.title)}<br/><strong>Rp ${formatRupiah(trn.price)}</strong></td>
-                  <td>Rp ${formatRupiah(u.paymentAmount || 0)}<br/><span style="font-size:0.72rem;color:var(--text-muted);">${escapeHtml(u.paymentNote || '')}</span></td>
-                  <td><span class="badge ${(u.paymentStatus || '').includes('Lunas') ? 'badge-success' : 'badge-warning'}">${escapeHtml(u.paymentStatus || 'Belum Lunas')}</span></td>
+                  <td><strong>${escapeHtml(u.fullName)}</strong><br/><span style="font-size:0.73rem;">${escapeHtml(u.angkatan || '')}</span></td>
+                  <td style="font-size:0.78rem;">${trn ? escapeHtml(trn.title) : '-'}</td>
+                  <td><input type="number" value="${u.paymentAmount || 0}" style="width:120px;padding:4px 7px;border-radius:7px;border:1px solid var(--border-subtle);" onchange="updateUserPayment('${u.id}', this.value, null)" /></td>
                   <td>
-                    <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                      <button class="btn btn-success btn-sm" onclick="markUserPaidFull('${u.id}', ${trn.price})">Lunas</button>
-                      <button class="btn btn-outline btn-sm" onclick="openDispensasiModal('${u.id}', ${trn.price})">Dispensasi</button>
-                    </div>
+                    <select style="padding:4px 7px;border-radius:7px;border:1px solid var(--border-subtle);" onchange="updateUserPayment('${u.id}', null, this.value)">
+                      <option value="Belum Lunas" ${u.paymentStatus === 'Belum Lunas' ? 'selected' : ''}>Belum Lunas</option>
+                      <option value="Menunggu Konfirmasi" ${u.paymentStatus === 'Menunggu Konfirmasi' ? 'selected' : ''}>Menunggu Konfirmasi</option>
+                      <option value="Cicilan" ${u.paymentStatus === 'Cicilan' ? 'selected' : ''}>Cicilan</option>
+                      <option value="Lunas" ${u.paymentStatus === 'Lunas' ? 'selected' : ''}>Lunas</option>
+                    </select>
                   </td>
+                  <td><button class="btn btn-outline btn-sm" onclick="printUserReceipt('${u.id}')">Cetak</button></td>
                 </tr>
               `;
             }).join('')}
@@ -4111,23 +4870,37 @@ function renderAdminFinanceTab() {
         </table>
       </div>
 
-      <h4 style="margin-bottom:10px;">Catat Pengeluaran</h4>
-      <form onsubmit="addFinanceExpense(event)" class="grid-3" style="align-items:end;margin-bottom:14px;">
-        <div class="form-group" style="margin-bottom:0;"><label class="form-label">Keterangan</label><input type="text" id="fin-title" class="form-control" required /></div>
-        <div class="form-group" style="margin-bottom:0;"><label class="form-label">Nominal (Rp)</label><input type="number" id="fin-amt" class="form-control" required /></div>
-        <button type="submit" class="btn btn-danger">+ Catat</button>
+      <h4 style="font-size:0.95rem;margin-bottom:8px;">Catat Transaksi</h4>
+      <form onsubmit="addFinanceRecord(event)" class="grid-3" style="align-items:end;margin-bottom:14px;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Jenis</label>
+          <select id="fin-type" class="form-control">
+            <option value="expense">Pengeluaran</option>
+            <option value="income">Pemasukan Lain</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Keterangan</label>
+          <input type="text" id="fin-title" class="form-control" required />
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Nominal (Rp)</label>
+          <input type="number" id="fin-amount" class="form-control" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Simpan</button>
       </form>
 
       <div class="table-responsive">
         <table class="data-table">
-          <thead><tr><th>Tanggal</th><th>Keterangan</th><th>Nominal</th><th>Aksi</th></tr></thead>
+          <thead><tr><th>Tanggal</th><th>Jenis</th><th>Keterangan</th><th>Nominal</th><th>Aksi</th></tr></thead>
           <tbody>
             ${(DB.finance || []).map(f => `
               <tr>
                 <td>${f.date}</td>
+                <td><span class="badge ${f.type === 'income' ? 'badge-success' : 'badge-danger'}">${f.type === 'income' ? 'Masuk' : 'Keluar'}</span></td>
                 <td>${escapeHtml(f.title)}</td>
-                <td style="color:var(--danger);font-weight:700;">- Rp ${formatRupiah(f.amount)}</td>
-                <td><button class="btn btn-danger btn-sm" onclick="deleteFinanceItem('${f.id}')">✕</button></td>
+                <td>Rp ${formatRupiah(f.amount)}</td>
+                <td><button class="btn btn-danger btn-sm" onclick="deleteFinanceRecord('${f.id}')">✕</button></td>
               </tr>
             `).join('')}
           </tbody>
@@ -4137,85 +4910,71 @@ function renderAdminFinanceTab() {
   `;
 }
 
-function markUserPaidFull(userId, fullPrice) {
+function updateUserPayment(userId, amountVal, statusVal) {
   const u = DB.users.find(x => x.id === userId);
   if (!u) return;
-  u.paymentStatus = 'Lunas';
-  u.paymentAmount = Number(fullPrice);
-  u.paymentNote = 'Lunas';
+  if (amountVal !== null) u.paymentAmount = Number(amountVal || 0);
+  if (statusVal !== null) u.paymentStatus = statusVal;
   syncCollection('users');
   renderActiveTab(false);
 }
 
-function openDispensasiModal(userId, normalPrice) {
-  const u = DB.users.find(x => x.id === userId);
-  if (!u) return;
-  showModal(`
-    <h3 style="margin-bottom:6px;">Dispensasi Biaya</h3>
-    <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:12px;">${escapeHtml(u.fullName)} (Tarif: Rp ${formatRupiah(normalPrice)})</p>
-    <form onsubmit="saveUserDispensasi(event, '${userId}')">
-      <div class="form-group"><label class="form-label">Nominal Dibayarkan (Rp)</label><input type="number" id="disp-amt" class="form-control" required value="0" /></div>
-      <div class="form-group"><label class="form-label">Keterangan</label><input type="text" id="disp-note" class="form-control" required /></div>
-      <div style="display:flex;gap:8px;justify-content:flex-end;">
-        <button type="button" class="btn btn-outline" onclick="closeModal()">Batal</button>
-        <button type="submit" class="btn btn-success">Simpan</button>
-      </div>
-    </form>
-  `);
-}
-
-function saveUserDispensasi(e, userId) {
-  e.preventDefault();
-  const u = DB.users.find(x => x.id === userId);
-  if (!u) return;
-  u.paymentStatus = 'Lunas (Dispensasi)';
-  u.paymentAmount = Number(document.getElementById('disp-amt').value || 0);
-  u.paymentNote = document.getElementById('disp-note').value.trim();
-  syncCollection('users');
-  closeModal();
-  renderActiveTab(false);
-}
-
-function addFinanceExpense(e) {
+function addFinanceRecord(e) {
   e.preventDefault();
   DB.finance.unshift({
     id: 'fin-' + Date.now(),
-    type: 'expense',
+    type: document.getElementById('fin-type').value,
     title: document.getElementById('fin-title').value.trim(),
-    amount: Number(document.getElementById('fin-amt').value || 0),
+    amount: Number(document.getElementById('fin-amount').value || 0),
     date: new Date().toLocaleDateString('id-ID')
   });
   syncCollection('finance');
   renderActiveTab(false);
 }
 
-function deleteFinanceItem(id) {
+function deleteFinanceRecord(id) {
   DB.finance = DB.finance.filter(f => f.id !== id);
   syncCollection('finance');
   renderActiveTab(false);
 }
 
-function printFinancialReport() {
+function printUserReceipt(userId) {
+  const u = DB.users.find(x => x.id === userId);
+  if (!u) return;
+  const trn = DB.trainings.find(t => t.id === u.trainingId);
   const pa = document.getElementById('print-area');
   pa.classList.remove('hidden');
-  const participants = DB.users.filter(u => u.role !== 'admin');
-  const totalIn = participants.filter(u => (u.paymentStatus || '').includes('Lunas')).reduce((s, u) => s + Number(u.paymentAmount || 0), 0);
-  const totalOut = (DB.finance || []).filter(f => f.type === 'expense').reduce((s, f) => s + Number(f.amount || 0), 0);
   pa.innerHTML = `
-    <div style="padding:26px;font-family:sans-serif;">
-      <h2>${DB.settings.companyName} — Laporan Keuangan</h2>
-      <p>${new Date().toLocaleDateString('id-ID')}</p>
-      <p><strong>Pemasukan:</strong> Rp ${formatRupiah(totalIn)} | <strong>Pengeluaran:</strong> Rp ${formatRupiah(totalOut)} | <strong>Saldo:</strong> Rp ${formatRupiah(totalIn - totalOut)}</p>
+    <div style="padding:28px;font-family:sans-serif;max-width:680px;margin:0 auto;border:2px solid #0f4c81;border-radius:14px;">
+      <h2 style="color:#0f4c81;margin-bottom:4px;">${escapeHtml(DB.settings.companyName)}</h2>
+      <div style="font-size:12px;color:#475569;margin-bottom:14px;">${escapeHtml(DB.settings.address)}</div>
       <hr/>
-      <h4>Pembayaran Peserta</h4>
-      <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:16px;">
-        <thead><tr style="background:#0f4c81;color:#fff;"><th style="padding:6px;border:1px solid #ccc;">Nama</th><th style="padding:6px;border:1px solid #ccc;">Status</th><th style="padding:6px;border:1px solid #ccc;">Nominal</th><th style="padding:6px;border:1px solid #ccc;">Catatan</th></tr></thead>
-        <tbody>${participants.map(u => `<tr><td style="padding:6px;border:1px solid #ccc;">${u.fullName}</td><td style="padding:6px;border:1px solid #ccc;">${u.paymentStatus}</td><td style="padding:6px;border:1px solid #ccc;">Rp ${formatRupiah(u.paymentAmount || 0)}</td><td style="padding:6px;border:1px solid #ccc;">${u.paymentNote || '-'}</td></tr>`).join('')}</tbody>
-      </table>
-      <h4>Pengeluaran</h4>
-      <table style="width:100%;border-collapse:collapse;font-size:12px;">
-        <thead><tr style="background:#dc2626;color:#fff;"><th style="padding:6px;border:1px solid #ccc;">Tanggal</th><th style="padding:6px;border:1px solid #ccc;">Keterangan</th><th style="padding:6px;border:1px solid #ccc;">Nominal</th></tr></thead>
-        <tbody>${(DB.finance || []).map(f => `<tr><td style="padding:6px;border:1px solid #ccc;">${f.date}</td><td style="padding:6px;border:1px solid #ccc;">${f.title}</td><td style="padding:6px;border:1px solid #ccc;">Rp ${formatRupiah(f.amount)}</td></tr>`).join('')}</tbody>
+      <h3 style="margin:14px 0;">KWITANSI PEMBAYARAN</h3>
+      <p><strong>Telah Terima Dari:</strong> ${escapeHtml(u.fullName)} (${escapeHtml(u.regNumber)})</p>
+      <p><strong>Untuk Pembayaran:</strong> ${trn ? escapeHtml(trn.title) : 'Pelatihan Klinis'}</p>
+      <p><strong>Nominal:</strong> Rp ${formatRupiah(u.paymentAmount || 0)} (${escapeHtml(u.paymentStatus)})</p>
+      <p><strong>Tanggal:</strong> ${new Date().toLocaleDateString('id-ID')}</p>
+      <div style="text-align:right;margin-top:24px;">
+        <div>${escapeHtml(DB.settings.certCity)}, ${new Date().toLocaleDateString('id-ID')}</div>
+        <div style="height:48px;"></div>
+        <strong>${escapeHtml(DB.settings.certLeftName)}</strong>
+      </div>
+    </div>
+  `;
+  setTimeout(() => { window.print(); pa.classList.add('hidden'); }, 250);
+}
+
+function printFinanceLedger() {
+  const pa = document.getElementById('print-area');
+  pa.classList.remove('hidden');
+  pa.innerHTML = `
+    <div style="padding:24px;font-family:sans-serif;">
+      <h2>Laporan Keuangan — ${escapeHtml(DB.settings.companyName)}</h2>
+      <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:12px;">
+        <thead><tr style="background:#0f4c81;color:#fff;"><th style="padding:6px;border:1px solid #ccc;">Tanggal</th><th style="padding:6px;border:1px solid #ccc;">Jenis</th><th style="padding:6px;border:1px solid #ccc;">Keterangan</th><th style="padding:6px;border:1px solid #ccc;">Nominal</th></tr></thead>
+        <tbody>
+          ${(DB.finance || []).map(f => `<tr><td style="padding:6px;border:1px solid #ccc;">${f.date}</td><td style="padding:6px;border:1px solid #ccc;">${f.type}</td><td style="padding:6px;border:1px solid #ccc;">${escapeHtml(f.title)}</td><td style="padding:6px;border:1px solid #ccc;">Rp ${formatRupiah(f.amount)}</td></tr>`).join('')}
+        </tbody>
       </table>
     </div>
   `;
@@ -4226,36 +4985,40 @@ function renderAdminMediaTab() {
   if (!requireAdmin()) return '';
   return `
     <div class="card-box">
-      <h3 style="font-size:1.12rem;margin-bottom:12px;">Berita & Pengumuman</h3>
-      <form onsubmit="addAdminNews(event)">
-        <div class="form-group"><label class="form-label">Judul</label><input type="text" id="nw-title" class="form-control" required /></div>
-        <div class="form-group"><label class="form-label">Ringkasan</label><input type="text" id="nw-sum" class="form-control" required /></div>
-        <div class="form-group"><label class="form-label">Konten</label><textarea id="nw-body" class="form-control" rows="3" required></textarea></div>
-        <div class="form-group"><label class="form-label">Gambar</label><input type="file" id="nw-img" accept="image/*" class="form-control" /></div>
-        <button type="submit" class="btn btn-primary">Publikasikan</button>
+      <h3 style="font-size:1.12rem;margin-bottom:14px;">Berita & Pengumuman</h3>
+      <form onsubmit="addNewsItem(event)">
+        <div class="form-group"><label class="form-label">Judul Berita</label><input type="text" id="news-title" class="form-control" required /></div>
+        <div class="form-group"><label class="form-label">Ringkasan</label><input type="text" id="news-sum" class="form-control" required /></div>
+        <div class="form-group"><label class="form-label">Isi Berita</label><textarea id="news-body" class="form-control" rows="3" required></textarea></div>
+        <div class="form-group"><label class="form-label">Foto</label><input type="file" id="news-img" accept="image/*" class="form-control" /></div>
+        <button type="submit" class="btn btn-primary">Terbitkan</button>
       </form>
-      <div style="margin-top:14px;">
-        ${DB.news.map(n => `
+
+      <div style="margin-top:16px;">
+        ${(DB.news || []).map(n => `
           <div style="display:flex;justify-content:space-between;align-items:center;padding:8px;border-bottom:1px solid var(--border-subtle);">
-            <span><strong>${escapeHtml(n.title)}</strong> (${n.date})</span>
-            <button class="btn btn-danger btn-sm" onclick="deleteAdminNews('${n.id}')">Hapus</button>
+            <div><strong>${escapeHtml(n.title)}</strong> <span style="font-size:0.75rem;color:var(--text-muted);">(${n.date})</span></div>
+            <button class="btn btn-danger btn-sm" onclick="deleteNewsItem('${n.id}')">Hapus</button>
           </div>
         `).join('')}
       </div>
     </div>
 
     <div class="card-box">
-      <h3 style="font-size:1.12rem;margin-bottom:12px;">Galeri Kegiatan</h3>
-      <form onsubmit="addAdminGallery(event)" class="grid-3" style="align-items:end;">
-        <div class="form-group" style="margin-bottom:0;"><label class="form-label">Keterangan</label><input type="text" id="gal-cap" class="form-control" required /></div>
-        <div class="form-group" style="margin-bottom:0;"><label class="form-label">Foto</label><input type="file" id="gal-file" accept="image/*" class="form-control" required /></div>
-        <button type="submit" class="btn btn-accent">+ Tambah</button>
+      <h3 style="font-size:1.12rem;margin-bottom:14px;">Galeri Kegiatan</h3>
+      <form onsubmit="addGalleryItem(event)">
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Keterangan</label><input type="text" id="gal-cap" class="form-control" required /></div>
+          <div class="form-group"><label class="form-label">Foto</label><input type="file" id="gal-img" accept="image/*" class="form-control" required /></div>
+        </div>
+        <button type="submit" class="btn btn-accent">+ Tambah Foto</button>
       </form>
-      <div class="gallery-precision-grid" style="margin-top:14px;">
-        ${DB.gallery.map(g => `
+
+      <div class="gallery-precision-grid" style="margin-top:16px;">
+        ${(DB.gallery || []).map(g => `
           <div class="gallery-tile">
             <img src="${g.imageUrl}" />
-            <button class="btn btn-danger btn-sm" style="position:absolute;top:6px;right:6px;" onclick="deleteAdminGallery('${g.id}')">✕</button>
+            <button class="btn btn-danger btn-sm" style="position:absolute;top:6px;right:6px;" onclick="deleteGalleryItem('${g.id}')">✕</button>
             <div class="gallery-tile-caption">${escapeHtml(g.caption)}</div>
           </div>
         `).join('')}
@@ -4264,44 +5027,44 @@ function renderAdminMediaTab() {
   `;
 }
 
-async function addAdminNews(e) {
+async function addNewsItem(e) {
   e.preventDefault();
-  let imgUrl = 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=800&q=80';
-  const file = document.getElementById('nw-img').files[0];
-  if (file) imgUrl = await compressImageFile(file, 760, 0.75);
+  let img = 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=800&q=80';
+  const file = document.getElementById('news-img').files[0];
+  if (file) img = await compressImageFile(file, 760, 0.76);
   DB.news.unshift({
     id: 'news-' + Date.now(),
-    title: document.getElementById('nw-title').value.trim(),
-    summary: document.getElementById('nw-sum').value.trim(),
-    content: document.getElementById('nw-body').value.trim(),
-    date: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }),
-    imageUrl: imgUrl
+    title: document.getElementById('news-title').value.trim(),
+    date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+    imageUrl: img,
+    summary: document.getElementById('news-sum').value.trim(),
+    content: document.getElementById('news-body').value.trim()
   });
   syncCollection('news');
   renderActiveTab(false);
 }
 
-function deleteAdminNews(id) {
+function deleteNewsItem(id) {
   DB.news = DB.news.filter(n => n.id !== id);
   syncCollection('news');
   renderActiveTab(false);
 }
 
-async function addAdminGallery(e) {
+async function addGalleryItem(e) {
   e.preventDefault();
-  const file = document.getElementById('gal-file').files[0];
+  const file = document.getElementById('gal-img').files[0];
   if (!file) return;
-  const imgUrl = await compressImageFile(file, 720, 0.75);
+  const img = await compressImageFile(file, 640, 0.76);
   DB.gallery.unshift({
     id: 'gal-' + Date.now(),
     caption: document.getElementById('gal-cap').value.trim(),
-    imageUrl: imgUrl
+    imageUrl: img
   });
   syncCollection('gallery');
   renderActiveTab(false);
 }
 
-function deleteAdminGallery(id) {
+function deleteGalleryItem(id) {
   DB.gallery = DB.gallery.filter(g => g.id !== id);
   syncCollection('gallery');
   renderActiveTab(false);
@@ -4312,66 +5075,67 @@ function renderAdminEnterpriseTab() {
   const s = DB.settings;
   return `
     <div class="card-box">
-      <h3 style="font-size:1.12rem;margin-bottom:14px;">Pengaturan Layanan</h3>
-      <form onsubmit="saveAdminEnterpriseSettings(event)">
-        <h4 style="font-size:0.95rem;color:var(--primary);margin-bottom:8px;">Konsultasi Telenursing</h4>
-        <div class="grid-2">
-          <div class="form-group"><label class="form-label">Tarif Aktivasi (Rp)</label><input type="number" id="ent-tele-fee" class="form-control" value="${s.telenursingFee}" /></div>
-          <div class="form-group"><label class="form-label">WhatsApp Ners Spesialis</label><input type="text" id="ent-tele-wa" class="form-control" value="${escapeHtml(s.telenursingWA)}" /></div>
+      <h3 style="font-size:1.12rem;margin-bottom:14px;">Pengaturan Telenursing AI & Praktik Mandiri</h3>
+      <form onsubmit="saveEnterpriseSettings(event)">
+        <div class="form-group">
+          <label class="form-label">Google Gemini API Key (Opsional — untuk AI Telenursing Cloud)</label>
+          <input type="password" id="ent-gemini-key" class="form-control" value="${escapeHtml(s.geminiApiKey || '')}" placeholder="AIzaSy... (Kosongkan untuk memakai Mesin AI Klinis Bawaan)" />
         </div>
-        <div class="form-group"><label class="form-label">Template Catatan Kolaborasi Klinis</label><textarea id="ent-tele-reply" class="form-control" rows="3">${escapeHtml(s.telenursingDefaultReply)}</textarea></div>
-
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Tarif Telenursing (Rp)</label><input type="number" id="ent-tele-fee" class="form-control" value="${s.telenursingFee}" /></div>
+          <div class="form-group"><label class="form-label">WhatsApp Ners Konsultan</label><input type="text" id="ent-tele-wa" class="form-control" value="${escapeHtml(s.telenursingWA)}" /></div>
+        </div>
+        <div class="form-group"><label class="form-label">Catatan Default Telenursing</label><textarea id="ent-tele-rep" class="form-control" rows="2">${escapeHtml(s.telenursingDefaultReply)}</textarea></div>
         <hr style="border:none;border-top:1px solid var(--border-subtle);margin:14px 0;" />
-        <h4 style="font-size:0.95rem;color:var(--accent);margin-bottom:8px;">Program Praktik Mandiri Perawat</h4>
         <div class="grid-2">
-          <div class="form-group"><label class="form-label">Pendaftaran Awal (Rp)</label><input type="number" id="ent-fut-reg" class="form-control" value="${s.futureRegFee}" /></div>
+          <div class="form-group"><label class="form-label">Biaya Pendaftaran Praktik Mandiri (Rp)</label><input type="number" id="ent-fut-reg" class="form-control" value="${s.futureRegFee}" /></div>
           <div class="form-group"><label class="form-label">Iuran Harian (Rp)</label><input type="number" id="ent-fut-day" class="form-control" value="${s.futureDailyFee}" /></div>
-          <div class="form-group"><label class="form-label">Iuran Mingguan (Rp)</label><input type="number" id="ent-fut-week" class="form-control" value="${s.futureWeeklyFee}" /></div>
-          <div class="form-group"><label class="form-label">Iuran Bulanan (Rp)</label><input type="number" id="ent-fut-month" class="form-control" value="${s.futureMonthlyFee}" /></div>
+          <div class="form-group"><label class="form-label">Iuran Mingguan (Rp)</label><input type="number" id="ent-fut-wk" class="form-control" value="${s.futureWeeklyFee}" /></div>
+          <div class="form-group"><label class="form-label">Iuran Bulanan (Rp)</label><input type="number" id="ent-fut-mo" class="form-control" value="${s.futureMonthlyFee}" /></div>
         </div>
-        <div class="form-group"><label class="form-label">Rekening Resmi</label><input type="text" id="ent-fut-acc" class="form-control" value="${escapeHtml(s.futureBillingAccount)}" /></div>
+        <div class="form-group"><label class="form-label">Rekening Tujuan</label><input type="text" id="ent-fut-acc" class="form-control" value="${escapeHtml(s.futureBillingAccount)}" /></div>
         <button type="submit" class="btn btn-primary">Simpan</button>
       </form>
     </div>
 
     <div class="card-box">
-      <h4 style="margin-bottom:10px;">Verifikasi Setoran</h4>
-      <div class="table-responsive">
-        <table class="data-table">
-          <thead><tr><th>Peserta</th><th>Skema</th><th>Nominal</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr></thead>
+      <h4 style="margin-bottom:10px;">Verifikasi Setoran Praktik Mandiri</h4>
+      ${(DB.future_invest || []).length === 0 ? `<p style="font-size:0.83rem;color:var(--text-muted);">Belum ada pengajuan.</p>` :
+        `<div class="table-responsive"><table class="data-table">
+          <thead><tr><th>Peserta</th><th>Skema</th><th>Nominal</th><th>Status</th><th>Aksi</th></tr></thead>
           <tbody>
-            ${(DB.future_invest || []).map(iv => `
+            ${DB.future_invest.map(f => `
               <tr>
-                <td><strong>${escapeHtml(iv.userName)}</strong></td>
-                <td>${escapeHtml(iv.frequency)}</td>
-                <td>Rp ${formatRupiah(iv.amount)}</td>
-                <td>${iv.date}</td>
-                <td><span class="badge ${iv.status === 'Terverifikasi' ? 'badge-success' : 'badge-warning'}">${iv.status}</span></td>
+                <td>${escapeHtml(f.userName)}</td>
+                <td>${escapeHtml(f.frequency)}</td>
+                <td>Rp ${formatRupiah(f.amount)}</td>
+                <td><span class="badge ${f.status === 'Terverifikasi' ? 'badge-success' : 'badge-warning'}">${f.status}</span></td>
                 <td>
-                  ${iv.status !== 'Terverifikasi' ? `<button class="btn btn-success btn-sm" onclick="verifyFutureDeposit('${iv.id}')">Verifikasi</button>` : '✓'}
+                  ${f.status !== 'Terverifikasi' ? `<button class="btn btn-success btn-sm" onclick="verifyFutureDeposit('${f.id}')">Verifikasi</button>` : '✓'}
                 </td>
               </tr>
             `).join('')}
           </tbody>
-        </table>
-      </div>
+        </table></div>`
+      }
     </div>
   `;
 }
 
-function saveAdminEnterpriseSettings(e) {
+function saveEnterpriseSettings(e) {
   e.preventDefault();
   const s = DB.settings;
+  s.geminiApiKey = document.getElementById('ent-gemini-key').value.trim();
   s.telenursingFee = Number(document.getElementById('ent-tele-fee').value || 0);
   s.telenursingWA = document.getElementById('ent-tele-wa').value.trim();
-  s.telenursingDefaultReply = document.getElementById('ent-tele-reply').value.trim();
+  s.telenursingDefaultReply = document.getElementById('ent-tele-rep').value.trim();
   s.futureRegFee = Number(document.getElementById('ent-fut-reg').value || 0);
   s.futureDailyFee = Number(document.getElementById('ent-fut-day').value || 0);
-  s.futureWeeklyFee = Number(document.getElementById('ent-fut-week').value || 0);
-  s.futureMonthlyFee = Number(document.getElementById('ent-fut-month').value || 0);
+  s.futureWeeklyFee = Number(document.getElementById('ent-fut-wk').value || 0);
+  s.futureMonthlyFee = Number(document.getElementById('ent-fut-mo').value || 0);
   s.futureBillingAccount = document.getElementById('ent-fut-acc').value.trim();
   syncCollection('settings');
-  renderActiveTab(false);
+  showMicroToast('Tersimpan', 'Pengaturan layanan & AI diperbarui.');
 }
 
 function verifyFutureDeposit(id) {
@@ -4384,31 +5148,12 @@ function verifyFutureDeposit(id) {
 }
 
 // ==========================================================================
-// 21. UTILITIES & INITIALIZATION
+// 20. UTILITIES, MODAL & INITIALIZATION
 // ==========================================================================
-function formatRupiah(num) {
-  return Number(num || 0).toLocaleString('id-ID');
-}
-
-function escapeHtml(str) {
-  if (str === null || str === undefined) return '';
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function extractYouTubeId(url) {
-  const reg = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
-  const m = url.match(reg);
-  return m ? m[1] : '';
-}
-
-function showModal(htmlContent) {
+function showModal(innerHtml) {
   const backdrop = document.getElementById('global-modal');
   const body = document.getElementById('global-modal-body');
-  body.innerHTML = htmlContent;
+  body.innerHTML = innerHtml;
   backdrop.classList.remove('hidden');
 }
 
@@ -4417,19 +5162,72 @@ function closeModal() {
 }
 
 function closeModalOnBackdrop(e) {
-  if (e.target.id === 'global-modal') {
-    closeModal();
-  }
+  if (e.target.id === 'global-modal') closeModal();
+}
+
+function formatRupiah(num) {
+  return Number(num || 0).toLocaleString('id-ID');
+}
+
+function formatPhoneWA(raw) {
+  let clean = String(raw || '').replace(/[^0-9]/g, '');
+  if (clean.startsWith('0')) clean = '62' + clean.slice(1);
+  return clean || DB.settings.phoneWA;
+}
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function extractYouTubeId(url) {
+  const reg = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+  const m = url.match(reg);
+  return m ? m[1] : '';
 }
 
 window.addEventListener('DOMContentLoaded', () => {
-  initPwaBackgroundEngine();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      reg.addEventListener('updatefound', () => {
+        const newWorker = reg.installing;
+        if (newWorker) {
+          newWorker.addEventListener('statechange', () => {
+            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+              pushAppNotification('Pembaruan Aplikasi', 'Versi baru aplikasi siap digunakan. Muat ulang halaman untuk menerapkan.', '', true);
+            }
+          });
+        }
+      });
+    }).catch(() => {});
 
-  const params = new URLSearchParams(window.location.search);
-  const verifyParam = params.get('verify');
+    navigator.serviceWorker.addEventListener('message', (ev) => {
+      if (ev.data && ev.data.type === 'TRIGGER_BG_POLL') {
+        pullFromCloud(true);
+      }
+    });
+  }
+
+  applyDynamicBranding();
+  initMusicProgressListeners();
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const verifyParam = urlParams.get('verify');
 
   if (currentUser) {
-    enterWorkspace();
+    const validUser = DB.users.find(u => u.id === currentUser.id);
+    if (validUser) {
+      currentUser = validUser;
+      enterWorkspace();
+    } else {
+      saveSession(null);
+      renderLandingPage();
+    }
   } else {
     renderLandingPage();
   }

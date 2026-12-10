@@ -1,31 +1,26 @@
 /**
- * ==========================================================================
- * FILE KHUSUS KONFIGURASI DATABASE - HAURA INSTITUTE PORTAL
- * ==========================================================================
- * Cukup edit file ini di GitHub apabila Anda mengganti URL Web App Google Apps
- * Script (GAS) atau menambahkan kunci API Google Gemini AI.
- * Anda tidak perlu membongkar kode panjang di app.js.
+ * ============================================================================
+ * KONFIGURASI DATABASE & API - HAURA INSTITUTE PORTAL
+ * ============================================================================
+ * File khusus ini memudahkan Anda mengganti alamat database (Google Apps Script)
+ * atau menambahkan Google Gemini API Key tanpa perlu membongkar kode app.js.
+ *
+ * Cara mengganti database di GitHub:
+ * 1. Buka file db-config.js ini di repository GitHub Anda.
+ * 2. Klik ikon pensil (Edit this file).
+ * 3. Ganti nilai GAS_WEBAPP_URL dengan URL Web App Google Apps Script baru Anda.
+ * 4. Klik Commit changes.
  */
 
 window.HAURA_DB_CONFIG = {
-  // 1. URL Web App Google Apps Script (Backend Google Drive & Sheets)
+  // URL Web App Google Apps Script (Database Google Sheets & Google Drive)
   GAS_WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbwDAProyNouXKEGQpy3JyZli3pBoqQ9VxHAmK10JAjz_S05UKTuZO73-JPY_YtVUHE/exec',
 
-  // 2. Kunci Penyimpanan Lokal Browser (Ubah versi jika ingin mereset cache lokal)
-  STORAGE_KEY: 'haura_institute_master_db_v3',
-  SESSION_KEY: 'haura_institute_session_v3',
-  TAB_KEY: 'haura_institute_active_tab_v3',
-
-  // 3. Google Gemini API Key (Opsional - jika diisi, Telenursing akan memakai
-  //    Google Gemini AI secara langsung; jika kosong, otomatis menggunakan
-  //    Mesin Penalaran Klinis Terintegrasi + Template Admin)
+  // (Opsional) API Key Google Gemini (dari https://aistudio.google.com)
+  // Jika diisi, Telenursing akan memakai Google Gemini AI + Analisis Klinis Bawaan.
+  // Jika dikosongkan (''), Telenursing tetap menghasilkan rekomendasi klinis AI otomatis secara langsung.
   GEMINI_API_KEY: '',
-  GEMINI_MODEL: 'gemini-2.5-flash',
 
-  // 4. Interval Sinkronisasi & Pemantauan Latar Belakang (dalam milidetik)
-  BACKGROUND_POLL_INTERVAL_MS: 20000,
-
-  // 5. Nomor Versi Aplikasi (Ubah angka ini saat update di GitHub agar muncul
-  //    notifikasi pembaruan otomatis di HP pengguna)
-  APP_VERSION: '3.0.0'
+  // Interval sinkronisasi & pengecekan notifikasi latar belakang (ms)
+  BACKGROUND_SYNC_INTERVAL: 15000
 };

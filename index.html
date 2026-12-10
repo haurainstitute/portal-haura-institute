@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f4c81" id="meta-theme-color" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title id="doc-title">Haura Institute</title>
   <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230f4c81'/%3E%3Ctext x='64' y='80' font-family='sans-serif' font-size='54' font-weight='bold' fill='white' text-anchor='middle'%3EHI%3C/text%3E%3C/svg%3E" />
   <link id="dynamic-apple-icon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230f4c81'/%3E%3Ctext x='64' y='80' font-family='sans-serif' font-size='54' font-weight='bold' fill='white' text-anchor='middle'%3EHI%3C/text%3E%3C/svg%3E" />
@@ -12,16 +14,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  <style id="dynamic-print-page-style"></style>
 </head>
 <body>
-
-  <!-- BANNER NOTIFIKASI UPDATE / IZIN LATAR BELAKANG -->
-  <div id="pwa-update-toast" class="pwa-toast hidden">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-      <span id="pwa-toast-msg" style="font-size:0.82rem;font-weight:600;">Pembaruan aplikasi tersedia.</span>
-      <button class="btn btn-primary btn-sm" onclick="applyPwaUpdateNow()">Muat Ulang</button>
-    </div>
-  </div>
 
   <!-- LANDING VIEW -->
   <div id="landing-view">
@@ -34,9 +29,9 @@
             <div id="landing-brand-sub" style="font-size:0.75rem;color:var(--text-muted);">Lembaga Pelatihan Klinis</div>
           </div>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <button class="btn btn-outline btn-sm" onclick="openVerifyModal()">Verifikasi Sertifikat</button>
-          <button class="btn btn-outline btn-sm" onclick="openRegisterModal()">Pendaftaran</button>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" onclick="openVerifyModal()">Verifikasi</button>
+          <button class="btn btn-outline btn-sm" onclick="openRegisterModal()">Daftar</button>
           <button class="btn btn-primary btn-sm" onclick="openLoginModal()">Masuk</button>
         </div>
       </div>
@@ -53,7 +48,7 @@
             Pengembangan Kompetensi Klinis & Sertifikasi Tenaga Kesehatan
           </h1>
           <p id="hero-desc" style="font-size:0.95rem;opacity:0.92;margin-bottom:20px;">
-            Platform terpadu untuk sertifikasi kompetensi, modul digital, konsultasi klinis, PO Alkes, dan jejaring alumni.
+            Platform terpadu untuk sertifikasi kompetensi, modul digital, konsultasi klinis AI, konferensi video, dan pemesanan alat kesehatan.
           </p>
           <div style="display:flex;flex-wrap:wrap;gap:10px;">
             <button class="btn" style="background:#ffffff;color:#0f4c81;" onclick="openLoginModal()">Masuk Portal</button>
@@ -98,32 +93,48 @@
 
   <!-- WORKSPACE VIEW -->
   <div id="app-view" class="hidden">
+    <!-- ULTRA-COMPACT PRECISION TOPBAR (Single Line, Never Expands Downward) -->
     <header class="app-topbar">
       <div class="app-topbar-inner">
-        <div class="brand-lockup">
-          <div id="app-logo-box" class="brand-logo-img" style="width:36px;height:36px;font-size:0.95rem;">HI</div>
-          <div>
-            <div id="app-brand-name" style="font-weight:800;font-size:0.95rem;line-height:1.1;">Haura Institute</div>
-            <div id="app-role-badge" style="font-size:0.7rem;color:var(--text-muted);font-weight:600;">Peserta</div>
+        <div class="topbar-brand-compact">
+          <div id="app-logo-box" class="topbar-logo-mini">HI</div>
+          <div class="topbar-title-wrap">
+            <div id="app-brand-name" class="topbar-title-text">Haura Institute</div>
+            <div id="app-role-badge" class="topbar-role-text">Peserta</div>
           </div>
         </div>
 
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <div class="sync-badge">
+        <div class="topbar-actions-compact">
+          <div class="sync-badge-mini" title="Status Sinkronisasi">
             <span class="sync-dot" id="sync-status-dot"></span>
-            <span id="sync-status-text">Tersinkron</span>
+            <span id="sync-status-text">Aktif</span>
           </div>
-          <button class="btn btn-outline btn-sm" onclick="openNotificationsModal()" title="Notifikasi" style="position:relative;">
-            🔔 <span id="notif-unread-badge" class="hidden" style="background:var(--danger);color:#fff;border-radius:999px;padding:1px 5px;font-size:0.65rem;margin-left:2px;">0</span>
-          </button>
-          <button class="btn btn-outline btn-sm" onclick="switchTab('shop')" title="Keranjang PO Alkes" style="position:relative;">
-            🛒 <span id="cart-count-badge" class="hidden" style="background:var(--accent);color:#fff;border-radius:999px;padding:1px 5px;font-size:0.65rem;margin-left:2px;">0</span>
-          </button>
-          <button class="btn btn-outline btn-sm" onclick="switchTab('meeting')">📹 Meet</button>
-          <button class="btn btn-outline btn-sm" onclick="manualForceSync()" title="Sinkronkan">↻</button>
+
+          <!-- Notif Bell Compact Popover Trigger -->
+          <div style="position:relative;">
+            <button class="topbar-icon-btn" id="notif-bell-btn" onclick="toggleNotifPopover(event)" title="Notifikasi">
+              🔔<span id="notif-unread-badge" class="notif-mini-count hidden">0</span>
+            </button>
+            <div id="notif-popover" class="notif-popover-panel hidden">
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid var(--border-subtle);">
+                <strong style="font-size:0.8rem;">Notifikasi</strong>
+                <div style="display:flex;gap:4px;">
+                  <button class="btn btn-outline" style="padding:2px 7px;font-size:0.68rem;" onclick="requestBgNotificationPermission()">Izin Push</button>
+                  <button class="btn btn-outline" style="padding:2px 7px;font-size:0.68rem;" onclick="clearAllNotifications()">Bersihkan</button>
+                </div>
+              </div>
+              <div id="notif-list-body" style="max-height:240px;overflow-y:auto;padding:6px;"></div>
+            </div>
+          </div>
+
+          <button class="topbar-icon-btn" onclick="switchTab('meeting')" title="Ruang Meet">📹</button>
+          <button class="topbar-icon-btn" onclick="manualForceSync()" title="Sinkronkan">↻</button>
         </div>
       </div>
     </header>
+
+    <!-- Floating Compact Micro-Toast (Presisi & Kecil, Tidak Memperbesar Bar Atas) -->
+    <div id="micro-toast-container" class="micro-toast-container"></div>
 
     <main class="app-main-container">
       <!-- Banner Profil -->
@@ -152,7 +163,6 @@
           <button class="popover-item" onclick="openEditPhotoBannerModal()">Ubah Foto & Sampul</button>
           <button class="popover-item" onclick="backupUserDataToPDF()">Unduh Arsip PDF</button>
           <button class="popover-item" onclick="openEditBiodataModal()">Edit Biodata</button>
-          <button class="popover-item" onclick="enableBackgroundNotifications(true)">Aktifkan Notifikasi Latar Belakang</button>
           <button class="popover-item" onclick="openThemeModal()">Tema Tampilan</button>
           <hr style="border:none;border-top:1px solid var(--border-subtle);margin:6px 0;" />
           <button class="popover-item danger" onclick="logoutUser()">Keluar</button>
@@ -162,28 +172,29 @@
       <div id="tab-content-mount"></div>
     </main>
 
-    <!-- Floating Music Mini-Player -->
+    <!-- Floating Music Mini-Player with Full-Duration Seek Bar -->
     <div id="floating-music-bar" class="floating-music-bar hidden">
-      <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+      <div style="display:flex;align-items:center;gap:9px;min-width:0;flex:1;">
         <div id="music-disc-icon" class="music-disc-spin">🎵</div>
         <div style="min-width:0;flex:1;">
-          <div id="mini-music-title" style="font-size:0.82rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Tidak ada lagu diputar</div>
+          <div id="mini-music-title" style="font-size:0.78rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Tidak ada lagu diputar</div>
           <div style="display:flex;align-items:center;gap:6px;">
-            <span id="mini-music-artist" style="font-size:0.7rem;opacity:0.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">HAI Music</span>
-            <span id="mini-music-time" style="font-size:0.68rem;color:#38bdf8;font-weight:700;flex-shrink:0;">00:00</span>
+            <span id="mini-music-artist" style="font-size:0.66rem;opacity:0.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px;">HAI Music</span>
+            <span id="mini-music-time" style="font-size:0.65rem;color:#38bdf8;font-weight:700;white-space:nowrap;">00:00 / 00:00</span>
           </div>
+          <input type="range" id="mini-music-seek" min="0" max="100" value="0" oninput="seekMusicProgress(this.value)" style="width:100%;height:3px;accent-color:#38bdf8;cursor:pointer;display:block;margin-top:3px;" />
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-        <button class="btn btn-sm" style="background:rgba(255,255,255,0.14);color:#fff;" onclick="playPrevTrack()">⏮</button>
-        <button class="btn btn-sm btn-primary" id="mini-play-pause-btn" onclick="togglePlayPauseMusic()">⏸</button>
-        <button class="btn btn-sm" style="background:rgba(255,255,255,0.14);color:#fff;" onclick="playNextTrack()">⏭</button>
-        <button class="btn btn-sm" style="background:transparent;color:#94a3b8;" onclick="switchTab('music')">☰</button>
+      <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+        <button class="btn btn-sm" style="padding:5px 7px;background:rgba(255,255,255,0.14);color:#fff;" onclick="playPrevTrack()">⏮</button>
+        <button class="btn btn-sm btn-primary" style="padding:5px 9px;" id="mini-play-pause-btn" onclick="togglePlayPauseMusic()">⏸</button>
+        <button class="btn btn-sm" style="padding:5px 7px;background:rgba(255,255,255,0.14);color:#fff;" onclick="playNextTrack()">⏭</button>
+        <button class="btn btn-sm" style="padding:5px 6px;background:transparent;color:#94a3b8;" onclick="switchTab('music')">☰</button>
       </div>
     </div>
 
     <audio id="bg-audio-player" preload="auto"></audio>
-    <div id="yt-hidden-container" style="position:fixed;width:2px;height:2px;opacity:0.01;pointer-events:none;bottom:0;left:0;overflow:hidden;"></div>
+    <div id="yt-hidden-container" style="position:fixed;width:1px;height:1px;opacity:0.01;pointer-events:none;bottom:0;left:0;overflow:hidden;"></div>
 
     <!-- Bottom Navigation Dock -->
     <nav class="ios-floating-dock-wrapper">
@@ -199,7 +210,7 @@
   <!-- Print Area -->
   <div id="print-area" class="hidden"></div>
 
-  <!-- Konfigurasi Database Terpisah agar Mudah Diganti di GitHub -->
+  <!-- Dedicated Database & API Configuration File (Edit db-config.js on GitHub to switch DB) -->
   <script src="db-config.js"></script>
   <script src="app.js"></script>
 </body>

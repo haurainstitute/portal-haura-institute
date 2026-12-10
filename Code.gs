@@ -1,12 +1,11 @@
 /**
- * HAURA INSTITUTE PORTAL - GOOGLE APPS SCRIPT BACKEND (v2.0 Anti-50K Limit)
- * Menggunakan Google Drive sebagai penyimpanan file & payload besar,
- * serta Google Sheets sebagai database relasional ringan.
+ * HAURA INSTITUTE PORTAL - GOOGLE APPS SCRIPT BACKEND (v2.5 Anti-50K Limit)
+ * Mendukung penyimpanan relasional ringan di Google Sheets + payload besar di Google Drive.
  */
 
 const FOLDER_NAME = 'HAURA_INSTITUTE_DATABASE_DRIVE';
 const SPREADSHEET_NAME = 'HAURA_INSTITUTE_MASTER_DB';
-const MAX_CELL_CHARS = 42000; // Batas aman jauh di bawah limit 50.000 karakter Google Sheets
+const MAX_CELL_CHARS = 42000;
 
 const COLLECTIONS = [
   'settings',
@@ -23,9 +22,11 @@ const COLLECTIONS = [
   'future_invest',
   'news',
   'gallery',
-  'shop_products',
+  'shop_items',
   'shop_orders',
-  'manual_certs'
+  'meetings',
+  'manual_certificates',
+  'meet_signals'
 ];
 
 function doGet(e) {
@@ -39,13 +40,24 @@ function doGet(e) {
     if (action === 'verify') {
       const certCode = e.parameter.code || '';
       const users = readCollection('users');
-      const found = users.find(u => (u.certNumber && u.certNumber === certCode) || u.id === certCode);
+      const manuals = readCollection('manual_certificates');
+      const foundUser = users.find(u => (u.certNumber && u.certNumber === certCode) || u.id === certCode);
+      const foundManual = manuals.find(m => (m.certNumber && m.certNumber === certCode) || m.id === certCode);
+      const found = foundUser || foundManual;
       return jsonResponse({ status: 'ok', valid: !!found, certificate: found || null });
+    }
+
+    if (action === 'getMeetSignals') {
+      const roomId = e.parameter.roomId || '';
+      const signals = readCollection('meet_signals').filter(s => s.roomId === roomId && (Date.now() - Number(s.time || 0)) < 120000);
+      return jsonResponse({ status: 'ok', signals: signals });
     }
 
     const db = {};
     COLLECTIONS.forEach(col => {
-      db[col] = readCollection(col);
+      if (col !== 'meet_signals') {
+        db[col] = readCollection(col);
+      }
     });
 
     return jsonResponse({
@@ -69,7 +81,6 @@ function doPost(e) {
 
     const action = payload.action || 'saveCollection';
 
-    // 1. Upload file besar (Buku HTML, Video, Logo HD, Foto HD) langsung ke Google Drive
     if (action === 'uploadFile') {
       const fileUrl = saveBase64OrTextToDrive(
         payload.fileName || ('file_' + Date.now()),
@@ -80,7 +91,16 @@ function doPost(e) {
       return jsonResponse({ status: 'ok', url: fileUrl });
     }
 
-    // 2. Simpan satu koleksi data (misal: users, posts, trainings, dll)
+    if (action === 'pushMeetSignal') {
+      const sig = payload.signal;
+      if (sig) {
+        const existing = readCollection('meet_signals').filter(s => (Date.now() - Number(s.time || 0)) < 90000);
+        existing.push(sig);
+        writeCollection('meet_signals', existing.slice(-80));
+      }
+      return jsonResponse({ status: 'ok' });
+    }
+
     if (action === 'saveCollection') {
       const col = payload.collection;
       const items = payload.items;
@@ -91,7 +111,6 @@ function doPost(e) {
       return jsonResponse({ status: 'ok', collection: col, count: Array.isArray(items) ? items.length : 1 });
     }
 
-    // 3. Simpan seluruh database sekaligus secara aman (Anti-50K Limit)
     if (action === 'syncFull') {
       const fullData = payload.data || {};
       COLLECTIONS.forEach(col => {
@@ -110,9 +129,6 @@ function doPost(e) {
   }
 }
 
-/**
- * Mendapatkan atau membuat folder utama di Google Drive
- */
 function getOrCreateAppFolder() {
   const folders = DriveApp.getFoldersByName(FOLDER_NAME);
   if (folders.hasNext()) {
@@ -123,9 +139,6 @@ function getOrCreateAppFolder() {
   return folder;
 }
 
-/**
- * Mendapatkan atau membuat Master Spreadsheet di dalam folder aplikasi
- */
 function getOrCreateSpreadsheet() {
   const folder = getOrCreateAppFolder();
   const files = folder.getFilesByName(SPREADSHEET_NAME);
@@ -139,9 +152,6 @@ function getOrCreateSpreadsheet() {
   return ss;
 }
 
-/**
- * Membaca koleksi dari Sheet; jika ada referensi @DRIVE_FILE:, otomatis ambil dari Drive
- */
 function readCollection(colName) {
   const ss = getOrCreateSpreadsheet();
   let sheet = ss.getSheetByName(colName);
@@ -171,9 +181,6 @@ function readCollection(colName) {
   return result;
 }
 
-/**
- * Menulis koleksi ke Sheet dengan pemecahan otomatis ke Google Drive jika > 42.000 karakter
- */
 function writeCollection(colName, data) {
   const ss = getOrCreateSpreadsheet();
   let sheet = ss.getSheetByName(colName);
@@ -206,9 +213,6 @@ function writeCollection(colName, data) {
   sheet.getRange(2, 1, rows.length, 2).setValues(rows);
 }
 
-/**
- * Mencegah error 50.000 karakter per sel Google Sheets dengan menyimpan payload besar ke file Drive
- */
 function wrapIfExceedsLimit(prefix, textStr) {
   if (!textStr || textStr.length <= MAX_CELL_CHARS) {
     return textStr;
@@ -232,9 +236,6 @@ function resolveDrivePointer(cellValue) {
   return cellValue;
 }
 
-/**
- * Menyimpan file gambar/HTML/video ke Google Drive dan mengembalikan URL akses langsung
- */
 function saveBase64OrTextToDrive(fileName, mimeType, content, isBase64) {
   const folder = getOrCreateAppFolder();
   let blob;

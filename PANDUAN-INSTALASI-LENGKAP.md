@@ -1,35 +1,42 @@
-# PANDUAN HOSTING GITHUB & PENGATURAN DATABASE
-(Haura Institute Portal v3.0)
+# PANDUAN INSTALASI & PEMBARUAN PORTAL HAURA INSTITUTE (v2.0)
 
 ---
 
-## 1. DAFTAR FILE DI DALAM ZIP INI
-1. `index.html` — Halaman utama portal & struktur antarmuka.
-2. `style.css` — Desain Liquid Glass, tata letak Shop PO Alkes, dan ukuran sertifikat A5/A4/F4.
-3. `db-config.js` — **File khusus konfigurasi database & API**.
-4. `app.js` — Seluruh logika aplikasi (HAI Link, PO Alkes, Telenursing AI, Sertifikat, HAI Music Full Duration, PWA Notifikasi).
-5. `manifest.json` — Konfigurasi instalasi aplikasi PWA di Android/iOS.
-6. `sw.js` — Service Worker untuk mode offline, sinkronisasi latar belakang, dan notifikasi sistem.
-7. `Code.gs` — Kode backend Google Apps Script (mendukung koleksi `shop_products`, `shop_orders`, `manual_certs`, dan penyimpanan Google Drive anti-limit 50.000 karakter).
+## 1. FILE KHUSUS DATABASE (`db-config.js`) DI GITHUB
+Aplikasi ini kini dilengkapi file khusus **`db-config.js`** agar Anda dapat mengganti database (URL Web App Google Apps Script) atau menambahkan **API Key Google Gemini** langsung dari GitHub tanpa perlu membongkar kode `app.js`:
+1. Buka file **`db-config.js`** di repository GitHub Anda.
+2. Klik ikon pensil (**Edit this file**).
+3. Ganti nilai `GAS_WEBAPP_URL` dengan URL Google Apps Script Web App baru Anda (atau isi `GEMINI_API_KEY` jika ingin menghubungkan Google AI Studio).
+4. Klik **Commit changes**.
 
 ---
 
-## 2. CARA MENGGANTI DATABASE TANPA MEMBONGKAR KODE PANJANG
-Buka file **`db-config.js`** langsung di repository GitHub Anda (klik ikon pensil *Edit this file*):
-- Ubah nilai **`GAS_WEBAPP_URL`** jika Anda membuat deployment Google Apps Script baru.
-- Isi **`GEMINI_API_KEY`** (opsional) apabila ingin menghubungkan langsung ke Google Gemini API; jika dibiarkan kosong, Telenursing tetap otomatis memberikan rekomendasi klinis melalui mesin analisis klinis bawaan.
-- Ubah **`APP_VERSION`** (misal dari `'3.0.0'` menjadi `'3.0.1'`) setiap kali Anda memperbarui kode di GitHub agar pengguna otomatis menerima notifikasi pembaruan aplikasi.
-
----
-
-## 3. PEMBARUAN BACKEND GOOGLE APPS SCRIPT (`Code.gs`)
+## 2. MENYIAPKAN BACKEND GOOGLE APPS SCRIPT (`Code.gs`)
 1. Buka **https://script.google.com** dan buka proyek Apps Script Anda.
-2. Ganti seluruh isi `Code.gs` dengan isi file **`Code.gs`** dari ZIP ini.
-3. Klik **Simpan**, lalu klik **Terapkan (Deploy) -> Kelola deployment -> Edit (ikon pensil) -> Versi baru (New version) -> Terapkan**.
+2. Ganti seluruh isi `Code.gs` dengan kode terbaru dari file **`Code.gs`** di dalam ZIP ini.
+3. Klik **Simpan (Ctrl + S)** -> **Terapkan (Deploy)** -> **Kelola deployment (Manage deployments)** -> ikon **Pensil (Edit)** -> pilih **Versi baru (New version)** -> **Terapkan (Deploy)**.
 
 ---
 
-## 4. UPLOAD KE GITHUB PAGES
-1. Ekstrak file `haura-institute-portal-v3.zip`.
-2. Upload ke-6 file web (`index.html`, `style.css`, `db-config.js`, `app.js`, `manifest.json`, `sw.js`) ke repository GitHub Anda, lalu klik **Commit changes**.
-3. Pastikan di menu **Settings -> Pages**, branch terpilih **`main`** dan folder **`/ (root)`**.
+## 3. UPLOAD KE GITHUB PAGES
+Upload seluruh 7 file web dari dalam folder ZIP ini ke repository GitHub Anda:
+- `index.html`
+- `style.css`
+- `db-config.js`
+- `app.js`
+- `manifest.json`
+- `sw.js`
+- `Code.gs`
+
+*Catatan Keamanan Data:* Seluruh akun peserta, foto profil, foto sampul, postingan HAI Link, sertifikat, dan data sebelumnya menggunakan kunci penyimpanan yang sama (`haura_institute_master_db_v2`) sehingga **tidak akan hilang** saat aplikasi diperbarui.
+
+---
+
+## 4. FITUR BARU YANG TERSEDIA
+1. **Shop / PO Alkes & Keranjang Belanja**: Admin dapat menginput produk Alkes (Ready Stock maupun Pre-Order), peserta dapat memasukkan ke keranjang atau pesan langsung, serta memantau status pesanan.
+2. **Notifikasi Latar Belakang PWA & Bar Atas Presisi**: Bar atas tetap ringkas 1 baris dengan ikon lonceng notifikasi pop-up dan pemantauan pesan/pembaruan otomatis di latar belakang.
+3. **Meet Native Tanpa Pihak Ketiga**: Konferensi video/audio & berbagi layar internal berbasis WebRTC lengkap dengan penjadwalan dan pengaturan hak akses peserta (Semua / Per Angkatan / Per Pelatihan / Peserta Tertentu) oleh Admin.
+4. **Telenursing dengan Rekomendasi AI Google Otomatis**: Setiap konsultasi SOAP/SBAR otomatis menghasilkan analisis & rekomendasi klinis keperawatan secara instan sambil menunggu balasan manual dari Admin/Ners Spesialis.
+5. **Sertifikat Presisi (A4, A5, F4 — Portrait & Landscape) + Input Peserta Manual**: Mendukung perubahan ukuran kertas & orientasi proporsional, upload background manual, input peserta sertifikat tanpa akun, tata letak tanda tangan kiri & kanan dengan pas foto 3x4 (otomatis dari biodata atau kotak foto manual) berdampingan dengan QR Code validitas.
+6. **HAI Music Full Durasi**: Mendukung pemutaran lagu penuh (> 30 detik sesuai durasi asli) melalui streaming Audius, input link audio/YouTube, maupun upload file audio lokal.
+7. **Distribusi Buku Digital dengan Dropdown**: Admin dapat mengatur akses setiap modul (Semua Peserta, Per Pelatihan, Per Angkatan, atau Peserta Tertentu) menggunakan dropdown ringkas.
