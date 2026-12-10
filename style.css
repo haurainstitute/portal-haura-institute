@@ -992,3 +992,141 @@ table.data-table th {
     page-break-after: always;
   }
 }
+
+
+/* ==========================================================================
+   V3 ENHANCEMENTS: PWA TOAST, SHOP PO ALKES, CERTIFICATE A5/A4/F4 & 3X4 PHOTO
+   ========================================================================== */
+.pwa-toast {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 28px);
+  max-width: 480px;
+  z-index: 260;
+  background: var(--bg-surface-solid);
+  color: var(--text-main);
+  border: 1.5px solid var(--primary);
+  border-radius: 16px;
+  padding: 12px 16px;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28);
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+}
+
+.shop-card {
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.shop-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-glass);
+}
+
+.shop-card-img {
+  width: 100%;
+  height: 175px;
+  object-fit: cover;
+  background: #e2e8f0;
+}
+
+/* Sertifikat Multi-Ukuran (A4, F4, A5) & Custom Background */
+.certificate-sheet {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.certificate-sheet.size-a4 {
+  max-width: 960px;
+  min-height: 678px;
+  padding: 28px 36px;
+}
+
+.certificate-sheet.size-f4 {
+  max-width: 1060px;
+  min-height: 685px;
+  padding: 28px 40px;
+}
+
+.certificate-sheet.size-a5 {
+  max-width: 680px;
+  min-height: 480px;
+  padding: 20px 24px;
+  font-size: 0.86rem;
+}
+
+.certificate-sheet.size-a5 h1 {
+  font-size: 1.25rem !important;
+}
+
+.cert-photo-3x4-box {
+  width: 86px;
+  height: 114px;
+  border: 1.5px solid #0f4c81;
+  border-radius: 4px;
+  background: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.cert-photo-3x4-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cert-photo-3x4-placeholder {
+  text-align: center;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #64748b;
+  line-height: 1.3;
+  padding: 4px;
+}
+
+.ai-telenursing-box {
+  background: linear-gradient(135deg, rgba(15, 76, 129, 0.08) 0%, rgba(13, 148, 136, 0.12) 100%);
+  border: 1.5px solid var(--accent);
+  border-radius: 14px;
+  padding: 14px;
+  margin-top: 10px;
+}
+
+@media print {
+  .certificate-sheet {
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .certificate-sheet.size-a4 {
+    width: 297mm !important;
+    height: 209mm !important;
+  }
+  .certificate-sheet.size-f4 {
+    width: 330mm !important;
+    height: 214mm !important;
+  }
+  .certificate-sheet.size-a5 {
+    width: 210mm !important;
+    height: 147mm !important;
+  }
+}

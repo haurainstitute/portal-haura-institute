@@ -1,10 +1,10 @@
 {
   "name": "Haura Institute - Portal Pelatihan & HAI Link",
   "short_name": "Haura Institute",
-  "description": "Portal Akademik, Sertifikat Digital, ID Card, E-Book Offline, Telenursing, dan HAI Link",
+  "description": "Portal Akademik, Sertifikat Digital, ID Card, Shop PO Alkes, E-Book Offline, Telenursing AI, dan HAI Link",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f4f7fb",
+  "background_color": "#f1f5f9",
   "theme_color": "#0f4c81",
   "orientation": "portrait-primary",
   "icons": [

@@ -1,21 +1,24 @@
 /* ==========================================================================
-   HAURA INSTITUTE PORTAL - CORE APPLICATION ENGINE
+   HAURA INSTITUTE PORTAL - CORE APPLICATION ENGINE (v3.0)
    ========================================================================== */
 
-const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwDAProyNouXKEGQpy3JyZli3pBoqQ9VxHAmK10JAjz_S05UKTuZO73-JPY_YtVUHE/exec';
-const STORAGE_KEY = 'haura_institute_master_db_v2';
-const SESSION_KEY = 'haura_institute_session_v2';
-const TAB_KEY = 'haura_institute_active_tab_v2';
-const ADMIN_SUBTAB_KEY = 'haura_institute_admin_subtab_v2';
+const CFG = window.HAURA_DB_CONFIG || {};
+const GAS_WEBAPP_URL = CFG.GAS_WEBAPP_URL || 'https://script.google.com/macros/s/AKfycbwDAProyNouXKEGQpy3JyZli3pBoqQ9VxHAmK10JAjz_S05UKTuZO73-JPY_YtVUHE/exec';
+const STORAGE_KEY = CFG.STORAGE_KEY || 'haura_institute_master_db_v3';
+const SESSION_KEY = CFG.SESSION_KEY || 'haura_institute_session_v3';
+const TAB_KEY = CFG.TAB_KEY || 'haura_institute_active_tab_v3';
+const GEMINI_API_KEY = (CFG.GEMINI_API_KEY || '').trim();
+const GEMINI_MODEL = CFG.GEMINI_MODEL || 'gemini-2.5-flash';
+const APP_VERSION = CFG.APP_VERSION || '3.0.0';
 
 const DEFAULT_DB = {
   settings: {
     appName: 'Haura Institute',
     companyName: 'Haura Institute',
     tagline: 'Pengembangan Kompetensi Klinis & Sertifikasi Tenaga Kesehatan',
-    address: 'Dusun Mesaleng, Desa Bagu, Kec. Pringgarata, Kab. Lombok Tengah, NTB',
+    address: 'Jln. TGH. Turmudzi Badaruddin, Dusun Mesaleng, Desa Bagu, Kec. Pringgarata, Kab. Lombok Tengah, NTB',
     phoneWA: '6281337593523',
-    email: 'admin@haurainstitute.id',
+    email: 'haurainstitut@gmail.com',
     orgStructure: 'Direktur: Ns. Ahmad Fudhali, S.Kep., M.Tr.Kep. | Divisi Akademik & Kurikulum Klinis | Divisi Sertifikasi & Kemitraan',
     logoUrl: '',
     landingVideoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
@@ -24,7 +27,9 @@ const DEFAULT_DB = {
     certIntro: 'Diberikan kepada:',
     certBody: 'Telah mengikuti dan dinyatakan KOMPETEN dalam program pelatihan klinis dan bimbingan teknis keperawatan yang diselenggarakan secara resmi oleh lembaga.',
     certCity: 'Lombok Tengah',
-    certDate: '10 Desember 2026',
+    certDate: '11 Desember 2026',
+    certPaperSize: 'A4', // Pilihan: A5, A4, F4
+    certBgUrl: '',       // Background manual sertifikat
     certLeftRole: 'Direktur Haura Institute',
     certLeftName: 'Ns. Ahmad Fudhali, S.Kep., M.Tr.Kep.',
     certLeftSign: '',
@@ -39,7 +44,7 @@ const DEFAULT_DB = {
     partnerSignImg: '',
     telenursingFee: 150000,
     telenursingWA: '6281337593523',
-    telenursingDefaultReply: 'Laporan klinis SOAP/SBAR telah diterima oleh Tim Ners Spesialis Haura Institute. Lakukan monitoring tanda-tanda vital (TD, Nadi, RR, Suhu, SpO2) setiap 15-30 menit, pastikan patensi jalan napas dan akses vaskular adekuat, serta dokumentasikan respon pasien sambil menunggu arahan kolaboratif Ners Spesialis melalui WhatsApp.',
+    telenursingDefaultReply: 'Laporan klinis SOAP/SBAR telah diterima oleh Tim Ners Spesialis Haura Institute. Lakukan monitoring tanda-tanda vital (TD, Nadi, RR, Suhu, SpO2) setiap 15-30 menit, pastikan patensi jalan napas dan akses vaskular adekuat, serta dokumentasikan respon pasien sambil menunggu arahan kolaboratif Ners Spesialis.',
     futureRegFee: 250000,
     futureDailyFee: 15000,
     futureWeeklyFee: 100000,
@@ -58,11 +63,11 @@ const DEFAULT_DB = {
       regNumber: 'ADM-001',
       nik: '5202000000000001',
       birthPlace: 'Lombok Tengah',
-      birthDate: '1992-05-10',
+      birthDate: '1993-04-20',
       gender: 'Laki-laki',
-      address: 'Bagu, Kec. Pringgarata, Kab. Lombok Tengah, NTB',
+      address: 'Dusun Mesaleng, Desa Bagu, Kec. Pringgarata, Kab. Lombok Tengah, NTB',
       phone: '081337593523',
-      email: 'admin@haurainstitute.id',
+      email: 'haurainstitut@gmail.com',
       institution: 'Haura Institute',
       photoUrl: '',
       bannerUrl: '',
@@ -81,7 +86,7 @@ const DEFAULT_DB = {
     {
       id: 'trn-001',
       title: 'Pelatihan Keperawatan Klinis Terpadu (Tindakan Kolaboratif & Mandiri)',
-      description: 'Pelatihan intensif 10 hari meliputi Bimtek hari pertama, pemasangan infus, injeksi IV/IM/SC/IC, pengambilan darah vena & arteri, perawatan luka modern, dan hecting dengan evaluasi teori & praktik.',
+      description: 'Pelatihan intensif meliputi Bimtek hari pertama, pemasangan infus, injeksi IV/IM/SC/IC, pengambilan darah vena & arteri, perawatan luka modern, dan hecting dengan evaluasi teori & praktik.',
       price: 1500000,
       schedule: '10 Pertemuan (Bimtek + Praktik Laboratorium & Evaluasi)',
       competencies: [
@@ -179,7 +184,7 @@ const DEFAULT_DB = {
     {
       id: 'news-001',
       title: 'Pembukaan Pendaftaran Pelatihan Keterampilan Klinis & Perawatan Luka Angkatan Terbaru',
-      date: '10 Desember 2026',
+      date: '11 Desember 2026',
       imageUrl: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=900&q=80',
       summary: 'Pendaftaran peserta pelatihan tindakan kolaboratif & mandiri keperawatan dilengkapi sertifikat kompetensi 2 lembar terverifikasi QR Code.',
       content: 'Haura Institute membuka pendaftaran bagi mahasiswa keperawatan, profesi Ners, dan perawat klinis untuk mengikuti pelatihan keterampilan klinis terpadu. Setiap peserta mendapatkan modul buku digital offline, ID Card resmi, serta sertifikat kompetensi 2 halaman yang tervalidasi QR Code.'
@@ -206,23 +211,71 @@ const DEFAULT_DB = {
       caption: 'Penyerahan Sertifikat Kompetensi & ID Card Resmi',
       imageUrl: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=700&q=80'
     }
-  ]
+  ],
+  // FITUR BARU 1: SHOP / PO ALKES
+  shop_products: [
+    {
+      id: 'alk-001',
+      name: 'Hecting Set Instrumen Bedah Minor Lengkap (Stainless)',
+      category: 'Instrumen Tindakan',
+      status: 'Ready Stock',
+      price: 385000,
+      stock: 15,
+      description: 'Terdiri dari Needle Holder, Pinset Anatomis, Pinset Sirurgis, Gunting Jaringan, Klem Arteri, Bisturi Handle + Blade, dan Bak Instrumen.',
+      imageUrl: 'https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=700&q=80'
+    },
+    {
+      id: 'alk-002',
+      name: 'Paket Infus & Phlebotomy Practice Kit Lengkap',
+      category: 'Paket Praktik Klinis',
+      status: 'Pre-Order (PO)',
+      price: 275000,
+      stock: 25,
+      description: 'Tourniquet medis, IV Catheter berbagai ukuran, Infus Set makro/mikro, Alkohol Swab, Plester Transparan, Spuit 3cc/5cc/10cc, dan Safety Box mini.',
+      imageUrl: 'https://images.unsplash.com/photo-1579154204601-01588f351e67?auto=format&fit=crop&w=700&q=80'
+    },
+    {
+      id: 'alk-003',
+      name: 'Nurse Tactical Backpack & Emergency Kit Bag',
+      category: 'Tas & Perlengkapan',
+      status: 'Pre-Order (PO)',
+      price: 450000,
+      stock: 10,
+      description: 'Tas ransel khusus perawat homecare & praktik mandiri dengan kompartemen steril anti air dan slot instrumen medis.',
+      imageUrl: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=700&q=80'
+    }
+  ],
+  shop_orders: [],
+  // FITUR BARU 5: DATA PESERTA SERTIFIKAT MANUAL (TANPA AKUN)
+  manual_certs: []
 };
 
 let DB = loadLocalDB();
 let currentUser = loadSession();
 let currentTab = localStorage.getItem(TAB_KEY) || 'hailink';
-let currentAdminSubTab = localStorage.getItem(ADMIN_SUBTAB_KEY) || 'settings';
 let isSyncing = false;
 let heartbeatTimer = null;
+let bgPollTimer = null;
+let swRegistrationRef = null;
+let waitingSwWorker = null;
 
-let musicPlaylist = JSON.parse(localStorage.getItem('haura_music_playlist') || '[]');
+// Keranjang Belanja Lokal per Pengguna
+let shopCart = JSON.parse(localStorage.getItem('haura_shop_cart_v3') || '[]');
+
+// Riwayat Notifikasi Aplikasi
+let appNotifications = JSON.parse(localStorage.getItem('haura_app_notifications_v3') || '[]');
+
+// HAI Music State (Mendukung Durasi Penuh via MP3 / Audio URL / YouTube Full / File Upload)
+let musicPlaylist = JSON.parse(localStorage.getItem('haura_music_playlist_v3') || '[]');
 let musicSearchResults = [];
 let currentTrackIndex = -1;
 let isPlayingMusic = false;
+let ytPlayerInstance = null;
+let ytApiReady = false;
+let musicProgressTimer = null;
 
 // ==========================================================================
-// 1. STORAGE & CLOUD SYNC ENGINE
+// 1. STORAGE & CLOUD SYNC ENGINE + BACKGROUND NOTIFICATION MONITOR
 // ==========================================================================
 function loadLocalDB() {
   try {
@@ -235,7 +288,10 @@ function loadLocalDB() {
     return {
       ...DEFAULT_DB,
       ...parsed,
-      settings: { ...DEFAULT_DB.settings, ...(parsed.settings || {}) }
+      settings: { ...DEFAULT_DB.settings, ...(parsed.settings || {}) },
+      shop_products: Array.isArray(parsed.shop_products) ? parsed.shop_products : DEFAULT_DB.shop_products,
+      shop_orders: Array.isArray(parsed.shop_orders) ? parsed.shop_orders : [],
+      manual_certs: Array.isArray(parsed.manual_certs) ? parsed.manual_certs : []
     };
   } catch (e) {
     return JSON.parse(JSON.stringify(DEFAULT_DB));
@@ -308,6 +364,11 @@ async function pullFromCloud(silent = true) {
   if (isSyncing) return;
   isSyncing = true;
   if (!silent) setSyncIndicator('syncing', 'Memuat...');
+  const prevMsgCount = (DB.messages || []).length;
+  const prevPostCount = (DB.posts || []).length;
+  const prevNewsCount = (DB.news || []).length;
+  const prevOrderCount = (DB.shop_orders || []).length;
+
   try {
     const res = await fetch(GAS_WEBAPP_URL + '?action=syncAll&t=' + Date.now());
     const json = await res.json();
@@ -327,7 +388,35 @@ async function pullFromCloud(silent = true) {
       }
       saveLocalDB();
       applyDynamicBranding();
+
+      // Deteksi perubahan baru di latar belakang untuk kirim notifikasi
       if (currentUser) {
+        if ((DB.messages || []).length > prevMsgCount) {
+          const latestMsg = DB.messages[DB.messages.length - 1];
+          if (latestMsg && latestMsg.toId === currentUser.id) {
+            const sender = DB.users.find(u => u.id === latestMsg.fromId);
+            triggerSystemNotification(
+              `Pesan Baru dari ${sender ? sender.fullName : 'Sejawat'}`,
+              latestMsg.text
+            );
+          }
+        }
+        if ((DB.posts || []).length > prevPostCount) {
+          const latestPost = DB.posts[0];
+          if (latestPost && latestPost.authorId !== currentUser.id) {
+            triggerSystemNotification(
+              `Kiriman Baru di HAI Link`,
+              `${latestPost.authorName}: ${(latestPost.caption || '').slice(0, 80)}`
+            );
+          }
+        }
+        if ((DB.news || []).length > prevNewsCount) {
+          triggerSystemNotification('Pengumuman Baru', DB.news[0].title);
+        }
+        if (currentUser.role === 'admin' && (DB.shop_orders || []).length > prevOrderCount) {
+          triggerSystemNotification('Pesanan PO Alkes Baru', `Pesanan dari ${DB.shop_orders[0].customerName}`);
+        }
+
         const refreshedUser = DB.users.find(u => u.id === currentUser.id);
         if (refreshedUser) saveSession(refreshedUser);
         renderProfileBanner();
@@ -347,6 +436,174 @@ function manualForceSync() {
   pullFromCloud(false);
 }
 
+// ==========================================================================
+// 2. PWA BACKGROUND SERVICE & SYSTEM NOTIFICATIONS ENGINE
+// ==========================================================================
+function initPwaBackgroundEngine() {
+  // Cek pembaruan versi aplikasi
+  const lastKnownVersion = localStorage.getItem('haura_last_app_version');
+  if (lastKnownVersion && lastKnownVersion !== APP_VERSION) {
+    pushInternalNotification('Pembaruan Aplikasi', `Aplikasi berhasil diperbarui ke versi ${APP_VERSION}.`);
+    triggerSystemNotification('Aplikasi Diperbarui', `Portal ${DB.settings.appName} telah diperbarui ke v${APP_VERSION}.`);
+  }
+  localStorage.setItem('haura_last_app_version', APP_VERSION);
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      swRegistrationRef = reg;
+
+      // Deteksi update Service Worker baru secara otomatis
+      reg.addEventListener('updatefound', () => {
+        const newWorker = reg.installing;
+        if (!newWorker) return;
+        newWorker.addEventListener('statechange', () => {
+          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+            waitingSwWorker = newWorker;
+            const toast = document.getElementById('pwa-update-toast');
+            if (toast) toast.classList.remove('hidden');
+            triggerSystemNotification('Pembaruan Aplikasi Tersedia', 'Ketuk untuk memuat versi terbaru aplikasi.');
+          }
+        });
+      });
+
+      // Daftarkan Periodic Background Sync jika browser mendukung
+      if ('periodicSync' in reg) {
+        reg.periodicSync.register('haura-bg-sync', { minInterval: 15 * 60 * 1000 }).catch(() => {});
+      }
+    }).catch(() => {});
+
+    navigator.serviceWorker.addEventListener('message', (event) => {
+      if (!event.data) return;
+      if (event.data.type === 'TRIGGER_CLOUD_POLL') {
+        pullFromCloud(true);
+      }
+      if (event.data.type === 'SW_UPDATED') {
+        pushInternalNotification('Sistem Diperbarui', 'Cache offline aplikasi telah diperbarui.');
+      }
+    });
+  }
+
+  // Polling latar belakang berkala saat aplikasi terbuka atau berjalan di background tab
+  if (bgPollTimer) clearInterval(bgPollTimer);
+  const pollMs = CFG.BACKGROUND_POLL_INTERVAL_MS || 20000;
+  bgPollTimer = setInterval(() => {
+    pullFromCloud(true);
+  }, pollMs);
+
+  // Sinkronisasi segera ketika layar HP kembali menyala / tab kembali aktif
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      pullFromCloud(true);
+      if (swRegistrationRef) swRegistrationRef.update().catch(() => {});
+    }
+  });
+
+  updateNotificationBadge();
+}
+
+function applyPwaUpdateNow() {
+  if (waitingSwWorker) {
+    waitingSwWorker.postMessage({ type: 'SKIP_WAITING' });
+  }
+  window.location.reload();
+}
+
+async function enableBackgroundNotifications(showFeedback = false) {
+  const pop = document.getElementById('avatar-popover');
+  if (pop) pop.classList.add('hidden');
+
+  if (!('Notification' in window)) {
+    if (showFeedback) alert('Perangkat atau browser ini belum mendukung notifikasi sistem.');
+    return;
+  }
+  const perm = await Notification.requestPermission();
+  if (perm === 'granted') {
+    triggerSystemNotification(
+      `${DB.settings.appName} Aktif`,
+      'Notifikasi latar belakang untuk pesan, pengumuman, dan pembaruan aplikasi telah aktif.'
+    );
+    if (showFeedback) alert('Notifikasi latar belakang berhasil diaktifkan.');
+  } else if (showFeedback) {
+    alert('Izin notifikasi ditolak. Aktifkan melalui pengaturan browser/HP Anda.');
+  }
+}
+
+function pushInternalNotification(title, body) {
+  appNotifications.unshift({
+    id: 'ntf-' + Date.now(),
+    title,
+    body,
+    time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+    read: false
+  });
+  if (appNotifications.length > 40) appNotifications.pop();
+  localStorage.setItem('haura_app_notifications_v3', JSON.stringify(appNotifications));
+  updateNotificationBadge();
+}
+
+function triggerSystemNotification(title, body) {
+  pushInternalNotification(title, body);
+  if ('Notification' in window && Notification.permission === 'granted') {
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage({
+        type: 'SHOW_NOTIFICATION',
+        title,
+        body,
+        url: window.location.href
+      });
+    } else {
+      try {
+        new Notification(title, { body });
+      } catch (e) {}
+    }
+  }
+}
+
+function updateNotificationBadge() {
+  const badge = document.getElementById('notif-unread-badge');
+  if (!badge) return;
+  const unread = appNotifications.filter(n => !n.read).length;
+  if (unread > 0) {
+    badge.textContent = unread;
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+}
+
+function openNotificationsModal() {
+  appNotifications.forEach(n => n.read = true);
+  localStorage.setItem('haura_app_notifications_v3', JSON.stringify(appNotifications));
+  updateNotificationBadge();
+
+  showModal(`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3>Pusat Notifikasi</h3>
+      <button class="btn btn-outline btn-sm" onclick="enableBackgroundNotifications(true)">🔔 Izin Notif HP</button>
+    </div>
+    <div style="max-height:340px;overflow-y:auto;">
+      ${appNotifications.length === 0 ? `<p style="font-size:0.85rem;color:var(--text-muted);text-align:center;padding:24px;">Belum ada notifikasi.</p>` :
+        appNotifications.map(n => `
+          <div style="padding:10px 12px;border-bottom:1px solid var(--border-subtle);">
+            <div style="display:flex;justify-content:space-between;font-size:0.85rem;">
+              <strong>${escapeHtml(n.title)}</strong>
+              <span style="font-size:0.72rem;color:var(--text-muted);">${n.time}</span>
+            </div>
+            <div style="font-size:0.8rem;color:var(--text-muted);margin-top:3px;">${escapeHtml(n.body)}</div>
+          </div>
+        `).join('')
+      }
+    </div>
+    <div style="margin-top:14px;display:flex;justify-content:space-between;">
+      <button class="btn btn-danger btn-sm" onclick="appNotifications=[];localStorage.setItem('haura_app_notifications_v3','[]');updateNotificationBadge();closeModal();">Bersihkan</button>
+      <button class="btn btn-primary btn-sm" onclick="closeModal()">Tutup</button>
+    </div>
+  `);
+}
+
+// ==========================================================================
+// 3. FILE UPLOAD & IMAGE COMPRESSION
+// ==========================================================================
 async function uploadFileToGoogleDrive(fileName, mimeType, content, isBase64 = true) {
   try {
     const res = await fetch(GAS_WEBAPP_URL, {
@@ -396,7 +653,7 @@ function compressImageFile(file, maxWidth = 720, quality = 0.72) {
 }
 
 // ==========================================================================
-// 2. DYNAMIC BRANDING & THEME
+// 4. DYNAMIC BRANDING & THEME
 // ==========================================================================
 function applyDynamicBranding() {
   const s = DB.settings;
@@ -447,12 +704,13 @@ function applyDynamicBranding() {
 
   const savedTheme = localStorage.getItem('haura_theme') || 'executive';
   document.documentElement.setAttribute('data-theme', savedTheme);
+  updateCartBadge();
 }
 
 // ==========================================================================
-// 3. QR CODE GENERATOR
+// 5. QR CODE GENERATOR
 // ==========================================================================
-function generateQRCodeSVG(text, size = 110) {
+function generateQRCodeSVG(text, size = 104) {
   const cells = 25;
   let hash = 2166136261;
   for (let i = 0; i < text.length; i++) {
@@ -488,11 +746,11 @@ function generateQRCodeSVG(text, size = 110) {
       }
     }
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${cells} ${cells}" width="${size}" height="${size}" style="background:#fff;padding:4px;border:1px solid #cbd5e1;border-radius:6px;">${rects}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${cells} ${cells}" width="${size}" height="${size}" style="background:#fff;padding:4px;border:1.5px solid #0f4c81;border-radius:6px;display:block;">${rects}</svg>`;
 }
 
 // ==========================================================================
-// 4. LANDING PAGE
+// 6. LANDING PAGE & CERTIFICATE VERIFICATION (AKUN + SERTIFIKAT MANUAL)
 // ==========================================================================
 function renderLandingPage() {
   document.getElementById('landing-view').classList.remove('hidden');
@@ -528,8 +786,6 @@ function renderLandingPage() {
             vid.volume = 1.0;
             vid.play();
             if (btn) btn.textContent = '🔊 Suara';
-            document.removeEventListener('click', unlockAudio);
-            document.removeEventListener('touchstart', unlockAudio);
           };
           document.addEventListener('click', unlockAudio, { once: true });
           document.addEventListener('touchstart', unlockAudio, { once: true });
@@ -611,27 +867,34 @@ function verifyCertificateCode(code) {
     if (resBox) resBox.innerHTML = `<span style="color:var(--danger);font-size:0.84rem;">Masukkan nomor sertifikat.</span>`;
     return;
   }
-  const user = DB.users.find(u => (u.certNumber && u.certNumber.toLowerCase() === clean.toLowerCase()) || u.id === clean);
-  if (user && user.certPublished) {
-    const trn = DB.trainings.find(t => t.id === user.trainingId) || DB.trainings[0];
+
+  // Cek di akun pengguna terdaftar maupun di data sertifikat manual
+  const user = DB.users.find(u => u.certPublished && ((u.certNumber && u.certNumber.toLowerCase() === clean.toLowerCase()) || u.id === clean));
+  const manual = (DB.manual_certs || []).find(m => (m.certNumber && m.certNumber.toLowerCase() === clean.toLowerCase()) || m.id === clean);
+  const record = user || manual;
+
+  if (record) {
+    const trn = DB.trainings.find(t => t.id === record.trainingId) || DB.trainings[0];
+    const progTitle = record.trainingTitle || (trn ? trn.title : '-');
     const html = `
       <div style="padding:14px;border-radius:14px;background:rgba(5,150,105,0.1);border:1.5px solid #059669;">
         <div style="color:#059669;font-weight:800;font-size:0.92rem;margin-bottom:6px;">
-          ✓ SERTIFIKAT TERVERIFIKASI
+          ✓ SERTIFIKAT TERVERIFIKASI ASLI
         </div>
         <div style="font-size:0.85rem;line-height:1.6;">
-          <div><strong>Nomor:</strong> ${user.certNumber}</div>
-          <div><strong>Nama:</strong> ${user.fullName}</div>
-          <div><strong>Angkatan:</strong> ${user.angkatan || '-'}</div>
-          <div><strong>Program:</strong> ${trn ? trn.title : '-'}</div>
-          <div><strong>Penerbit:</strong> ${DB.settings.companyName}</div>
+          <div><strong>Nomor Sertifikat:</strong> ${escapeHtml(record.certNumber)}</div>
+          <div><strong>Nama Pemegang:</strong> ${escapeHtml(record.fullName)}</div>
+          <div><strong>NIK/NIM/STR:</strong> ${escapeHtml(record.nik || '-')}</div>
+          <div><strong>Instansi / Angkatan:</strong> ${escapeHtml(record.institution || '-')} (${escapeHtml(record.angkatan || '-')})</div>
+          <div><strong>Program Pelatihan:</strong> ${escapeHtml(progTitle)}</div>
+          <div><strong>Penerbit Resmi:</strong> ${escapeHtml(DB.settings.companyName)}</div>
         </div>
       </div>
     `;
     if (resBox) resBox.innerHTML = html;
     return html;
   } else {
-    const errHtml = `<div style="padding:12px;border-radius:12px;background:rgba(220,38,38,0.1);color:#dc2626;font-size:0.85rem;font-weight:600;">Nomor sertifikat tidak ditemukan.</div>`;
+    const errHtml = `<div style="padding:12px;border-radius:12px;background:rgba(220,38,38,0.1);color:#dc2626;font-size:0.85rem;font-weight:600;">Nomor sertifikat tidak ditemukan dalam basis data resmi.</div>`;
     if (resBox) resBox.innerHTML = errHtml;
     return errHtml;
   }
@@ -639,9 +902,9 @@ function verifyCertificateCode(code) {
 
 function openVerifyModal(prefillCode = '') {
   showModal(`
-    <h3 style="margin-bottom:14px;">Verifikasi Sertifikat</h3>
+    <h3 style="margin-bottom:14px;">Verifikasi Validitas Sertifikat</h3>
     <div style="display:flex;gap:8px;margin-bottom:14px;">
-      <input type="text" id="modal-verify-input" class="form-control" value="${prefillCode}" placeholder="Nomor sertifikat" />
+      <input type="text" id="modal-verify-input" class="form-control" value="${escapeHtml(prefillCode)}" placeholder="Masukkan nomor sertifikat" />
       <button class="btn btn-primary" onclick="document.getElementById('modal-verify-out').innerHTML = verifyCertificateCode(document.getElementById('modal-verify-input').value)">Cek</button>
     </div>
     <div id="modal-verify-out">${prefillCode ? verifyCertificateCode(prefillCode) : ''}</div>
@@ -650,7 +913,7 @@ function openVerifyModal(prefillCode = '') {
 }
 
 // ==========================================================================
-// 5. AUTHENTICATION
+// 7. AUTHENTICATION
 // ==========================================================================
 function openLoginModal() {
   showModal(`
@@ -757,7 +1020,7 @@ function openRegisterModal() {
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label">Foto Profil</label>
+        <label class="form-label">Foto Profil (Otomatis dipakai untuk ID Card & Sertifikat 3x4)</label>
         <input type="file" id="reg-photo" accept="image/*" class="form-control" />
       </div>
       <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;">Daftar</button>
@@ -839,7 +1102,7 @@ function logoutUser() {
 }
 
 // ==========================================================================
-// 6. WORKSPACE ENTRY, PROFILE BANNER & AVATAR MENU
+// 8. WORKSPACE ENTRY, PROFILE BANNER & AVATAR MENU
 // ==========================================================================
 function enterWorkspace() {
   const landingVideo = document.getElementById('landing-video-container');
@@ -917,7 +1180,7 @@ function openEditPhotoBannerModal() {
     <h3 style="margin-bottom:14px;">Foto Profil & Sampul</h3>
     <form onsubmit="savePhotoBannerChanges(event)">
       <div class="form-group">
-        <label class="form-label">Foto Profil</label>
+        <label class="form-label">Foto Profil (Juga tampil otomatis di Sertifikat 3x4)</label>
         <input type="file" id="edit-avatar-file" accept="image/*" class="form-control" />
       </div>
       <div class="form-group">
@@ -944,6 +1207,7 @@ async function savePhotoBannerChanges(e) {
   if (idx > -1) DB.users[idx] = { ...currentUser };
   saveSession(currentUser);
   renderProfileBanner();
+  renderActiveTab(false);
   syncCollection('users');
   closeModal();
 }
@@ -986,7 +1250,7 @@ function backupUserDataToPDF() {
       <p style="font-size:12px;">${myScores.length ? myScores.map(s => `• ${s.trainingTitle}: ${s.score}% (${s.date})`).join('<br/>') : '-'}</p>
 
       <h4 style="color:#0f4c81;margin:14px 0 8px;">Rekap Praktik Mandiri</h4>
-      <p style="font-size:12px;">${myInvest.length ? myInvest.map(iv => `• ${iv.frequency} — Rp ${formatRupiah(iv.totalSaved || 0)} (${iv.status})`).join('<br/>') : '-'}</p>
+      <p style="font-size:12px;">${myInvest.length ? myInvest.map(iv => `• ${iv.frequency} — Rp ${formatRupiah(iv.totalSaved || iv.amount || 0)} (${iv.status})`).join('<br/>') : '-'}</p>
     </div>
   `;
   setTimeout(() => {
@@ -1079,7 +1343,7 @@ function selectAppTheme(themeId) {
 }
 
 // ==========================================================================
-// 7. BOTTOM NAVIGATION DOCK
+// 9. BOTTOM NAVIGATION DOCK
 // ==========================================================================
 function renderBottomDock() {
   const dock = document.getElementById('ios-bottom-dock');
@@ -1087,6 +1351,7 @@ function renderBottomDock() {
 
   const participantMenus = [
     { id: 'hailink', icon: '🌐', label: 'HAI Link' },
+    { id: 'shop', icon: '🛒', label: 'PO Alkes' },
     { id: 'books', icon: '📚', label: 'Modul' },
     { id: 'certificate', icon: '🎓', label: 'Sertifikat' },
     { id: 'idcard', icon: '🪪', label: 'ID Card' },
@@ -1098,6 +1363,8 @@ function renderBottomDock() {
   ];
 
   const adminExtraMenus = [
+    { id: 'admin_shop', icon: '📦', label: 'Kelola Alkes' },
+    { id: 'admin_manual_cert', icon: '✍️', label: 'Sertif Manual' },
     { id: 'admin_settings', icon: '⚙️', label: 'Lembaga' },
     { id: 'admin_users', icon: '👥', label: 'Peserta' },
     { id: 'admin_cert', icon: '📜', label: 'Konfigurasi' },
@@ -1144,6 +1411,7 @@ function renderActiveTab(scrollTop = false) {
 
   switch (currentTab) {
     case 'hailink': mount.innerHTML = renderHaiLinkTab(); break;
+    case 'shop': mount.innerHTML = renderShopTab(); break;
     case 'books': mount.innerHTML = renderBooksTab(); break;
     case 'certificate': mount.innerHTML = renderCertificateTab(); break;
     case 'idcard': mount.innerHTML = renderIdCardTab(); break;
@@ -1153,6 +1421,8 @@ function renderActiveTab(scrollTop = false) {
     case 'telenursing': mount.innerHTML = renderTelenursingTab(); break;
     case 'future': mount.innerHTML = renderFutureTab(); break;
     case 'meeting': mount.innerHTML = renderMeetingTab(); break;
+    case 'admin_shop': mount.innerHTML = renderAdminShopTab(); break;
+    case 'admin_manual_cert': mount.innerHTML = renderAdminManualCertTab(); break;
     case 'admin_settings': mount.innerHTML = renderAdminSettingsTab(); break;
     case 'admin_users': mount.innerHTML = renderAdminUsersTab(); break;
     case 'admin_cert': mount.innerHTML = renderAdminCertConfigTab(); break;
@@ -1166,7 +1436,380 @@ function renderActiveTab(scrollTop = false) {
 }
 
 // ==========================================================================
-// 8. TAB: HAI LINK
+// 10. FITUR BARU 1: SHOP & PO ALKES (PESERTA + KERANJANG + CHECKOUT + ADMIN)
+// ==========================================================================
+let shopSubView = 'catalog'; // 'catalog' | 'cart' | 'orders'
+let shopSearchFilter = '';
+
+function updateCartBadge() {
+  const badge = document.getElementById('cart-count-badge');
+  if (!badge) return;
+  const totalQty = shopCart.reduce((s, item) => s + Number(item.qty || 0), 0);
+  if (totalQty > 0) {
+    badge.textContent = totalQty;
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+}
+
+function saveShopCart() {
+  localStorage.setItem('haura_shop_cart_v3', JSON.stringify(shopCart));
+  updateCartBadge();
+}
+
+function renderShopTab() {
+  const products = (DB.shop_products || []).filter(p =>
+    !shopSearchFilter ||
+    p.name.toLowerCase().includes(shopSearchFilter.toLowerCase()) ||
+    (p.category || '').toLowerCase().includes(shopSearchFilter.toLowerCase())
+  );
+  const myOrders = (DB.shop_orders || []).filter(o => o.userId === currentUser.id);
+  const totalCartQty = shopCart.reduce((s, item) => s + Number(item.qty || 0), 0);
+
+  return `
+    <div class="card-box">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+        <div>
+          <h3 style="font-size:1.12rem;">Shop & Pre-Order (PO) Alkes</h3>
+          <div style="font-size:0.78rem;color:var(--text-muted);">Pemesanan alat kesehatan & paket praktik keperawatan resmi</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-sm ${shopSubView === 'catalog' ? 'btn-primary' : 'btn-outline'}" onclick="shopSubView='catalog';renderActiveTab(false);">Katalog (${(DB.shop_products || []).length})</button>
+          <button class="btn btn-sm ${shopSubView === 'cart' ? 'btn-primary' : 'btn-outline'}" onclick="shopSubView='cart';renderActiveTab(false);">🛒 Keranjang (${totalCartQty})</button>
+          <button class="btn btn-sm ${shopSubView === 'orders' ? 'btn-primary' : 'btn-outline'}" onclick="shopSubView='orders';renderActiveTab(false);">Pesanan Saya (${myOrders.length})</button>
+          ${currentUser.role === 'admin' ? `<button class="btn btn-sm btn-accent" onclick="switchTab('admin_shop')">+ Kelola Produk</button>` : ''}
+        </div>
+      </div>
+
+      ${shopSubView === 'catalog' ? `
+        <div style="margin-bottom:14px;">
+          <input type="text" class="form-control" placeholder="Cari alkes (misal: hecting set, infus, tas perawat)..." value="${escapeHtml(shopSearchFilter)}" oninput="shopSearchFilter=this.value;renderActiveTab(false);" />
+        </div>
+
+        ${products.length === 0 ? `<p style="color:var(--text-muted);font-size:0.86rem;text-align:center;padding:24px;">Produk tidak ditemukan.</p>` :
+          `<div class="shop-grid">
+            ${products.map(p => `
+              <div class="shop-card">
+                <div>
+                  <div style="position:relative;">
+                    <img src="${p.imageUrl || 'https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=700&q=80'}" class="shop-card-img" onclick="openImageLightbox('${p.imageUrl}', '${escapeHtml(p.name)}')" />
+                    <span class="badge ${p.status === 'Ready Stock' ? 'badge-success' : 'badge-warning'}" style="position:absolute;top:10px;left:10px;background:#fff;">${escapeHtml(p.status || 'PO')}</span>
+                  </div>
+                  <div style="padding:14px;">
+                    <div style="font-size:0.72rem;color:var(--accent);font-weight:700;">${escapeHtml(p.category || 'Alkes')} • Stok: ${p.stock || 0}</div>
+                    <h4 style="font-size:0.96rem;margin:4px 0 6px;">${escapeHtml(p.name)}</h4>
+                    <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:10px;line-height:1.45;">${escapeHtml(p.description || '')}</p>
+                  </div>
+                </div>
+                <div style="padding:0 14px 14px;">
+                  <div style="font-size:1.1rem;font-weight:800;color:var(--primary);margin-bottom:10px;">Rp ${formatRupiah(p.price)}</div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                    <button class="btn btn-outline btn-sm" onclick="addProductToCart('${p.id}', false)">+ Keranjang</button>
+                    <button class="btn btn-primary btn-sm" onclick="addProductToCart('${p.id}', true)">Pesan Langsung</button>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>`
+        }
+      ` : ''}
+
+      ${shopSubView === 'cart' ? renderShopCartView() : ''}
+      ${shopSubView === 'orders' ? renderShopMyOrdersView(myOrders) : ''}
+    </div>
+  `;
+}
+
+function addProductToCart(productId, goCheckout = false) {
+  const prod = (DB.shop_products || []).find(p => p.id === productId);
+  if (!prod) return;
+  const existing = shopCart.find(c => c.productId === productId);
+  if (existing) {
+    existing.qty += 1;
+  } else {
+    shopCart.push({
+      productId: prod.id,
+      name: prod.name,
+      price: Number(prod.price || 0),
+      status: prod.status || 'PO',
+      qty: 1
+    });
+  }
+  saveShopCart();
+  if (goCheckout) {
+    shopSubView = 'cart';
+  } else {
+    alert(`"${prod.name}" ditambahkan ke keranjang.`);
+  }
+  renderActiveTab(false);
+}
+
+function updateCartItemQty(productId, delta) {
+  const idx = shopCart.findIndex(c => c.productId === productId);
+  if (idx === -1) return;
+  shopCart[idx].qty += delta;
+  if (shopCart[idx].qty <= 0) {
+    shopCart.splice(idx, 1);
+  }
+  saveShopCart();
+  renderActiveTab(false);
+}
+
+function renderShopCartView() {
+  if (shopCart.length === 0) {
+    return `
+      <div style="text-align:center;padding:32px 16px;">
+        <div style="font-size:2.2rem;margin-bottom:8px;">🛒</div>
+        <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:14px;">Keranjang belanja Anda masih kosong.</p>
+        <button class="btn btn-primary btn-sm" onclick="shopSubView='catalog';renderActiveTab(false);">Lihat Katalog Alkes</button>
+      </div>
+    `;
+  }
+
+  const grandTotal = shopCart.reduce((s, item) => s + (item.price * item.qty), 0);
+  return `
+    <div>
+      <div class="table-responsive" style="margin-bottom:16px;">
+        <table class="data-table">
+          <thead><tr><th>Produk</th><th>Harga</th><th>Jumlah</th><th>Subtotal</th><th>Aksi</th></tr></thead>
+          <tbody>
+            ${shopCart.map(item => `
+              <tr>
+                <td><strong>${escapeHtml(item.name)}</strong><br/><span class="badge badge-info">${escapeHtml(item.status)}</span></td>
+                <td>Rp ${formatRupiah(item.price)}</td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <button class="btn btn-outline btn-sm" onclick="updateCartItemQty('${item.productId}', -1)">-</button>
+                    <strong>${item.qty}</strong>
+                    <button class="btn btn-outline btn-sm" onclick="updateCartItemQty('${item.productId}', 1)">+</button>
+                  </div>
+                </td>
+                <td><strong>Rp ${formatRupiah(item.price * item.qty)}</strong></td>
+                <td><button class="btn btn-danger btn-sm" onclick="updateCartItemQty('${item.productId}', -999)">✕</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <div style="background:var(--primary-soft);padding:14px;border-radius:14px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-weight:700;">Total Pembayaran:</span>
+        <span style="font-size:1.25rem;font-weight:800;color:var(--primary);">Rp ${formatRupiah(grandTotal)}</span>
+      </div>
+
+      <form onsubmit="submitShopOrderCheckout(event)">
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Nama Penerima</label>
+            <input type="text" id="ord-name" class="form-control" value="${escapeHtml(currentUser.fullName)}" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">No. WhatsApp Penerima</label>
+            <input type="text" id="ord-phone" class="form-control" value="${escapeHtml(currentUser.phone || '')}" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Alamat Pengiriman / Pengambilan di Kampus</label>
+          <input type="text" id="ord-address" class="form-control" value="${escapeHtml(currentUser.address || '')}" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Catatan Tambahan (Opsional)</label>
+          <input type="text" id="ord-note" class="form-control" placeholder="Contoh: Ambil saat jadwal praktik / kirim ekspedisi" />
+        </div>
+        <button type="submit" class="btn btn-success" style="width:100%;padding:12px;">Buat Pesanan & Konfirmasi WhatsApp</button>
+      </form>
+    </div>
+  `;
+}
+
+function submitShopOrderCheckout(e) {
+  e.preventDefault();
+  if (shopCart.length === 0) return;
+
+  const grandTotal = shopCart.reduce((s, item) => s + (item.price * item.qty), 0);
+  const custName = document.getElementById('ord-name').value.trim();
+  const custPhone = document.getElementById('ord-phone').value.trim();
+  const custAddr = document.getElementById('ord-address').value.trim();
+  const note = document.getElementById('ord-note').value.trim();
+
+  const orderObj = {
+    id: 'ORD-' + Date.now(),
+    userId: currentUser.id,
+    customerName: custName,
+    customerPhone: custPhone,
+    customerAddress: custAddr,
+    note,
+    items: JSON.parse(JSON.stringify(shopCart)),
+    totalAmount: grandTotal,
+    status: 'Menunggu Konfirmasi',
+    date: new Date().toLocaleString('id-ID')
+  };
+
+  DB.shop_orders = DB.shop_orders || [];
+  DB.shop_orders.unshift(orderObj);
+  syncCollection('shop_orders');
+
+  const itemSummary = shopCart.map(i => `• ${i.name} (${i.qty}x) = Rp ${formatRupiah(i.price * i.qty)}`).join('\n');
+  const waMsg = encodeURIComponent(
+    `*PESANAN PO ALKES - ${DB.settings.appName}*\n` +
+    `No. Order: ${orderObj.id}\n` +
+    `Nama: ${custName}\n` +
+    `No. WA: ${custPhone}\n` +
+    `Alamat: ${custAddr}\n\n` +
+    `*Daftar Pesanan:*\n${itemSummary}\n\n` +
+    `*Total: Rp ${formatRupiah(grandTotal)}*\n` +
+    (note ? `Catatan: ${note}` : '')
+  );
+
+  shopCart = [];
+  saveShopCart();
+  shopSubView = 'orders';
+  renderActiveTab(false);
+
+  window.open(`https://api.whatsapp.com/send?phone=${DB.settings.phoneWA}&text=${waMsg}`, '_blank');
+}
+
+function renderShopMyOrdersView(myOrders) {
+  if (myOrders.length === 0) {
+    return `<p style="font-size:0.85rem;color:var(--text-muted);text-align:center;padding:24px;">Anda belum memiliki riwayat pesanan PO Alkes.</p>`;
+  }
+  return `
+    <div style="display:grid;gap:12px;">
+      ${myOrders.map(o => `
+        <div style="background:var(--bg-card-subtle);border:1px solid var(--border-subtle);border-radius:14px;padding:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong>${escapeHtml(o.id)}</strong>
+            <span class="badge ${o.status === 'Selesai' || o.status === 'Lunas / Diproses' ? 'badge-success' : 'badge-warning'}">${escapeHtml(o.status)}</span>
+          </div>
+          <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:8px;">${o.date}</div>
+          <ul style="font-size:0.82rem;padding-left:18px;margin-bottom:8px;">
+            ${(o.items || []).map(it => `<li>${escapeHtml(it.name)} (${it.qty}x) — Rp ${formatRupiah(it.price * it.qty)}</li>`).join('')}
+          </ul>
+          <div style="font-weight:800;color:var(--primary);font-size:0.92rem;">Total: Rp ${formatRupiah(o.totalAmount)}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// ADMIN: KELOLA PRODUK & PESANAN PO ALKES
+function renderAdminShopTab() {
+  if (!requireAdmin()) return '';
+  return `
+    <div class="card-box">
+      <h3 style="font-size:1.12rem;margin-bottom:14px;">Tambah Produk Shop / PO Alkes</h3>
+      <form onsubmit="addAdminShopProduct(event)">
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Nama Produk Alkes</label><input type="text" id="shp-name" class="form-control" required placeholder="Contoh: Hecting Set Lengkap" /></div>
+          <div class="form-group"><label class="form-label">Kategori</label><input type="text" id="shp-cat" class="form-control" value="Instrumen Klinis" /></div>
+        </div>
+        <div class="grid-3">
+          <div class="form-group"><label class="form-label">Harga (Rp)</label><input type="number" id="shp-price" class="form-control" required /></div>
+          <div class="form-group"><label class="form-label">Stok / Kuota PO</label><input type="number" id="shp-stock" class="form-control" value="20" required /></div>
+          <div class="form-group">
+            <label class="form-label">Status Ketersediaan</label>
+            <select id="shp-status" class="form-control">
+              <option value="Pre-Order (PO)">Pre-Order (PO)</option>
+              <option value="Ready Stock">Ready Stock</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group"><label class="form-label">Deskripsi & Kelengkapan Alat</label><textarea id="shp-desc" class="form-control" rows="2" required></textarea></div>
+        <div class="form-group"><label class="form-label">Foto Produk Alkes</label><input type="file" id="shp-img" accept="image/*" class="form-control" /></div>
+        <button type="submit" class="btn btn-primary">+ Simpan Produk ke Katalog</button>
+      </form>
+    </div>
+
+    <div class="card-box">
+      <h4 style="margin-bottom:10px;">Daftar Produk Alkes (${(DB.shop_products || []).length})</h4>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead><tr><th>Produk</th><th>Status</th><th>Harga</th><th>Stok</th><th>Aksi</th></tr></thead>
+          <tbody>
+            ${(DB.shop_products || []).map(p => `
+              <tr>
+                <td><strong>${escapeHtml(p.name)}</strong><br/><span style="font-size:0.74rem;color:var(--text-muted);">${escapeHtml(p.category)}</span></td>
+                <td><span class="badge ${p.status === 'Ready Stock' ? 'badge-success' : 'badge-warning'}">${escapeHtml(p.status)}</span></td>
+                <td>Rp ${formatRupiah(p.price)}</td>
+                <td>${p.stock}</td>
+                <td><button class="btn btn-danger btn-sm" onclick="deleteAdminShopProduct('${p.id}')">Hapus</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card-box">
+      <h4 style="margin-bottom:10px;">Pesanan Masuk dari Peserta (${(DB.shop_orders || []).length})</h4>
+      ${(DB.shop_orders || []).length === 0 ? `<p style="font-size:0.84rem;color:var(--text-muted);">Belum ada pesanan masuk.</p>` :
+        `<div class="table-responsive">
+          <table class="data-table">
+            <thead><tr><th>Order</th><th>Pemesan</th><th>Item</th><th>Total</th><th>Status</th></tr></thead>
+            <tbody>
+              ${(DB.shop_orders || []).map(o => `
+                <tr>
+                  <td><strong>${escapeHtml(o.id)}</strong><br/><span style="font-size:0.72rem;">${o.date}</span></td>
+                  <td><strong>${escapeHtml(o.customerName)}</strong><br/><span style="font-size:0.74rem;">${escapeHtml(o.customerPhone)}</span></td>
+                  <td style="font-size:0.78rem;">${(o.items || []).map(i => `${escapeHtml(i.name)} (${i.qty}x)`).join('<br/>')}</td>
+                  <td><strong>Rp ${formatRupiah(o.totalAmount)}</strong></td>
+                  <td>
+                    <select class="form-control" style="padding:4px 8px;font-size:0.78rem;" onchange="updateShopOrderStatus('${o.id}', this.value)">
+                      <option value="Menunggu Konfirmasi" ${o.status === 'Menunggu Konfirmasi' ? 'selected' : ''}>Menunggu Konfirmasi</option>
+                      <option value="Lunas / Diproses" ${o.status === 'Lunas / Diproses' ? 'selected' : ''}>Lunas / Diproses</option>
+                      <option value="Dikirim / Siap Diambil" ${o.status === 'Dikirim / Siap Diambil' ? 'selected' : ''}>Dikirim / Siap Diambil</option>
+                      <option value="Selesai" ${o.status === 'Selesai' ? 'selected' : ''}>Selesai</option>
+                    </select>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>`
+      }
+    </div>
+  `;
+}
+
+async function addAdminShopProduct(e) {
+  e.preventDefault();
+  let imgUrl = 'https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=700&q=80';
+  const file = document.getElementById('shp-img').files[0];
+  if (file) {
+    imgUrl = await compressImageFile(file, 680, 0.76);
+  }
+  DB.shop_products = DB.shop_products || [];
+  DB.shop_products.unshift({
+    id: 'alk-' + Date.now(),
+    name: document.getElementById('shp-name').value.trim(),
+    category: document.getElementById('shp-cat').value.trim(),
+    price: Number(document.getElementById('shp-price').value || 0),
+    stock: Number(document.getElementById('shp-stock').value || 0),
+    status: document.getElementById('shp-status').value,
+    description: document.getElementById('shp-desc').value.trim(),
+    imageUrl: imgUrl
+  });
+  syncCollection('shop_products');
+  renderActiveTab(false);
+}
+
+function deleteAdminShopProduct(id) {
+  DB.shop_products = (DB.shop_products || []).filter(p => p.id !== id);
+  syncCollection('shop_products');
+  renderActiveTab(false);
+}
+
+function updateShopOrderStatus(orderId, newStatus) {
+  const ord = (DB.shop_orders || []).find(o => o.id === orderId);
+  if (ord) {
+    ord.status = newStatus;
+    syncCollection('shop_orders');
+  }
+}
+
+// ==========================================================================
+// 11. TAB: HAI LINK
 // ==========================================================================
 function isUserOnline(u) {
   if (!u || !u.lastSeen) return false;
@@ -1505,31 +2148,40 @@ function sendDirectMessage(e, toId) {
 }
 
 // ==========================================================================
-// 9. TAB: HAI MUSIC
+// 12. FITUR BARU 6: HAI MUSIC DURASI PENUH (FULL AUDIO STREAM + LOCAL MP3 + YOUTUBE FULL)
 // ==========================================================================
 function renderMusicTab() {
   return `
     <div class="card-box">
-      <h3 style="font-size:1.08rem;margin-bottom:12px;">HAI Music</h3>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+        <div>
+          <h3 style="font-size:1.08rem;">HAI Music (Full Duration Player)</h3>
+          <div style="font-size:0.76rem;color:var(--text-muted);">Mendukung pemutaran musik durasi penuh dari pencarian lagu penuh, tautan YouTube/MP3, maupun file audio dari HP Anda</div>
+        </div>
+        <label class="btn btn-accent btn-sm" style="cursor:pointer;">
+          📁 Unggah MP3 / Audio HP
+          <input type="file" accept="audio/*" multiple class="hidden" onchange="handleLocalAudioFilesUpload(event)" />
+        </label>
+      </div>
       
-      <form onsubmit="searchMusicTracks(event)" style="display:flex;gap:8px;margin-bottom:14px;">
-        <input type="text" id="music-search-query" class="form-control" placeholder="Cari lagu atau artis..." required />
-        <button type="submit" class="btn btn-primary">Cari</button>
+      <form onsubmit="searchFullMusicTracks(event)" style="display:flex;gap:8px;margin-bottom:12px;">
+        <input type="text" id="music-search-query" class="form-control" placeholder="Cari judul lagu penuh / tempel link YouTube atau MP3..." required />
+        <button type="submit" class="btn btn-primary">Cari / Putar</button>
       </form>
 
       <div id="music-search-results">
-        ${musicSearchResults.length === 0 ? `<div style="font-size:0.83rem;color:var(--text-muted);">Masukkan kata kunci pencarian.</div>` :
+        ${musicSearchResults.length === 0 ? `<div style="font-size:0.82rem;color:var(--text-muted);">Cari judul lagu untuk memutar audio durasi penuh, atau tempel tautan YouTube / URL MP3 langsung di kolom atas.</div>` :
           musicSearchResults.map((tr, i) => `
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border-bottom:1px solid var(--border-subtle);">
               <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-                <img src="${tr.artwork}" style="width:44px;height:44px;border-radius:10px;object-fit:cover;" />
+                <img src="${tr.artwork || getDefaultAvatar(tr.title)}" style="width:44px;height:44px;border-radius:10px;object-fit:cover;" />
                 <div style="min-width:0;">
                   <div style="font-weight:700;font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(tr.title)}</div>
-                  <div style="font-size:0.75rem;color:var(--text-muted);">${escapeHtml(tr.artist)}</div>
+                  <div style="font-size:0.74rem;color:var(--text-muted);">${escapeHtml(tr.artist)} • <span style="color:var(--accent);font-weight:700;">${tr.durationLabel || 'Durasi Penuh'}</span></div>
                 </div>
               </div>
               <div style="display:flex;gap:6px;flex-shrink:0;">
-                <button class="btn btn-primary btn-sm" onclick="playSearchedTrack(${i})">▶ Putar</button>
+                <button class="btn btn-primary btn-sm" onclick="playSearchedTrack(${i})">▶ Putar Penuh</button>
                 <button class="btn btn-outline btn-sm" onclick="saveTrackToPlaylist(${i})">+ Playlist</button>
               </div>
             </div>
@@ -1539,15 +2191,15 @@ function renderMusicTab() {
     </div>
 
     <div class="card-box">
-      <h3 style="font-size:1.05rem;margin-bottom:10px;">Playlist (${musicPlaylist.length})</h3>
-      ${musicPlaylist.length === 0 ? `<div style="font-size:0.83rem;color:var(--text-muted);">Playlist kosong.</div>` :
+      <h3 style="font-size:1.05rem;margin-bottom:10px;">Playlist Tersimpan (${musicPlaylist.length})</h3>
+      ${musicPlaylist.length === 0 ? `<div style="font-size:0.83rem;color:var(--text-muted);">Playlist kosong. Tambahkan lagu dari pencarian atau unggah file audio HP.</div>` :
         musicPlaylist.map((tr, idx) => `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border-bottom:1px solid var(--border-subtle);">
             <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-              <img src="${tr.artwork}" style="width:40px;height:40px;border-radius:8px;object-fit:cover;" />
+              <img src="${tr.artwork || getDefaultAvatar(tr.title)}" style="width:40px;height:40px;border-radius:8px;object-fit:cover;" />
               <div style="min-width:0;">
                 <div style="font-weight:700;font-size:0.86rem;">${escapeHtml(tr.title)}</div>
-                <div style="font-size:0.74rem;color:var(--text-muted);">${escapeHtml(tr.artist)}</div>
+                <div style="font-size:0.74rem;color:var(--text-muted);">${escapeHtml(tr.artist)} • ${tr.durationLabel || 'Full'}</div>
               </div>
             </div>
             <div style="display:flex;gap:6px;">
@@ -1561,55 +2213,252 @@ function renderMusicTab() {
   `;
 }
 
-async function searchMusicTracks(e) {
+function handleLocalAudioFilesUpload(e) {
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+  files.forEach((file) => {
+    const objUrl = URL.createObjectURL(file);
+    const track = {
+      title: file.name.replace(/\.[^/.]+$/, ''),
+      artist: 'File Audio Lokal',
+      artwork: '',
+      type: 'audio',
+      audioUrl: objUrl,
+      durationLabel: 'Full Audio'
+    };
+    musicPlaylist.unshift(track);
+  });
+  // Simpan hanya track non-blob ke localStorage, sementara track aktif tetap bisa diputar selama sesi
+  const persistable = musicPlaylist.filter(t => !String(t.audioUrl).startsWith('blob:'));
+  localStorage.setItem('haura_music_playlist_v3', JSON.stringify(persistable));
+  renderActiveTab(false);
+  playFromPlaylist(0);
+}
+
+async function searchFullMusicTracks(e) {
   e.preventDefault();
   const q = document.getElementById('music-search-query').value.trim();
   if (!q) return;
-  const box = document.getElementById('music-search-results');
-  box.innerHTML = `<div style="font-size:0.85rem;color:var(--primary);font-weight:600;">Mencari...</div>`;
-  try {
-    const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=12`);
-    const data = await res.json();
-    musicSearchResults = (data.results || []).filter(r => r.previewUrl).map(r => ({
-      title: r.trackName,
-      artist: r.artistName,
-      artwork: r.artworkUrl100 || '',
-      audioUrl: r.previewUrl
-    }));
-  } catch (err) {
-    musicSearchResults = [];
+
+  // 1. Cek jika pengguna menempelkan URL YouTube langsung -> Putar durasi penuh via YouTube IFrame API
+  const ytId = extractYouTubeId(q);
+  if (ytId) {
+    const directTrack = {
+      title: 'YouTube Audio Stream (' + ytId + ')',
+      artist: 'YouTube Full Track',
+      artwork: `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`,
+      type: 'youtube',
+      youtubeId: ytId,
+      durationLabel: 'Durasi Penuh'
+    };
+    musicSearchResults = [directTrack];
+    renderActiveTab(false);
+    startAudioPlayback(directTrack);
+    return;
   }
+
+  // 2. Cek jika pengguna menempelkan tautan file MP3/OGG/M4A langsung
+  if (/^https?:\/\/.+\.(mp3|m4a|ogg|wav)(\?.*)?$/i.test(q)) {
+    const directAudio = {
+      title: decodeURIComponent(q.split('/').pop().split('?')[0] || 'Audio Stream'),
+      artist: 'Direct Audio URL',
+      artwork: '',
+      type: 'audio',
+      audioUrl: q,
+      durationLabel: 'Durasi Penuh'
+    };
+    musicSearchResults = [directAudio];
+    renderActiveTab(false);
+    startAudioPlayback(directAudio);
+    return;
+  }
+
+  const box = document.getElementById('music-search-results');
+  box.innerHTML = `<div style="font-size:0.85rem;color:var(--primary);font-weight:600;">Mencari lagu durasi penuh...</div>`;
+
+  let results = [];
+  // 3. Coba API Audius (Streaming musik gratis durasi penuh tanpa batas 30 detik)
+  try {
+    const audiusRes = await fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&app_name=HauraInstitute`);
+    if (audiusRes.ok) {
+      const audiusJson = await audiusRes.json();
+      if (audiusJson && Array.isArray(audiusJson.data) && audiusJson.data.length > 0) {
+        results = audiusJson.data.slice(0, 12).map(item => {
+          const secs = Number(item.duration || 0);
+          const mins = Math.floor(secs / 60);
+          const rem = String(secs % 60).padStart(2, '0');
+          return {
+            title: item.title,
+            artist: (item.user && item.user.name) ? item.user.name : 'Artist',
+            artwork: (item.artwork && (item.artwork['480x480'] || item.artwork['150x150'])) || '',
+            type: 'audio',
+            audioUrl: `https://discoveryprovider.audius.co/v1/tracks/${item.id}/stream?app_name=HauraInstitute`,
+            durationLabel: secs > 0 ? `${mins}:${rem} (Full)` : 'Durasi Penuh'
+          };
+        });
+      }
+    }
+  } catch (err) {}
+
+  // 4. Fallback ke Piped / Invidious public search jika Audius kosong agar tetap dapat durasi penuh
+  if (results.length === 0) {
+    try {
+      const pipedRes = await fetch(`https://pipedapi.kavin.rocks/search?q=${encodeURIComponent(q + ' audio')}&filter=music_songs`);
+      if (pipedRes.ok) {
+        const pipedJson = await pipedRes.json();
+        const items = pipedJson.items || [];
+        results = items.slice(0, 10).map(it => {
+          const vid = (it.url || '').replace('/watch?v=', '');
+          const secs = Number(it.duration || 0);
+          const mins = Math.floor(secs / 60);
+          const rem = String(secs % 60).padStart(2, '0');
+          return {
+            title: it.title || q,
+            artist: it.uploaderName || 'YouTube Music',
+            artwork: it.thumbnail || '',
+            type: 'youtube',
+            youtubeId: vid,
+            durationLabel: secs > 0 ? `${mins}:${rem} (Full)` : 'Durasi Penuh'
+          };
+        }).filter(x => x.youtubeId);
+      }
+    } catch (e2) {}
+  }
+
+  // 5. Fallback terakhir ke Jamendo / iTunes jika jaringan terbatas
+  if (results.length === 0) {
+    try {
+      const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=10`);
+      const data = await res.json();
+      results = (data.results || []).filter(r => r.previewUrl).map(r => ({
+        title: r.trackName,
+        artist: r.artistName,
+        artwork: r.artworkUrl100 || '',
+        type: 'audio',
+        audioUrl: r.previewUrl,
+        durationLabel: 'Preview'
+      }));
+    } catch (e3) {}
+  }
+
+  musicSearchResults = results;
   renderActiveTab(false);
 }
 
-function startAudioPlayback(track) {
+function ensureYouTubeIframeAPI() {
+  return new Promise((resolve) => {
+    if (window.YT && window.YT.Player) {
+      ytApiReady = true;
+      resolve();
+      return;
+    }
+    const existing = document.getElementById('yt-iframe-api-script');
+    if (!existing) {
+      const tag = document.createElement('script');
+      tag.id = 'yt-iframe-api-script';
+      tag.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(tag);
+    }
+    window.onYouTubeIframeAPIReady = () => {
+      ytApiReady = true;
+      resolve();
+    };
+    setTimeout(resolve, 2500);
+  });
+}
+
+function formatSecondsMMSS(sec) {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  const m = Math.floor(s / 60);
+  const r = String(s % 60).padStart(2, '0');
+  return `${String(m).padStart(2, '0')}:${r}`;
+}
+
+function startMusicProgressLoop(mode) {
+  if (musicProgressTimer) clearInterval(musicProgressTimer);
+  musicProgressTimer = setInterval(() => {
+    const timeEl = document.getElementById('mini-music-time');
+    if (!timeEl) return;
+    if (mode === 'audio') {
+      const audio = document.getElementById('bg-audio-player');
+      if (audio && !audio.paused) {
+        const cur = formatSecondsMMSS(audio.currentTime);
+        const dur = isFinite(audio.duration) ? formatSecondsMMSS(audio.duration) : '--:--';
+        timeEl.textContent = `${cur} / ${dur}`;
+      }
+    } else if (mode === 'youtube' && ytPlayerInstance && typeof ytPlayerInstance.getCurrentTime === 'function') {
+      const cur = formatSecondsMMSS(ytPlayerInstance.getCurrentTime());
+      const dur = formatSecondsMMSS(ytPlayerInstance.getDuration());
+      timeEl.textContent = `${cur} / ${dur}`;
+    }
+  }, 1000);
+}
+
+async function startAudioPlayback(track) {
   const audio = document.getElementById('bg-audio-player');
   const bar = document.getElementById('floating-music-bar');
   const disc = document.getElementById('music-disc-icon');
   const btn = document.getElementById('mini-play-pause-btn');
 
-  audio.src = track.audioUrl;
-  audio.play().then(() => {
-    isPlayingMusic = true;
-    bar.classList.remove('hidden');
-    disc.classList.remove('paused');
-    btn.textContent = '⏸';
-    document.getElementById('mini-music-title').textContent = track.title;
-    document.getElementById('mini-music-artist').textContent = track.artist;
+  // Hentikan pemutar sebelumnya
+  audio.pause();
+  if (ytPlayerInstance && typeof ytPlayerInstance.stopVideo === 'function') {
+    try { ytPlayerInstance.stopVideo(); } catch (e) {}
+  }
 
-    if ('mediaSession' in navigator) {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: track.title,
-        artist: track.artist,
-        album: DB.settings.appName,
-        artwork: track.artwork ? [{ src: track.artwork, sizes: '256x256', type: 'image/jpeg' }] : []
+  bar.classList.remove('hidden');
+  document.getElementById('mini-music-title').textContent = track.title;
+  document.getElementById('mini-music-artist').textContent = track.artist;
+
+  if (track.type === 'youtube' && track.youtubeId) {
+    await ensureYouTubeIframeAPI();
+    const ytHolder = document.getElementById('yt-hidden-container');
+    ytHolder.innerHTML = `<div id="yt-player-frame"></div>`;
+    if (window.YT && window.YT.Player) {
+      ytPlayerInstance = new window.YT.Player('yt-player-frame', {
+        height: '2',
+        width: '2',
+        videoId: track.youtubeId,
+        playerVars: { autoplay: 1, controls: 0, playsinline: 1 },
+        events: {
+          onReady: (ev) => {
+            ev.target.playVideo();
+            isPlayingMusic = true;
+            disc.classList.remove('paused');
+            btn.textContent = '⏸';
+            startMusicProgressLoop('youtube');
+          },
+          onStateChange: (ev) => {
+            if (ev.data === window.YT.PlayerState.ENDED) {
+              playNextTrack();
+            }
+          }
+        }
       });
-      navigator.mediaSession.setActionHandler('play', () => togglePlayPauseMusic());
-      navigator.mediaSession.setActionHandler('pause', () => togglePlayPauseMusic());
-      navigator.mediaSession.setActionHandler('nexttrack', () => playNextTrack());
-      navigator.mediaSession.setActionHandler('previoustrack', () => playPrevTrack());
     }
-  }).catch(() => {});
+  } else {
+    audio.src = track.audioUrl;
+    audio.onended = () => playNextTrack();
+    audio.play().then(() => {
+      isPlayingMusic = true;
+      disc.classList.remove('paused');
+      btn.textContent = '⏸';
+      startMusicProgressLoop('audio');
+    }).catch(() => {});
+  }
+
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: track.title,
+      artist: track.artist,
+      album: DB.settings.appName,
+      artwork: track.artwork ? [{ src: track.artwork, sizes: '256x256', type: 'image/jpeg' }] : []
+    });
+    navigator.mediaSession.setActionHandler('play', () => togglePlayPauseMusic());
+    navigator.mediaSession.setActionHandler('pause', () => togglePlayPauseMusic());
+    navigator.mediaSession.setActionHandler('nexttrack', () => playNextTrack());
+    navigator.mediaSession.setActionHandler('previoustrack', () => playPrevTrack());
+  }
 }
 
 function playSearchedTrack(index) {
@@ -1621,7 +2470,8 @@ function saveTrackToPlaylist(index) {
   const tr = musicSearchResults[index];
   if (!tr) return;
   musicPlaylist.push(tr);
-  localStorage.setItem('haura_music_playlist', JSON.stringify(musicPlaylist));
+  const persistable = musicPlaylist.filter(t => !String(t.audioUrl || '').startsWith('blob:'));
+  localStorage.setItem('haura_music_playlist_v3', JSON.stringify(persistable));
   renderActiveTab(false);
 }
 
@@ -1632,7 +2482,8 @@ function playFromPlaylist(idx) {
 
 function removeFromPlaylist(idx) {
   musicPlaylist.splice(idx, 1);
-  localStorage.setItem('haura_music_playlist', JSON.stringify(musicPlaylist));
+  const persistable = musicPlaylist.filter(t => !String(t.audioUrl || '').startsWith('blob:'));
+  localStorage.setItem('haura_music_playlist_v3', JSON.stringify(persistable));
   renderActiveTab(false);
 }
 
@@ -1640,6 +2491,23 @@ function togglePlayPauseMusic() {
   const audio = document.getElementById('bg-audio-player');
   const disc = document.getElementById('music-disc-icon');
   const btn = document.getElementById('mini-play-pause-btn');
+
+  if (ytPlayerInstance && typeof ytPlayerInstance.getPlayerState === 'function') {
+    const st = ytPlayerInstance.getPlayerState();
+    if (st === 1) {
+      ytPlayerInstance.pauseVideo();
+      isPlayingMusic = false;
+      disc.classList.add('paused');
+      btn.textContent = '▶';
+    } else {
+      ytPlayerInstance.playVideo();
+      isPlayingMusic = true;
+      disc.classList.remove('paused');
+      btn.textContent = '⏸';
+    }
+    return;
+  }
+
   if (!audio.src) return;
   if (audio.paused) {
     audio.play();
@@ -1667,7 +2535,7 @@ function playPrevTrack() {
 }
 
 // ==========================================================================
-// 10. TAB: MODUL & BUKU DIGITAL
+// 13. TAB: MODUL & BUKU DIGITAL
 // ==========================================================================
 function renderBooksTab() {
   const books = DB.books || [];
@@ -1723,127 +2591,153 @@ function printSingleBook(bookId) {
 }
 
 // ==========================================================================
-// 11. TAB: SERTIFIKAT
+// 14. FITUR BARU 5: SERTIFIKAT (UKURAN A5/A4/F4, BG MANUAL, FOTO 3X4 + BARCODE DI TENGAH PENANDA TANGAN)
 // ==========================================================================
-function buildCertificateHTML(userObj) {
+let selectedCertSizeOverride = ''; // Kosong = ikut pengaturan default admin
+
+function buildCertificateHTML(userObj, paperSizeOverride = '') {
   const s = DB.settings;
+  const paperSize = (paperSizeOverride || selectedCertSizeOverride || s.certPaperSize || 'A4').toUpperCase();
+  const sizeClass = paperSize === 'F4' ? 'size-f4' : (paperSize === 'A5' ? 'size-a5' : 'size-a4');
+
   const trn = DB.trainings.find(t => t.id === userObj.trainingId) || DB.trainings[0] || { title: 'Pelatihan Kompetensi Klinis', competencies: [] };
+  const progTitle = userObj.trainingTitle || trn.title;
+  const competenciesList = Array.isArray(userObj.competencies) && userObj.competencies.length > 0
+    ? userObj.competencies
+    : (trn.competencies || []);
+
   const verifyUrl = `${window.location.href.split('?')[0].split('#')[0]}?verify=${encodeURIComponent(userObj.certNumber || userObj.id)}`;
-  const qrSvg = generateQRCodeSVG(verifyUrl, 96);
+  const qrSize = paperSize === 'A5' ? 76 : 98;
+  const qrSvg = generateQRCodeSVG(verifyUrl, qrSize);
+
+  const bgStyle = s.certBgUrl
+    ? `background-image: linear-gradient(rgba(255,255,255,0.88), rgba(255,255,255,0.90)), url('${s.certBgUrl}');`
+    : '';
+
+  const photoHtml = userObj.photoUrl
+    ? `<img src="${userObj.photoUrl}" alt="Pas Foto 3x4" />`
+    : `<div class="cert-photo-3x4-placeholder">PAS FOTO<br/>3 x 4</div>`;
 
   return `
-    <div class="certificate-sheet page-break">
+    <div class="certificate-sheet ${sizeClass} page-break" style="${bgStyle}">
       <div class="cert-watermark">${escapeHtml(s.appName)}</div>
       
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:10px;position:relative;z-index:2;">
         <div style="display:flex;align-items:center;gap:12px;">
-          ${s.logoUrl ? `<img src="${s.logoUrl}" style="width:64px;height:64px;object-fit:contain;" />` : `<div style="width:58px;height:58px;border-radius:14px;background:#0f4c81;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.3rem;">HI</div>`}
+          ${s.logoUrl ? `<img src="${s.logoUrl}" style="width:58px;height:58px;object-fit:contain;" />` : `<div style="width:52px;height:52px;border-radius:12px;background:#0f4c81;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.2rem;">HI</div>`}
           <div style="text-align:left;">
-            <div style="font-weight:800;font-size:1.05rem;color:#0f4c81;text-transform:uppercase;">${escapeHtml(s.companyName)}</div>
-            <div style="font-size:0.75rem;color:#475569;">${escapeHtml(s.address)}</div>
+            <div style="font-weight:800;font-size:1rem;color:#0f4c81;text-transform:uppercase;">${escapeHtml(s.companyName)}</div>
+            <div style="font-size:0.72rem;color:#475569;">${escapeHtml(s.address)}</div>
           </div>
         </div>
         ${(s.partnerEnabled && s.partnerLogo) ? `
           <div style="text-align:right;">
-            <img src="${s.partnerLogo}" style="height:58px;object-fit:contain;" />
-            <div style="font-size:0.7rem;color:#475569;font-weight:700;">Mitra: ${escapeHtml(s.partnerName)}</div>
+            <img src="${s.partnerLogo}" style="height:52px;object-fit:contain;" />
+            <div style="font-size:0.68rem;color:#475569;font-weight:700;">Mitra: ${escapeHtml(s.partnerName)}</div>
           </div>
         ` : ''}
       </div>
 
-      <hr style="border:none;border-top:2px solid #0f4c81;margin:10px 0 18px;" />
+      <hr style="border:none;border-top:2px solid #0f4c81;margin:8px 0 14px;" />
 
-      <div style="text-align:center;">
-        <h1 style="font-size:1.65rem;color:#0f4c81;letter-spacing:0.06em;margin-bottom:4px;">${escapeHtml(s.certTitle)}</h1>
-        <div style="font-size:0.9rem;font-weight:700;color:#0d9488;margin-bottom:16px;">Nomor: ${escapeHtml(userObj.certNumber || '-')}</div>
+      <div style="text-align:center;position:relative;z-index:2;">
+        <h1 style="font-size:1.55rem;color:#0f4c81;letter-spacing:0.05em;margin-bottom:4px;">${escapeHtml(s.certTitle)}</h1>
+        <div style="font-size:0.86rem;font-weight:700;color:#0d9488;margin-bottom:12px;">Nomor: ${escapeHtml(userObj.certNumber || '-')}</div>
 
-        <p style="font-size:0.92rem;color:#334155;margin-bottom:8px;">${escapeHtml(s.certIntro)}</p>
-        <div style="font-size:1.6rem;font-weight:800;color:#0f172a;border-bottom:2px solid #cbd5e1;display:inline-block;padding:4px 28px;margin-bottom:8px;">
+        <p style="font-size:0.88rem;color:#334155;margin-bottom:6px;">${escapeHtml(s.certIntro)}</p>
+        <div style="font-size:1.5rem;font-weight:800;color:#0f172a;border-bottom:2px solid #cbd5e1;display:inline-block;padding:3px 26px;margin-bottom:6px;">
           ${escapeHtml(userObj.fullName)}
         </div>
-        <div style="font-size:0.82rem;color:#475569;margin-bottom:14px;">
+        <div style="font-size:0.78rem;color:#475569;margin-bottom:10px;">
           NIK/NIM/STR: <strong>${escapeHtml(userObj.nik || '-')}</strong> | Instansi: <strong>${escapeHtml(userObj.institution || '-')}</strong> | ${escapeHtml(userObj.angkatan || '')}
         </div>
 
-        <p style="font-size:0.9rem;color:#1e293b;max-width:720px;margin:0 auto 10px;line-height:1.6;">
+        <p style="font-size:0.86rem;color:#1e293b;max-width:740px;margin:0 auto 8px;line-height:1.5;">
           ${escapeHtml(s.certBody)}
         </p>
-        <div style="font-size:1.05rem;font-weight:800;color:#0f4c81;margin-bottom:18px;">
-          "${escapeHtml(trn.title)}"
+        <div style="font-size:1rem;font-weight:800;color:#0f4c81;margin-bottom:14px;">
+          "${escapeHtml(progTitle)}"
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:end;margin-top:18px;text-align:center;">
+      <!-- AREA PENANDA TANGAN KIRI, FOTO 3x4 + BARCODE DI TENGAH, DAN PENANDA TANGAN KANAN -->
+      <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:end;margin-top:12px;text-align:center;position:relative;z-index:2;">
         <div>
-          <div style="font-size:0.82rem;color:#334155;">Mengetahui,</div>
-          <div style="font-size:0.84rem;font-weight:700;">${escapeHtml(s.certLeftRole)}</div>
-          ${s.certLeftSign ? `<img src="${s.certLeftSign}" class="cert-sig-img" />` : `<div style="height:54px;"></div>`}
-          <div style="font-size:0.88rem;font-weight:800;text-decoration:underline;">${escapeHtml(s.certLeftName)}</div>
+          <div style="font-size:0.78rem;color:#334155;">Mengetahui,</div>
+          <div style="font-size:0.82rem;font-weight:700;">${escapeHtml(s.certLeftRole)}</div>
+          ${s.certLeftSign ? `<img src="${s.certLeftSign}" class="cert-sig-img" />` : `<div style="height:50px;"></div>`}
+          <div style="font-size:0.84rem;font-weight:800;text-decoration:underline;">${escapeHtml(s.certLeftName)}</div>
         </div>
 
-        <div style="text-align:center;">
-          ${qrSvg}
-          <div style="font-size:0.65rem;color:#059669;font-weight:800;margin-top:3px;">VERIFIKASI RESMI</div>
+        <!-- TENGAH: PAS FOTO 3X4 & BARCODE VALIDASI BERDAMPINGAN -->
+        <div style="display:flex;align-items:center;justify-content:center;gap:10px;padding:4px 8px;">
+          <div class="cert-photo-3x4-box" style="${paperSize === 'A5' ? 'width:66px;height:88px;' : ''}">
+            ${photoHtml}
+          </div>
+          <div style="text-align:center;">
+            ${qrSvg}
+            <div style="font-size:0.62rem;color:#059669;font-weight:800;margin-top:3px;">SCAN VALIDASI</div>
+          </div>
         </div>
 
         <div>
-          <div style="font-size:0.82rem;color:#334155;">${escapeHtml(s.certCity)}, ${escapeHtml(s.certDate)}</div>
-          <div style="font-size:0.84rem;font-weight:700;">${escapeHtml(s.certRightRole)}</div>
-          ${s.certRightSign ? `<img src="${s.certRightSign}" class="cert-sig-img" />` : `<div style="height:54px;"></div>`}
-          <div style="font-size:0.88rem;font-weight:800;text-decoration:underline;">${escapeHtml(s.certRightName)}</div>
+          <div style="font-size:0.78rem;color:#334155;">${escapeHtml(s.certCity)}, ${escapeHtml(s.certDate)}</div>
+          <div style="font-size:0.82rem;font-weight:700;">${escapeHtml(s.certRightRole)}</div>
+          ${s.certRightSign ? `<img src="${s.certRightSign}" class="cert-sig-img" />` : `<div style="height:50px;"></div>`}
+          <div style="font-size:0.84rem;font-weight:800;text-decoration:underline;">${escapeHtml(s.certRightName)}</div>
         </div>
       </div>
 
       ${s.partnerEnabled ? `
-        <div style="margin-top:16px;padding-top:12px;border-top:1px dashed #cbd5e1;text-align:center;">
-          <div style="font-size:0.78rem;color:#475569;">Mitra Penyelenggara: <strong>${escapeHtml(s.partnerName)}</strong></div>
-          <div style="font-size:0.82rem;font-weight:700;">${escapeHtml(s.partnerSignRole)}</div>
-          ${s.partnerSignImg ? `<img src="${s.partnerSignImg}" class="cert-sig-img" />` : `<div style="height:40px;"></div>`}
-          <div style="font-size:0.85rem;font-weight:800;text-decoration:underline;">${escapeHtml(s.partnerSignName)}</div>
+        <div style="margin-top:12px;padding-top:10px;border-top:1px dashed #cbd5e1;text-align:center;position:relative;z-index:2;">
+          <div style="font-size:0.74rem;color:#475569;">Mitra Penyelenggara: <strong>${escapeHtml(s.partnerName)}</strong> — ${escapeHtml(s.partnerSignRole)}</div>
+          ${s.partnerSignImg ? `<img src="${s.partnerSignImg}" style="height:40px;object-fit:contain;margin:2px auto;display:block;" />` : `<div style="height:28px;"></div>`}
+          <div style="font-size:0.8rem;font-weight:800;text-decoration:underline;">${escapeHtml(s.partnerSignName)}</div>
         </div>
       ` : ''}
     </div>
 
-    <div class="certificate-sheet">
-      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f4c81;padding-bottom:10px;margin-bottom:16px;">
+    <!-- HALAMAN 2: TRANSKRIP UNIT KOMPETENSI -->
+    <div class="certificate-sheet ${sizeClass}" style="${bgStyle}">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f4c81;padding-bottom:8px;margin-bottom:14px;">
         <div>
-          <h3 style="color:#0f4c81;margin:0;">DAFTAR UNIT KOMPETENSI</h3>
-          <div style="font-size:0.82rem;color:#475569;">Nomor Sertifikat: <strong>${escapeHtml(userObj.certNumber || '-')}</strong></div>
+          <h3 style="color:#0f4c81;margin:0;font-size:1.05rem;">DAFTAR UNIT KOMPETENSI</h3>
+          <div style="font-size:0.78rem;color:#475569;">Nomor Sertifikat: <strong>${escapeHtml(userObj.certNumber || '-')}</strong></div>
         </div>
-        <div style="text-align:right;font-size:0.82rem;">
+        <div style="text-align:right;font-size:0.78rem;">
           <strong>${escapeHtml(userObj.fullName)}</strong><br/>
-          ${escapeHtml(trn.title)}
+          ${escapeHtml(progTitle)}
         </div>
       </div>
 
-      <table style="width:100%;border-collapse:collapse;font-size:0.86rem;margin-bottom:20px;">
+      <table style="width:100%;border-collapse:collapse;font-size:0.82rem;margin-bottom:16px;background:rgba(255,255,255,0.92);">
         <thead>
           <tr style="background:#0f4c81;color:#ffffff;">
-            <th style="padding:9px;border:1px solid #0f4c81;width:45px;text-align:center;">No</th>
-            <th style="padding:9px;border:1px solid #0f4c81;text-align:left;">Unit Kompetensi</th>
-            <th style="padding:9px;border:1px solid #0f4c81;width:130px;text-align:center;">Predikat</th>
+            <th style="padding:7px;border:1px solid #0f4c81;width:42px;text-align:center;">No</th>
+            <th style="padding:7px;border:1px solid #0f4c81;text-align:left;">Unit Kompetensi</th>
+            <th style="padding:7px;border:1px solid #0f4c81;width:120px;text-align:center;">Predikat</th>
           </tr>
         </thead>
         <tbody>
-          ${(trn.competencies || []).map((comp, idx) => `
+          ${competenciesList.map((comp, idx) => `
             <tr>
-              <td style="padding:8px;border:1px solid #cbd5e1;text-align:center;">${idx + 1}</td>
-              <td style="padding:8px;border:1px solid #cbd5e1;">${escapeHtml(comp)}</td>
-              <td style="padding:8px;border:1px solid #cbd5e1;text-align:center;font-weight:700;color:#059669;">KOMPETEN</td>
+              <td style="padding:6px 8px;border:1px solid #cbd5e1;text-align:center;">${idx + 1}</td>
+              <td style="padding:6px 8px;border:1px solid #cbd5e1;">${escapeHtml(comp)}</td>
+              <td style="padding:6px 8px;border:1px solid #cbd5e1;text-align:center;font-weight:700;color:#059669;">KOMPETEN</td>
             </tr>
           `).join('')}
         </tbody>
       </table>
 
-      <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:24px;">
-        <div style="font-size:0.78rem;color:#475569;max-width:440px;">
-          Lampiran resmi ini merupakan bagian tidak terpisahkan dari sertifikat utama.
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:16px;">
+        <div style="font-size:0.75rem;color:#475569;max-width:440px;">
+          Lampiran resmi ini merupakan bagian tidak terpisahkan dari sertifikat utama (${paperSize}).
         </div>
         <div style="text-align:center;">
-          <div style="font-size:0.82rem;">${escapeHtml(s.certCity)}, ${escapeHtml(s.certDate)}</div>
-          <div style="font-size:0.84rem;font-weight:700;">${escapeHtml(s.certLeftRole)}</div>
-          ${s.certLeftSign ? `<img src="${s.certLeftSign}" class="cert-sig-img" />` : `<div style="height:48px;"></div>`}
-          <div style="font-size:0.86rem;font-weight:800;text-decoration:underline;">${escapeHtml(s.certLeftName)}</div>
+          <div style="font-size:0.78rem;">${escapeHtml(s.certCity)}, ${escapeHtml(s.certDate)}</div>
+          <div style="font-size:0.8rem;font-weight:700;">${escapeHtml(s.certLeftRole)}</div>
+          ${s.certLeftSign ? `<img src="${s.certLeftSign}" class="cert-sig-img" />` : `<div style="height:44px;"></div>`}
+          <div style="font-size:0.82rem;font-weight:800;text-decoration:underline;">${escapeHtml(s.certLeftName)}</div>
         </div>
       </div>
     </div>
@@ -1863,27 +2757,209 @@ function renderCertificateTab() {
     `;
   }
 
+  const activeSize = selectedCertSizeOverride || DB.settings.certPaperSize || 'A4';
+
   return `
     <div class="card-box">
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;">
-        <h3 style="font-size:1.08rem;">Sertifikat Kompetensi</h3>
-        <button class="btn btn-primary" onclick="printUserCertificate('${currentUser.id}')">Cetak / Unduh PDF</button>
+        <div>
+          <h3 style="font-size:1.08rem;">Sertifikat Kompetensi</h3>
+          <div style="font-size:0.76rem;color:var(--text-muted);">Ukuran aktif: <strong>${activeSize}</strong></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <select class="form-control" style="width:auto;padding:6px 10px;font-size:0.82rem;" onchange="selectedCertSizeOverride=this.value;renderActiveTab(false);">
+            <option value="A5" ${activeSize === 'A5' ? 'selected' : ''}>Ukuran A5</option>
+            <option value="A4" ${activeSize === 'A4' ? 'selected' : ''}>Ukuran A4</option>
+            <option value="F4" ${activeSize === 'F4' ? 'selected' : ''}>Ukuran F4</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="printUserCertificate('${currentUser.id}', '${activeSize}')">🖨️ Cetak / PDF (${activeSize})</button>
+        </div>
       </div>
-      ${buildCertificateHTML(currentUser)}
+      ${buildCertificateHTML(currentUser, activeSize)}
     </div>
   `;
 }
 
-function printUserCertificate(userId) {
-  const target = DB.users.find(u => u.id === userId) || currentUser;
+function injectDynamicPrintPageRule(paperSize) {
+  let styleEl = document.getElementById('dynamic-cert-page-style');
+  if (!styleEl) {
+    styleEl = document.createElement('style');
+    styleEl.id = 'dynamic-cert-page-style';
+    document.head.appendChild(styleEl);
+  }
+  const sizeCss = paperSize === 'F4' ? '330mm 215mm' : (paperSize === 'A5' ? 'A5 landscape' : 'A4 landscape');
+  styleEl.textContent = `@media print { @page { size: ${sizeCss}; margin: 4mm; } }`;
+}
+
+function printUserCertificate(userId, sizeOverride = '') {
+  const target = DB.users.find(u => u.id === userId) || (DB.manual_certs || []).find(m => m.id === userId) || currentUser;
+  const size = (sizeOverride || selectedCertSizeOverride || DB.settings.certPaperSize || 'A4').toUpperCase();
+  injectDynamicPrintPageRule(size);
+
   const pa = document.getElementById('print-area');
   pa.classList.remove('hidden');
-  pa.innerHTML = buildCertificateHTML(target);
+  pa.innerHTML = buildCertificateHTML(target, size);
   setTimeout(() => { window.print(); pa.classList.add('hidden'); }, 250);
 }
 
+// MENU KHUSUS ADMIN: INPUT DATA PESERTA SERTIFIKAT SECARA MANUAL (TANPA AKUN)
+function renderAdminManualCertTab() {
+  if (!requireAdmin()) return '';
+  const activeSize = selectedCertSizeOverride || DB.settings.certPaperSize || 'A4';
+
+  return `
+    <div class="card-box">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+        <div>
+          <h3 style="font-size:1.12rem;">Input Data Peserta Sertifikat Manual</h3>
+          <div style="font-size:0.78rem;color:var(--text-muted);">Khusus bagi peserta yang tidak membuat akun portal agar tetap mendapatkan sertifikat resmi ber-barcode & foto 3x4</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:0.8rem;font-weight:700;">Ukuran Cetak:</span>
+          <select class="form-control" style="width:auto;padding:6px 10px;" onchange="selectedCertSizeOverride=this.value;renderActiveTab(false);">
+            <option value="A5" ${activeSize === 'A5' ? 'selected' : ''}>A5</option>
+            <option value="A4" ${activeSize === 'A4' ? 'selected' : ''}>A4</option>
+            <option value="F4" ${activeSize === 'F4' ? 'selected' : ''}>F4</option>
+          </select>
+        </div>
+      </div>
+
+      <form onsubmit="saveManualCertificateParticipant(event)">
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Nama Lengkap & Gelar Peserta</label>
+            <input type="text" id="mc-name" class="form-control" required placeholder="Contoh: Ns. Budi Santoso, S.Kep." />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nomor Sertifikat</label>
+            <input type="text" id="mc-number" class="form-control" required value="${String((DB.manual_certs || []).length + DB.users.length).padStart(3, '0')}/${escapeHtml(DB.settings.certPrefix)}" />
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="form-group">
+            <label class="form-label">NIK / NIM / No. STR</label>
+            <input type="text" id="mc-nik" class="form-control" placeholder="Opsional" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Asal Instansi / Kampus</label>
+            <input type="text" id="mc-inst" class="form-control" placeholder="Contoh: RSUD Provinsi NTB" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Angkatan / Gelombang</label>
+            <input type="text" id="mc-batch" class="form-control" value="Angkatan Khusus" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Program Pelatihan</label>
+            <select id="mc-training" class="form-control">
+              ${DB.trainings.map(t => `<option value="${t.id}">${escapeHtml(t.title)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Pas Foto 3x4 (Kosongkan jika ingin kotak foto manual)</label>
+            <input type="file" id="mc-photo" accept="image/*" class="form-control" />
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">+ Simpan & Terbitkan Sertifikat Manual</button>
+      </form>
+    </div>
+
+    <div class="card-box">
+      <h4 style="margin-bottom:10px;">Daftar Penerima Sertifikat Manual (${(DB.manual_certs || []).length})</h4>
+      ${(DB.manual_certs || []).length === 0 ? `<p style="font-size:0.84rem;color:var(--text-muted);">Belum ada data peserta sertifikat manual.</p>` :
+        `<div class="table-responsive">
+          <table class="data-table">
+            <thead><tr><th>Foto</th><th>Nama Peserta</th><th>No. Sertifikat</th><th>Instansi</th><th>Aksi</th></tr></thead>
+            <tbody>
+              ${(DB.manual_certs || []).map(m => `
+                <tr>
+                  <td>
+                    ${m.photoUrl
+                      ? `<img src="${m.photoUrl}" style="width:36px;height:48px;object-fit:cover;border-radius:4px;border:1px solid #cbd5e1;" />`
+                      : `<span class="badge badge-warning">Kotak 3x4</span>`}
+                  </td>
+                  <td><strong>${escapeHtml(m.fullName)}</strong><br/><span style="font-size:0.74rem;color:var(--text-muted);">${escapeHtml(m.angkatan || '')}</span></td>
+                  <td><strong>${escapeHtml(m.certNumber)}</strong></td>
+                  <td>${escapeHtml(m.institution || '-')}</td>
+                  <td>
+                    <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                      <button class="btn btn-outline btn-sm" onclick="previewManualCertificateModal('${m.id}')">👁️ Lihat</button>
+                      <button class="btn btn-primary btn-sm" onclick="printUserCertificate('${m.id}', '${activeSize}')">🖨️ Cetak (${activeSize})</button>
+                      <button class="btn btn-danger btn-sm" onclick="deleteManualCertificate('${m.id}')">✕</button>
+                    </div>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>`
+      }
+    </div>
+  `;
+}
+
+async function saveManualCertificateParticipant(e) {
+  e.preventDefault();
+  let photoData = '';
+  const photoInput = document.getElementById('mc-photo');
+  if (photoInput && photoInput.files && photoInput.files[0]) {
+    photoData = await compressImageFile(photoInput.files[0], 360, 0.8);
+  }
+
+  const trnId = document.getElementById('mc-training').value;
+  const trn = DB.trainings.find(t => t.id === trnId) || DB.trainings[0];
+
+  const entry = {
+    id: 'mcert-' + Date.now(),
+    fullName: document.getElementById('mc-name').value.trim(),
+    certNumber: document.getElementById('mc-number').value.trim(),
+    nik: document.getElementById('mc-nik').value.trim(),
+    institution: document.getElementById('mc-inst').value.trim(),
+    angkatan: document.getElementById('mc-batch').value.trim(),
+    trainingId: trnId,
+    trainingTitle: trn ? trn.title : '',
+    photoUrl: photoData,
+    certPublished: true,
+    createdAt: new Date().toISOString()
+  };
+
+  DB.manual_certs = DB.manual_certs || [];
+  DB.manual_certs.unshift(entry);
+  syncCollection('manual_certs');
+  renderActiveTab(false);
+}
+
+function previewManualCertificateModal(id) {
+  const target = (DB.manual_certs || []).find(m => m.id === id);
+  if (!target) return;
+  const size = selectedCertSizeOverride || DB.settings.certPaperSize || 'A4';
+  showModal(`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3>Pratinjau Sertifikat (${size})</h3>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-primary btn-sm" onclick="printUserCertificate('${target.id}', '${size}')">🖨️ Cetak</button>
+        <button class="btn btn-outline btn-sm" onclick="closeModal()">Tutup</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto;">
+      ${buildCertificateHTML(target, size)}
+    </div>
+  `);
+}
+
+function deleteManualCertificate(id) {
+  if (!confirm('Hapus data sertifikat manual ini?')) return;
+  DB.manual_certs = (DB.manual_certs || []).filter(m => m.id !== id);
+  syncCollection('manual_certs');
+  renderActiveTab(false);
+}
+
 // ==========================================================================
-// 12. TAB: ID CARD
+// 15. TAB: ID CARD
 // ==========================================================================
 function buildIdCardHTML(userObj) {
   const s = DB.settings;
@@ -1968,7 +3044,7 @@ function printUserIdCard(userId) {
 }
 
 // ==========================================================================
-// 13. TAB: PELATIHAN & EVALUASI
+// 16. TAB: PELATIHAN & EVALUASI
 // ==========================================================================
 function renderTrainingsTab() {
   return `
@@ -2084,8 +3160,74 @@ function submitExamAnswers(e, trainingId) {
 }
 
 // ==========================================================================
-// 14. TAB: TELENURSING
+// 17. FITUR BARU 4: TELENURSING DENGAN REKOMENDASI OTOMATIS GOOGLE AI / CLINICAL ENGINE
 // ==========================================================================
+function generateBuiltInClinicalAiRecommendation(fmt, patient, details) {
+  const txt = `${patient} ${details}`.toLowerCase();
+  const advices = [];
+
+  // Analisis tanda bahaya & sistem organ berdasarkan laporan SOAP/SBAR
+  if (/(sesak|dyspnea|spo2|saturasi|napas|asma|ppok|wheezing|ronkhi|batuk)/.test(txt)) {
+    advices.push('• Manajemen Jalan Napas & Oksigenasi: Posisikan pasien Semi-Fowler atau High-Fowler (45–90°), pantau SpO2, frekuensi & pola napas, auskultasi suara napas, dan kolaborasikan pemberian oksigen sesuai target saturasi.');
+  }
+  if (/(demam|febris|hipertermia|suhu|38|39|40|menggigil|infeksi)/.test(txt)) {
+    advices.push('• Termoregulasi & Kontrol Infeksi: Pantau suhu tubuh tiap 2 jam, anjurkan hidrasi adekuat, berikan kompres hangat pada lipatan aksila/inguinal, serta evaluasi tanda infeksi lokal maupun sistemik.');
+  }
+  if (/(nyeri|pain|skala|vas|nrs|post-op|post op|operasi|luka|hecting|jahitan|pus|eksudat)/.test(txt)) {
+    advices.push('• Manajemen Nyeri & Perawatan Luka (TIME): Kaji skala nyeri (PQRST), ajarkan teknik relaksasi napas dalam, dan lakukan perawatan luka teknik steril dengan mempertahankan kelembapan seimbang (moist wound healing).');
+  }
+  if (/(tensi|td |hipertensi|hipotensi|syok|nadi|takikardi|bradikardi|pusing|lemas|dehidrasi|muntah|diare|infus)/.test(txt)) {
+    advices.push('• Stabilisasi Hemodinamik & Cairan: Pantau Tekanan Darah, MAP, Nadi, CRT (< 2 detik), dan balance cairan (intake-output); pastikan kepatenan akses intravena.');
+  }
+  if (/(gula|glukosa|dm|diabetes|hipoglikemia|hiperglikemia|insulin)/.test(txt)) {
+    advices.push('• Pemantauan Glikemik: Lakukan pemeriksaan GDS serial dan waspadai tanda hipoglikemia (keringat dingin, tremor, penurunan kesadaran).');
+  }
+
+  if (advices.length === 0) {
+    advices.push('• Monitoring Tanda Vital Berkala: Ukur TD, Nadi, RR, Suhu, dan SpO2 setiap 15–30 menit serta observasi perubahan tingkat kesadaran (GCS).');
+    advices.push('• Keselamatan Pasien & Dokumentasi: Pastikan kepatenan akses vaskular/obat, cegah risiko jatuh, dan catat setiap respons intervensi keperawatan.');
+  }
+
+  return (
+    `Rekomendasi Klinis Otomatis (${fmt}) untuk ${patient}:\n` +
+    advices.join('\n') +
+    `\n\nCatatan Kolaborasi: ${DB.settings.telenursingDefaultReply}`
+  );
+}
+
+async function fetchGoogleGeminiTelenursingAdvice(fmt, patient, details) {
+  const fallbackAdvice = generateBuiltInClinicalAiRecommendation(fmt, patient, details);
+  if (!GEMINI_API_KEY) {
+    return fallbackAdvice;
+  }
+
+  try {
+    const prompt = `Anda adalah asisten klinis keperawatan (Ners Spesialis) pada portal Haura Institute.
+Berdasarkan laporan dokumentasi ${fmt} berikut:
+Pasien: ${patient}
+Data Klinis:
+${details}
+
+Berikan rekomendasi asuhan keperawatan mandiri dan kolaboratif awal yang ringkas, terstruktur dalam poin-poin praktis (monitoring tanda vital, intervensi keperawatan prioritas, dan tanda bahaya yang harus diwaspadai) sambil menunggu konfirmasi langsung Ners Spesialis/Dokter. Gunakan bahasa Indonesia medis yang jelas.`;
+
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }]
+      })
+    });
+    const data = await res.json();
+    const aiText = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0]
+      ? data.candidates[0].content.parts[0].text
+      : '';
+    if (aiText && aiText.trim()) {
+      return aiText.trim();
+    }
+  } catch (e) {}
+  return fallbackAdvice;
+}
+
 function renderTelenursingTab() {
   const s = DB.settings;
   const hasAccess = currentUser.role === 'admin' || currentUser.telenursingActive === true;
@@ -2095,9 +3237,9 @@ function renderTelenursingTab() {
     return `
       <div class="card-box" style="text-align:center;padding:32px 20px;">
         <span class="badge badge-info" style="margin-bottom:8px;">ENTERPRISE</span>
-        <h3 style="font-size:1.2rem;margin-bottom:8px;">Konsultasi Klinis Telenursing</h3>
+        <h3 style="font-size:1.2rem;margin-bottom:8px;">Konsultasi Klinis Telenursing + AI</h3>
         <p style="font-size:0.86rem;color:var(--text-muted);max-width:480px;margin:0 auto 16px;">
-          Konsultasi kasus klinis terstruktur berbasis standar SOAP & SBAR bersama Ners Spesialis.
+          Konsultasi kasus klinis terstruktur berbasis standar SOAP & SBAR dilengkapi rekomendasi klinis AI otomatis sambil menunggu respons Ners Spesialis.
         </p>
         <div style="font-size:1.2rem;font-weight:800;color:var(--primary);margin-bottom:16px;">
           Biaya Aktivasi: Rp ${formatRupiah(s.telenursingFee)}
@@ -2114,7 +3256,10 @@ function renderTelenursingTab() {
   return `
     <div class="card-box">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
-        <h3 style="font-size:1.08rem;">Konsultasi Telenursing</h3>
+        <div>
+          <h3 style="font-size:1.08rem;">Konsultasi Telenursing & AI</h3>
+          <div style="font-size:0.75rem;color:var(--text-muted);">Rekomendasi klinis AI muncul otomatis setelah laporan dikirim</div>
+        </div>
         <span class="badge badge-success">Aktif</span>
       </div>
 
@@ -2146,28 +3291,52 @@ function renderTelenursingTab() {
           <div class="form-group"><label class="form-label">P — Plan</label><textarea id="soap-p" class="form-control" rows="2"></textarea></div>
         </div>
 
-        <button type="submit" class="btn btn-primary">Kirim Konsultasi</button>
+        <button type="submit" id="tele-submit-btn" class="btn btn-primary">Kirim & Dapatkan Rekomendasi AI</button>
       </form>
     </div>
 
     <div class="card-box">
-      <h3 style="font-size:1.05rem;margin-bottom:10px;">Riwayat Konsultasi</h3>
-      ${myConsults.length === 0 ? `<p style="font-size:0.83rem;color:var(--text-muted);">Belum ada riwayat.</p>` :
+      <h3 style="font-size:1.05rem;margin-bottom:10px;">Riwayat Konsultasi & Rekomendasi AI</h3>
+      ${myConsults.length === 0 ? `<p style="font-size:0.83rem;color:var(--text-muted);">Belum ada riwayat konsultasi.</p>` :
         myConsults.map(c => `
           <div style="background:var(--bg-card-subtle);padding:14px;border-radius:14px;margin-bottom:12px;border:1px solid var(--border-subtle);">
-            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
               <strong>[${c.format}] ${escapeHtml(c.patient)}</strong>
               <span style="font-size:0.74rem;color:var(--text-muted);">${c.date}</span>
             </div>
             <div style="font-size:0.83rem;white-space:pre-line;margin-bottom:10px;">${escapeHtml(c.details)}</div>
-            <div style="background:rgba(13,148,136,0.1);border-left:4px solid var(--accent);padding:10px;border-radius:8px;font-size:0.83rem;">
-              <strong>Arahan Klinis:</strong><br/>${escapeHtml(c.autoReply)}
+            <div class="ai-telenursing-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <strong style="color:var(--primary);font-size:0.84rem;">✨ Rekomendasi Klinis AI (Sambil Menunggu Jawaban Admin)</strong>
+                <span class="badge badge-info">Otomatis</span>
+              </div>
+              <div style="font-size:0.83rem;white-space:pre-line;line-height:1.55;">${escapeHtml(c.autoReply)}</div>
             </div>
+            ${c.adminReply ? `
+              <div style="background:rgba(5,150,105,0.12);border-left:4px solid var(--success);padding:10px;border-radius:8px;font-size:0.83rem;margin-top:8px;">
+                <strong>Jawaban Ners Spesialis / Admin:</strong><br/>${escapeHtml(c.adminReply)}
+              </div>
+            ` : ''}
+            ${currentUser.role === 'admin' ? `
+              <div style="margin-top:8px;text-align:right;">
+                <button class="btn btn-outline btn-sm" onclick="replyConsultAsAdmin('${c.id}')">Balas sebagai Admin</button>
+              </div>
+            ` : ''}
           </div>
         `).join('')
       }
     </div>
   `;
+}
+
+function replyConsultAsAdmin(consultId) {
+  const c = (DB.consultations || []).find(x => x.id === consultId);
+  if (!c) return;
+  const rep = prompt('Masukkan jawaban / arahan Ners Spesialis:', c.adminReply || '');
+  if (rep === null) return;
+  c.adminReply = rep.trim();
+  syncCollection('consultations');
+  renderActiveTab(false);
 }
 
 function toggleTelenursingFields() {
@@ -2176,8 +3345,14 @@ function toggleTelenursingFields() {
   document.getElementById('tele-fields-soap').classList.toggle('hidden', fmt !== 'SOAP');
 }
 
-function submitTelenursingConsult(e) {
+async function submitTelenursingConsult(e) {
   e.preventDefault();
+  const btn = document.getElementById('tele-submit-btn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Menganalisis Kasus dengan AI...';
+  }
+
   const fmt = document.getElementById('tele-format-select').value;
   const patient = document.getElementById('tele-patient').value.trim();
   let details = '';
@@ -2187,7 +3362,8 @@ function submitTelenursingConsult(e) {
     details = `S: ${document.getElementById('soap-s').value}\nO: ${document.getElementById('soap-o').value}\nA: ${document.getElementById('soap-a').value}\nP: ${document.getElementById('soap-p').value}`;
   }
 
-  const autoReply = DB.settings.telenursingDefaultReply;
+  const aiRecommendation = await fetchGoogleGeminiTelenursingAdvice(fmt, patient, details);
+
   const newConsult = {
     id: 'tel-' + Date.now(),
     userId: currentUser.id,
@@ -2195,7 +3371,8 @@ function submitTelenursingConsult(e) {
     format: fmt,
     patient,
     details,
-    autoReply,
+    autoReply: aiRecommendation,
+    adminReply: '',
     date: new Date().toLocaleString('id-ID')
   };
   DB.consultations.unshift(newConsult);
@@ -2207,7 +3384,7 @@ function submitTelenursingConsult(e) {
 }
 
 // ==========================================================================
-// 15. TAB: PRAKTIK MANDIRI
+// 18. TAB: PRAKTIK MANDIRI
 // ==========================================================================
 function renderFutureTab() {
   const s = DB.settings;
@@ -2298,7 +3475,7 @@ function submitFutureDeposit(e) {
 }
 
 // ==========================================================================
-// 16. TAB: KONFERENSI VIDEO
+// 19. TAB: KONFERENSI VIDEO (TETAP STABIL & OPTIMAL)
 // ==========================================================================
 function renderMeetingTab() {
   const defaultRoom = 'HauraInstituteRoom-' + (DB.settings.appName || 'Class').replace(/[^a-zA-Z0-9]/g, '');
@@ -2334,7 +3511,7 @@ function launchUnlimitedMeeting() {
 }
 
 // ==========================================================================
-// 17. ADMIN MODULES
+// 20. ADMIN MODULES (TERMASUK PENGATURAN UKURAN & BACKGROUND SERTIFIKAT)
 // ==========================================================================
 function requireAdmin() {
   return currentUser && currentUser.role === 'admin';
@@ -2421,6 +3598,7 @@ function renderAdminUsersTab() {
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
         <h3 style="font-size:1.12rem;">Manajemen Peserta</h3>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-accent btn-sm" onclick="switchTab('admin_manual_cert')">✍️ Sertifikat Manual (Tanpa Akun)</button>
           <button class="btn btn-outline btn-sm" onclick="printParticipantsReport()">Cetak Rekap</button>
           <button class="btn btn-primary btn-sm" onclick="openAdminAddUserModal()">+ Peserta</button>
         </div>
@@ -2555,13 +3733,34 @@ function renderAdminCertConfigTab() {
   const s = DB.settings;
   return `
     <div class="card-box">
-      <h3 style="font-size:1.12rem;margin-bottom:14px;">Konfigurasi Sertifikat</h3>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+        <h3 style="font-size:1.12rem;">Konfigurasi Sertifikat (Ukuran A5/A4/F4 & Background)</h3>
+        <button class="btn btn-accent btn-sm" onclick="switchTab('admin_manual_cert')">✍️ Input Peserta Sertifikat Manual</button>
+      </div>
 
       <form onsubmit="saveAdminCertSettings(event)">
-        <div class="grid-2">
+        <div class="grid-3">
+          <div class="form-group">
+            <label class="form-label">Ukuran Kertas Sertifikat Default</label>
+            <select id="cfg-cert-size" class="form-control">
+              <option value="A5" ${(s.certPaperSize || 'A4') === 'A5' ? 'selected' : ''}>A5 (210 x 148 mm)</option>
+              <option value="A4" ${(s.certPaperSize || 'A4') === 'A4' ? 'selected' : ''}>A4 (297 x 210 mm)</option>
+              <option value="F4" ${(s.certPaperSize || 'A4') === 'F4' ? 'selected' : ''}>F4 / Folio (330 x 215 mm)</option>
+            </select>
+          </div>
           <div class="form-group"><label class="form-label">Format Nomor Sertifikat</label><input type="text" id="cfg-cert-prefix" class="form-control" value="${escapeHtml(s.certPrefix)}" /></div>
           <div class="form-group"><label class="form-label">Judul Sertifikat</label><input type="text" id="cfg-cert-title" class="form-control" value="${escapeHtml(s.certTitle)}" /></div>
         </div>
+
+        <div class="form-group">
+          <label class="form-label">Background / Bingkai Sertifikat Manual (Unggah Gambar)</label>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <input type="file" id="cfg-cert-bg" accept="image/*" class="form-control" style="max-width:340px;" />
+            ${s.certBgUrl ? `<button type="button" class="btn btn-danger btn-sm" onclick="DB.settings.certBgUrl='';syncCollection('settings');renderActiveTab(false);">Hapus Background</button>` : ''}
+          </div>
+          ${s.certBgUrl ? `<img src="${s.certBgUrl}" style="height:64px;margin-top:8px;border-radius:8px;border:1px solid var(--border-subtle);" />` : ''}
+        </div>
+
         <div class="form-group"><label class="form-label">Redaksi Sertifikat</label><textarea id="cfg-cert-body" class="form-control" rows="2">${escapeHtml(s.certBody)}</textarea></div>
         <div class="grid-2">
           <div class="form-group"><label class="form-label">Tempat Terbit</label><input type="text" id="cfg-cert-city" class="form-control" value="${escapeHtml(s.certCity)}" /></div>
@@ -2569,7 +3768,7 @@ function renderAdminCertConfigTab() {
         </div>
 
         <hr style="border:none;border-top:1px solid var(--border-subtle);margin:14px 0;" />
-        <h4 style="font-size:0.95rem;margin-bottom:10px;">Penanda Tangan</h4>
+        <h4 style="font-size:0.95rem;margin-bottom:10px;">Penanda Tangan (Foto 3x4 & Barcode Otomatis di Tengah)</h4>
         <div class="grid-2">
           <div>
             <div class="form-group"><label class="form-label">Jabatan Kiri</label><input type="text" id="cfg-lrole" class="form-control" value="${escapeHtml(s.certLeftRole)}" /></div>
@@ -2598,7 +3797,7 @@ function renderAdminCertConfigTab() {
           <div class="form-group"><label class="form-label">Tanda Tangan Mitra</label><input type="file" id="cfg-psignimg" accept="image/*" class="form-control" /></div>
         </div>
 
-        <button type="submit" class="btn btn-primary">Simpan</button>
+        <button type="submit" class="btn btn-primary">Simpan Konfigurasi Sertifikat</button>
       </form>
     </div>
 
@@ -2637,6 +3836,8 @@ function renderAdminCertConfigTab() {
 async function saveAdminCertSettings(e) {
   e.preventDefault();
   const s = DB.settings;
+  s.certPaperSize = document.getElementById('cfg-cert-size').value;
+  selectedCertSizeOverride = s.certPaperSize;
   s.certPrefix = document.getElementById('cfg-cert-prefix').value.trim();
   s.certTitle = document.getElementById('cfg-cert-title').value.trim();
   s.certBody = document.getElementById('cfg-cert-body').value.trim();
@@ -2651,6 +3852,8 @@ async function saveAdminCertSettings(e) {
   s.partnerSignRole = document.getElementById('cfg-prole').value.trim();
   s.partnerSignName = document.getElementById('cfg-psignname').value.trim();
 
+  const fBg = document.getElementById('cfg-cert-bg').files[0];
+  if (fBg) s.certBgUrl = await compressImageFile(fBg, 1100, 0.78);
   const fL = document.getElementById('cfg-lsign').files[0];
   if (fL) s.certLeftSign = await compressImageFile(fL, 340, 0.85);
   const fR = document.getElementById('cfg-rsign').files[0];
@@ -3116,7 +4319,7 @@ function renderAdminEnterpriseTab() {
           <div class="form-group"><label class="form-label">Tarif Aktivasi (Rp)</label><input type="number" id="ent-tele-fee" class="form-control" value="${s.telenursingFee}" /></div>
           <div class="form-group"><label class="form-label">WhatsApp Ners Spesialis</label><input type="text" id="ent-tele-wa" class="form-control" value="${escapeHtml(s.telenursingWA)}" /></div>
         </div>
-        <div class="form-group"><label class="form-label">Template Arahan Klinis</label><textarea id="ent-tele-reply" class="form-control" rows="3">${escapeHtml(s.telenursingDefaultReply)}</textarea></div>
+        <div class="form-group"><label class="form-label">Template Catatan Kolaborasi Klinis</label><textarea id="ent-tele-reply" class="form-control" rows="3">${escapeHtml(s.telenursingDefaultReply)}</textarea></div>
 
         <hr style="border:none;border-top:1px solid var(--border-subtle);margin:14px 0;" />
         <h4 style="font-size:0.95rem;color:var(--accent);margin-bottom:8px;">Program Praktik Mandiri Perawat</h4>
@@ -3181,7 +4384,7 @@ function verifyFutureDeposit(id) {
 }
 
 // ==========================================================================
-// 18. UTILITIES & INITIALIZATION
+// 21. UTILITIES & INITIALIZATION
 // ==========================================================================
 function formatRupiah(num) {
   return Number(num || 0).toLocaleString('id-ID');
@@ -3220,9 +4423,7 @@ function closeModalOnBackdrop(e) {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  }
+  initPwaBackgroundEngine();
 
   const params = new URLSearchParams(window.location.search);
   const verifyParam = params.get('verify');

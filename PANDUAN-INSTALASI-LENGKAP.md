@@ -1,73 +1,35 @@
-# PANDUAN INSTALASI LENGKAP PORTAL HAURA INSTITUTE
-(Dari Pembuatan Akun Google & GitHub Hingga Aplikasi Online Siap Pakai)
+# PANDUAN HOSTING GITHUB & PENGATURAN DATABASE
+(Haura Institute Portal v3.0)
 
 ---
 
-## BAGIAN 1: MENYIAPKAN DATABASE GOOGLE DRIVE & GOOGLE APPS SCRIPT (`Code.gs`)
-
-Aplikasi ini sudah terhubung ke alamat Web App Anda:
-`https://script.google.com/macros/s/AKfycbwDAProyNouXKEGQpy3JyZli3pBoqQ9VxHAmK10JAjz_S05UKTuZO73-JPY_YtVUHE/exec`
-
-Agar masalah **"Exception: Your input contains more than the maximum of 50000 characters in a single cell"** dan **"Gagal terhubung ke Google Drive"** tidak pernah muncul lagi, perbarui kode `Code.gs` Anda dengan langkah berikut:
-
-1. Buka browser (Chrome) dan masuk ke akun Google Anda.
-2. Buka alamat: **https://script.google.com**
-3. Buka proyek Apps Script yang sudah Anda buat sebelumnya (atau buat proyek baru jika belum ada).
-4. Hapus seluruh kode lama di editor `Code.gs`.
-5. Buka file **`Code.gs`** yang ada di dalam folder ZIP ini, salin (*Copy*) seluruh isinya, lalu tempel (*Paste*) ke editor `Code.gs` di Google Apps Script.
-6. Klik ikon **Simpan (Save / Ctrl + S)**.
-7. **Penting (Agar URL Anda tetap sama dan versi baru aktif):**
-   - Klik tombol biru **Terapkan (Deploy)** di kanan atas -> pilih **Kelola deployment (Manage deployments)**.
-   - Klik ikon **Pensil (Edit)** pada deployment aktif Anda.
-   - Pada bagian **Versi (Version)**, pilih **Versi baru (New version)**.
-   - Pastikan **Yang menjalankan (Execute as)** = **Saya (Me)** dan **Yang memiliki akses (Who has access)** = **Siapa saja (Anyone)**.
-   - Klik **Terapkan (Deploy)**.
-   - Jika diminta **Otorisasi Akses (Authorize Access)**: klik *Review Permissions* -> pilih akun Google Anda -> klik *Advanced (Lanjutan)* -> klik *Go to ... (unsafe)* -> klik **Allow (Izinkan)**.
+## 1. DAFTAR FILE DI DALAM ZIP INI
+1. `index.html` — Halaman utama portal & struktur antarmuka.
+2. `style.css` — Desain Liquid Glass, tata letak Shop PO Alkes, dan ukuran sertifikat A5/A4/F4.
+3. `db-config.js` — **File khusus konfigurasi database & API**.
+4. `app.js` — Seluruh logika aplikasi (HAI Link, PO Alkes, Telenursing AI, Sertifikat, HAI Music Full Duration, PWA Notifikasi).
+5. `manifest.json` — Konfigurasi instalasi aplikasi PWA di Android/iOS.
+6. `sw.js` — Service Worker untuk mode offline, sinkronisasi latar belakang, dan notifikasi sistem.
+7. `Code.gs` — Kode backend Google Apps Script (mendukung koleksi `shop_products`, `shop_orders`, `manual_certs`, dan penyimpanan Google Drive anti-limit 50.000 karakter).
 
 ---
 
-## BAGIAN 2: MEMBUAT AKUN GITHUB & MENG-HOSTING APLIKASI GRATIS
-
-1. **Buat Akun GitHub:**
-   - Buka **https://github.com** dan klik **Sign up**.
-   - Masukkan email aktif, buat password, buat username (misal: `haurainstitute`), lalu selesaikan verifikasi email.
-
-2. **Buat Repository (Tempat Menyimpan File Aplikasi):**
-   - Setelah masuk ke GitHub, klik tanda **`+`** di pojok kanan atas -> pilih **New repository**.
-   - Isi **Repository name**, misalnya: `portal-haura-institute`
-   - Pilih **Public**.
-   - Klik tombol hijau **Create repository**.
-
-3. **Upload File Aplikasi dari ZIP:**
-   - Ekstrak terlebih dahulu file `haura-institute-portal.zip` di HP atau laptop Anda sehingga muncul 6 file utama:
-     - `index.html`
-     - `style.css`
-     - `app.js`
-     - `manifest.json`
-     - `sw.js`
-     - `Code.gs`
-   - Di halaman repository GitHub yang baru dibuat, klik tulisan **uploading an existing file**.
-   - Seret atau pilih ke-5 file web (`index.html`, `style.css`, `app.js`, `manifest.json`, `sw.js`) ke kotak upload.
-   - Tunggu hingga seluruh file selesai terunggah, lalu klik tombol hijau **Commit changes**.
-
-4. **Aktifkan GitHub Pages (Agar Menjadi Link Website & Aplikasi PWA):**
-   - Di dalam repository tersebut, klik tab **Settings** (ikon roda gigi di menu atas repository).
-   - Di menu sebelah kiri, klik **Pages**.
-   - Pada bagian **Build and deployment -> Branch**, ubah dari `None` menjadi **`main`** (dan folder `/ (root)`), lalu klik **Save**.
-   - Tunggu sekitar 1–2 menit, lalu refresh halaman **Settings -> Pages**.
-   - Akan muncul alamat website resmi Anda di bagian atas, contohnya:
-     `https://usernameanda.github.io/portal-haura-institute/`
+## 2. CARA MENGGANTI DATABASE TANPA MEMBONGKAR KODE PANJANG
+Buka file **`db-config.js`** langsung di repository GitHub Anda (klik ikon pensil *Edit this file*):
+- Ubah nilai **`GAS_WEBAPP_URL`** jika Anda membuat deployment Google Apps Script baru.
+- Isi **`GEMINI_API_KEY`** (opsional) apabila ingin menghubungkan langsung ke Google Gemini API; jika dibiarkan kosong, Telenursing tetap otomatis memberikan rekomendasi klinis melalui mesin analisis klinis bawaan.
+- Ubah **`APP_VERSION`** (misal dari `'3.0.0'` menjadi `'3.0.1'`) setiap kali Anda memperbarui kode di GitHub agar pengguna otomatis menerima notifikasi pembaruan aplikasi.
 
 ---
 
-## BAGIAN 3: CARA LOGIN & KONFIGURASI AWAL SETELAH LAUNCHING
+## 3. PEMBARUAN BACKEND GOOGLE APPS SCRIPT (`Code.gs`)
+1. Buka **https://script.google.com** dan buka proyek Apps Script Anda.
+2. Ganti seluruh isi `Code.gs` dengan isi file **`Code.gs`** dari ZIP ini.
+3. Klik **Simpan**, lalu klik **Terapkan (Deploy) -> Kelola deployment -> Edit (ikon pensil) -> Versi baru (New version) -> Terapkan**.
 
-1. Buka link GitHub Pages Anda di browser HP atau laptop.
-2. Klik **Masuk Akun**:
-   - **Username Admin:** `admin`
-   - **Password Admin:** `1234`
-   *(Segera ganti password admin melalui menu foto profil -> Edit Biodata Lengkap demi keamanan).*
-3. **Konfigurasi Awal yang Disarankan:**
-   - Masuk ke tab **Lembaga** (ikon ⚙️ di bar bawah): Upload **Logo Resmi** (otomatis mengubah ikon tab browser & ikon instalasi aplikasi PWA di HP), isi alamat lembaga, struktur pimpinan, dan link/upload video dashboard awal.
-   - Masuk ke tab **Set Sertifikat** (ikon 📜 di bar bawah): Upload **Tanda Tangan Kiri & Kanan**, atur nama penanda tangan, nomor sertifikat default, serta program pelatihan beserta daftar unit kompetensinya.
-   - Untuk menginstal ke layar utama HP Android/iPhone: buka link website di Chrome/Safari -> ketuk menu titik tiga / Share -> pilih **Tambahkan ke Layar Utama (Add to Home Screen)**.
+---
+
+## 4. UPLOAD KE GITHUB PAGES
+1. Ekstrak file `haura-institute-portal-v3.zip`.
+2. Upload ke-6 file web (`index.html`, `style.css`, `db-config.js`, `app.js`, `manifest.json`, `sw.js`) ke repository GitHub Anda, lalu klik **Commit changes**.
+3. Pastikan di menu **Settings -> Pages**, branch terpilih **`main`** dan folder **`/ (root)`**.

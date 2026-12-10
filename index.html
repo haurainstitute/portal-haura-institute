@@ -15,6 +15,14 @@
 </head>
 <body>
 
+  <!-- BANNER NOTIFIKASI UPDATE / IZIN LATAR BELAKANG -->
+  <div id="pwa-update-toast" class="pwa-toast hidden">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <span id="pwa-toast-msg" style="font-size:0.82rem;font-weight:600;">Pembaruan aplikasi tersedia.</span>
+      <button class="btn btn-primary btn-sm" onclick="applyPwaUpdateNow()">Muat Ulang</button>
+    </div>
+  </div>
+
   <!-- LANDING VIEW -->
   <div id="landing-view">
     <header class="landing-navbar">
@@ -26,7 +34,7 @@
             <div id="landing-brand-sub" style="font-size:0.75rem;color:var(--text-muted);">Lembaga Pelatihan Klinis</div>
           </div>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <button class="btn btn-outline btn-sm" onclick="openVerifyModal()">Verifikasi Sertifikat</button>
           <button class="btn btn-outline btn-sm" onclick="openRegisterModal()">Pendaftaran</button>
           <button class="btn btn-primary btn-sm" onclick="openLoginModal()">Masuk</button>
@@ -45,7 +53,7 @@
             Pengembangan Kompetensi Klinis & Sertifikasi Tenaga Kesehatan
           </h1>
           <p id="hero-desc" style="font-size:0.95rem;opacity:0.92;margin-bottom:20px;">
-            Platform terpadu untuk sertifikasi kompetensi, modul digital, konsultasi klinis, dan jejaring alumni.
+            Platform terpadu untuk sertifikasi kompetensi, modul digital, konsultasi klinis, PO Alkes, dan jejaring alumni.
           </p>
           <div style="display:flex;flex-wrap:wrap;gap:10px;">
             <button class="btn" style="background:#ffffff;color:#0f4c81;" onclick="openLoginModal()">Masuk Portal</button>
@@ -100,11 +108,17 @@
           </div>
         </div>
 
-        <div style="display:flex;align-items:center;gap:8px;">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <div class="sync-badge">
             <span class="sync-dot" id="sync-status-dot"></span>
             <span id="sync-status-text">Tersinkron</span>
           </div>
+          <button class="btn btn-outline btn-sm" onclick="openNotificationsModal()" title="Notifikasi" style="position:relative;">
+            🔔 <span id="notif-unread-badge" class="hidden" style="background:var(--danger);color:#fff;border-radius:999px;padding:1px 5px;font-size:0.65rem;margin-left:2px;">0</span>
+          </button>
+          <button class="btn btn-outline btn-sm" onclick="switchTab('shop')" title="Keranjang PO Alkes" style="position:relative;">
+            🛒 <span id="cart-count-badge" class="hidden" style="background:var(--accent);color:#fff;border-radius:999px;padding:1px 5px;font-size:0.65rem;margin-left:2px;">0</span>
+          </button>
           <button class="btn btn-outline btn-sm" onclick="switchTab('meeting')">📹 Meet</button>
           <button class="btn btn-outline btn-sm" onclick="manualForceSync()" title="Sinkronkan">↻</button>
         </div>
@@ -138,6 +152,7 @@
           <button class="popover-item" onclick="openEditPhotoBannerModal()">Ubah Foto & Sampul</button>
           <button class="popover-item" onclick="backupUserDataToPDF()">Unduh Arsip PDF</button>
           <button class="popover-item" onclick="openEditBiodataModal()">Edit Biodata</button>
+          <button class="popover-item" onclick="enableBackgroundNotifications(true)">Aktifkan Notifikasi Latar Belakang</button>
           <button class="popover-item" onclick="openThemeModal()">Tema Tampilan</button>
           <hr style="border:none;border-top:1px solid var(--border-subtle);margin:6px 0;" />
           <button class="popover-item danger" onclick="logoutUser()">Keluar</button>
@@ -151,9 +166,12 @@
     <div id="floating-music-bar" class="floating-music-bar hidden">
       <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
         <div id="music-disc-icon" class="music-disc-spin">🎵</div>
-        <div style="min-width:0;">
+        <div style="min-width:0;flex:1;">
           <div id="mini-music-title" style="font-size:0.82rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Tidak ada lagu diputar</div>
-          <div id="mini-music-artist" style="font-size:0.7rem;opacity:0.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">HAI Music</div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span id="mini-music-artist" style="font-size:0.7rem;opacity:0.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">HAI Music</span>
+            <span id="mini-music-time" style="font-size:0.68rem;color:#38bdf8;font-weight:700;flex-shrink:0;">00:00</span>
+          </div>
         </div>
       </div>
       <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
@@ -164,8 +182,8 @@
       </div>
     </div>
 
-    <audio id="bg-audio-player" preload="none"></audio>
-    <div id="yt-hidden-container" style="position:fixed;width:1px;height:1px;opacity:0.01;pointer-events:none;bottom:0;left:0;"></div>
+    <audio id="bg-audio-player" preload="auto"></audio>
+    <div id="yt-hidden-container" style="position:fixed;width:2px;height:2px;opacity:0.01;pointer-events:none;bottom:0;left:0;overflow:hidden;"></div>
 
     <!-- Bottom Navigation Dock -->
     <nav class="ios-floating-dock-wrapper">
@@ -181,6 +199,8 @@
   <!-- Print Area -->
   <div id="print-area" class="hidden"></div>
 
+  <!-- Konfigurasi Database Terpisah agar Mudah Diganti di GitHub -->
+  <script src="db-config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -22,7 +22,10 @@ const COLLECTIONS = [
   'consultations',
   'future_invest',
   'news',
-  'gallery'
+  'gallery',
+  'shop_products',
+  'shop_orders',
+  'manual_certs'
 ];
 
 function doGet(e) {
