@@ -2088,8 +2088,7 @@ function submitShopOrder(e) {
   renderActiveTab(false);
   pushAppNotification('Pesanan Alkes Dibuat', `Order #${newOrder.id.slice(-6).toUpperCase()} berhasil dikirim.`, 'shop', false);
 
-  const summaryItems = newOrder.items.map(i => `- ${i.name} (${i.qty}x)`).join('
-');
+  const summaryItems = newOrder.items.map(i => `- ${i.name} (${i.qty}x)`).join('\n');
   const waMsg = encodeURIComponent(`*PESANAN / PO ALKES - ${DB.settings.appName}*
 Order ID: #${newOrder.id.slice(-6).toUpperCase()}
 Nama: ${newOrder.userName}
@@ -3103,13 +3102,10 @@ function buildBuiltInClinicalAIAdvice(patient, fmt, details) {
     `🤖 ANALISIS ASISTEN KLINIS AI (${fmt}) — MENUNGGU VALIDASI NERS SPESIALIS:`,
     `1. Fokus Masalah Keperawatan (SDKI): ${findings.join('; ')}.`,
     `2. Rekomendasi Intervensi Awal (SIKI):
-   • ${interventions.join('
-   • ')}`,
+   • ${interventions.join('\n   • ')}`,
     `3. Tanda Bahaya (Red Flags) Segera Rujuk / Lapor Dokter:
-   • ${redFlags.join('
-   • ')}`
-  ].join('
-');
+   • ${redFlags.join('\n   • ')}`
+  ].join('\n');
 }
 
 async function generateGoogleAITelenursingAdvice(consultObj) {
@@ -3142,8 +3138,7 @@ Format jawaban:
     });
     const json = await res.json();
     const aiText = json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts
-      ? json.candidates[0].content.parts.map(p => p.text).join('
-').trim()
+      ? json.candidates[0].content.parts.map(p => p.text).join('\n').trim()
       : '';
 
     if (aiText) {
@@ -4489,8 +4484,7 @@ async function saveAdminCertSettings(e) {
 
 function addNewTrainingProgram(e) {
   e.preventDefault();
-  const comps = document.getElementById('trn-comps').value.split('
-').map(x => x.trim()).filter(Boolean);
+  const comps = document.getElementById('trn-comps').value.split('\n').map(x => x.trim()).filter(Boolean);
   DB.trainings.push({
     id: 'trn-' + Date.now(),
     title: document.getElementById('trn-title').value.trim(),
