@@ -1,246 +1,23 @@
 /**
  * ============================================================================
- * HAURA INSTITUTE PORTAL & HAI LINK - CORE ENGINE (v4.0)
+ * HAURA INSTITUTE PORTAL & HAI LINK - CORE ENGINE (v3.0)
  * ============================================================================
- * Fitur Lengkap:
- * 1. E-Book & Modul HTML Interaktif Full-Screen (Upload .html / Tempel Kode HTML,
- *    Daftar Isi Otomatis & Internal Anchor, Zoom, Fullscreen API, Cetak).
- * 2. Anamnesis Digital (Hak Akses Individual per Peserta oleh Admin, 21 Diagnosa
- *    Medis, 30 Diagnosa Perawat SDKI-SLKI-SIKI, 1.194 Tanda & Gejala, Input
- *    Hasil Lab & Radiologi, Observasi-Terapeutik-Edukasi-Kolaborasi, SOAP/PDF).
- * 3. HAI Link + Berita Kredibel Indonesia (Subscribe Media Kesehatan, Olahraga,
- *    Politik, Ekonomi, Teknologi) + Share Langsung ke Facebook + WhatsApp Web
- *    Tampilan Ponsel Ringkas.
- * 4. Atomic Registration ('registerUser') + Cloud Merge + Filter Peserta +
- *    Sertifikat Digital Presisi (A4/A5/F4) + QR + Shop Alkes + HAI Music.
+ * Fitur Utama & Perbaikan:
+ * 1. Atomic Registration ('registerUser') + Cloud Merge: Pendaftaran peserta dari
+ *    perangkat lain TIDAK PERNAH menimpa/menghapus peserta yang sudah ada.
+ * 2. Alur Persetujuan Admin: Pendaftar baru otomatis berstatus 'pending' (Butuh
+ *    Persetujuan) dan baru bisa login setelah disetujui ('active') oleh Admin.
+ * 3. Filter Dropdown Lengkap: Status Akun (Semua / Aktif / Nonaktif / Butuh
+ *    Persetujuan), Jenis Kelamin (Semua / Laki-laki / Perempuan), & Angkatan.
+ * 4. Dropdown Angkatan Nomor/Angka (1 - 25) pada form pendaftaran & edit peserta.
+ * 5. Modul Terpadu: Sertifikat Presisi (A4/A5/F4) + QR Validasi, ID Card CR80,
+ *    E-Book Offline, Telenursing AI SOAP/SBAR, Meet Native, HAI Link, HAI Music,
+ *    Shop/PO Alkes, Keuangan & Pengaturan Lembaga.
  */
 
 const STORAGE_KEY = 'haura_institute_master_db_v2';
 const SESSION_KEY = 'haura_institute_session_v2';
 const DB_CFG = window.HAURA_DB_CONFIG || {};
-
-const SAMPLE_HTML_BOOK = `<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="UTF-8">
-<title>Panduan Interaktif Kegawatdaruratan & Interpretasi TTV-EKG</title>
-<style>
-  body { font-family: 'Segoe UI', Tahoma, sans-serif; margin: 0; padding: 0; background: #f8fafc; color: #0f172a; line-height: 1.65; }
-  header { background: linear-gradient(135deg, #0f4c81, #0d9488); color: #fff; padding: 28px 20px; text-align: center; }
-  nav.toc { background: #ffffff; max-width: 860px; margin: -18px auto 20px; padding: 18px 22px; border-radius: 16px; box-shadow: 0 10px 25px rgba(15,23,42,0.1); border: 1px solid #e2e8f0; }
-  nav.toc h3 { margin: 0 0 10px; color: #0f4c81; font-size: 1rem; }
-  nav.toc a { display: inline-block; margin: 4px 6px 4px 0; padding: 6px 12px; background: #eff6ff; color: #0f4c81; border-radius: 999px; text-decoration: none; font-size: 0.84rem; font-weight: 600; }
-  nav.toc a:hover { background: #0f4c81; color: #fff; }
-  main { max-width: 860px; margin: 0 auto 50px; padding: 0 16px; }
-  section { background: #fff; padding: 22px; border-radius: 16px; margin-bottom: 18px; border: 1px solid #e2e8f0; }
-  h2 { color: #0f4c81; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; margin-top: 0; }
-  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
-  th, td { border: 1px solid #cbd5e1; padding: 9px 11px; text-align: left; }
-  th { background: #0f4c81; color: #fff; }
-  .quiz-btn { padding: 8px 14px; border: none; border-radius: 8px; background: #0d9488; color: #fff; font-weight: 700; cursor: pointer; margin-top: 8px; }
-</style>
-</head>
-<body>
-  <header>
-    <div style="font-size:0.78rem;letter-spacing:1px;opacity:0.85;">MODUL INTERAKTIF HAURA INSTITUTE</div>
-    <h1 style="margin:6px 0;">Panduan Kegawatdaruratan Klinis & Interpretasi TTV-EKG</h1>
-    <p style="margin:0;opacity:0.9;font-size:0.9rem;">Gunakan Daftar Isi di bawah untuk melompat langsung ke setiap bab materi.</p>
-  </header>
-
-  <nav class="toc">
-    <h3>📑 Daftar Isi Interaktif</h3>
-    <a href="#bab-1">Bab 1: Pengkajian Primer ABCDE</a>
-    <a href="#bab-2">Bab 2: Nilai Kritis Tanda-Tanda Vital</a>
-    <a href="#bab-3">Bab 3: Dasar Interpretasi EKG 12-Lead</a>
-    <a href="#bab-4">Bab 4: Latihan Kasus Cepat</a>
-  </nav>
-
-  <main>
-    <section id="bab-1">
-      <h2>Bab 1: Pengkajian Primer ABCDE</h2>
-      <p>Setiap pasien gawat darurat wajib dievaluasi secara sistematis menggunakan pendekatan <strong>ABCDE</strong>:</p>
-      <ul>
-        <li><strong>A (Airway):</strong> Pastikan jalan napas paten, waspadai sumbatan benda asing, sekret, atau edema laring, disertai proteksi servikal pada trauma.</li>
-        <li><strong>B (Breathing):</strong> Nilai frekuensi napas, simetri dinding dada, penggunaan otot bantu napas, bunyi paru, dan saturasi oksigen (SpO2).</li>
-        <li><strong>C (Circulation):</strong> Evaluasi frekuensi & kualitas nadi, tekanan darah, akral, Capillary Refill Time (CRT &lt; 2 detik), dan kontrol perdarahan aktif.</li>
-        <li><strong>D (Disability):</strong> Nilai tingkat kesadaran dengan Glasgow Coma Scale (GCS), ukuran & reaksi pupil, serta kadar glukosa darah sewaktu.</li>
-        <li><strong>E (Exposure):</strong> Periksa seluruh permukaan tubuh dari cedera tersembunyi sambil mencegah hipotermia.</li>
-      </ul>
-    </section>
-
-    <section id="bab-2">
-      <h2>Bab 2: Nilai Kritis Tanda-Tanda Vital Dewasa</h2>
-      <table>
-        <thead>
-          <tr><th>Parameter</th><th>Rentang Normal</th><th>Tanda Bahaya (Red Flag)</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>Tekanan Darah</td><td>90/60 – 120/80 mmHg</td><td>Sistolik &lt; 90 mmHg (Syok) atau &ge; 180/120 mmHg (Krisis)</td></tr>
-          <tr><td>Frekuensi Nadi</td><td>60 – 100 x/menit</td><td>&lt; 50 x/menit (Bradikardia berat) atau &gt; 130 x/menit</td></tr>
-          <tr><td>Frekuensi Napas</td><td>12 – 20 x/menit</td><td>&lt; 10 x/menit atau &gt; 24 x/menit (Distres Napas)</td></tr>
-          <tr><td>Saturasi Oksigen</td><td>95% – 100%</td><td>&lt; 92% (Hipoksemia akut)</td></tr>
-          <tr><td>Suhu Tubuh</td><td>36,5°C – 37,5°C</td><td>&lt; 35,5°C (Hipotermia) atau &gt; 39,5°C (Hiperpireksia)</td></tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section id="bab-3">
-      <h2>Bab 3: Dasar Interpretasi EKG 12-Lead</h2>
-      <p>Langkah cepat membaca EKG: <strong>Irama</strong> (reguler/ireguler), <strong>Frekuensi</strong> (300 / jumlah kotak besar R-R), <strong>Gelombang P</strong> (diikuti QRS), <strong>Interval PR</strong> (0,12–0,20 detik), <strong>Kompleks QRS</strong> (&lt; 0,12 detik), dan <strong>Segmen ST</strong> (elevasi/depresi pada sandapan berpasangan).</p>
-    </section>
-
-    <section id="bab-4">
-      <h2>Bab 4: Uji Pemahaman Interaktif</h2>
-      <p><strong>Kasus:</strong> Pasien datang dengan nyeri dada kiri menjalar ke lengan kiri, keringat dingin, dan ST-Elevasi pada sadapan V1–V4. Tindakan kolaborasi awal yang tepat adalah?</p>
-      <button class="quiz-btn" onclick="document.getElementById('quiz-ans').style.display='block'">Lihat Jawaban & Rasional</button>
-      <div id="quiz-ans" style="display:none;margin-top:10px;padding:12px;background:#ecfdf5;border-left:4px solid #059669;border-radius:8px;">
-        <strong>Jawaban Tepat:</strong> Aktivasi protokol Sindrom Koroner Akut (MONACO: Oksigen bila SpO2 &lt;90%, Nitrat sublingual bila TD sistolik &gt;90 mmHg, Aspirin kunyah 160-320 mg, Clopidogrel, pemantauan EKG kontinu, dan persiapan reperfusi/PCI segera).
-      </div>
-    </section>
-  </main>
-</body>
-</html>`;
-
-const INDONESIAN_MEDIA_CATALOG = [
-  {
-    id: 'antara-kesehatan',
-    name: 'ANTARA News Kesehatan',
-    category: 'Kesehatan',
-    rssUrl: 'https://www.antaranews.com/rss/humaniora.xml',
-    badgeColor: '#0d9488'
-  },
-  {
-    id: 'cnn-kesehatan',
-    name: 'CNN Indonesia Kesehatan',
-    category: 'Kesehatan',
-    rssUrl: 'https://www.cnnindonesia.com/gaya-hidup/rss',
-    badgeColor: '#dc2626'
-  },
-  {
-    id: 'antara-olahraga',
-    name: 'ANTARA News Olahraga',
-    category: 'Olahraga',
-    rssUrl: 'https://www.antaranews.com/rss/olahraga.xml',
-    badgeColor: '#2563eb'
-  },
-  {
-    id: 'cnn-olahraga',
-    name: 'CNN Indonesia Olahraga',
-    category: 'Olahraga',
-    rssUrl: 'https://www.cnnindonesia.com/olahraga/rss',
-    badgeColor: '#1d4ed8'
-  },
-  {
-    id: 'antara-politik',
-    name: 'ANTARA Politik & Nasional',
-    category: 'Politik',
-    rssUrl: 'https://www.antaranews.com/rss/politik.xml',
-    badgeColor: '#7c3aed'
-  },
-  {
-    id: 'cnn-nasional',
-    name: 'CNN Indonesia Nasional',
-    category: 'Politik',
-    rssUrl: 'https://www.cnnindonesia.com/nasional/rss',
-    badgeColor: '#9333ea'
-  },
-  {
-    id: 'cnbc-ekonomi',
-    name: 'CNBC Indonesia Ekonomi',
-    category: 'Ekonomi',
-    rssUrl: 'https://www.cnbcindonesia.com/market/rss',
-    badgeColor: '#d97706'
-  },
-  {
-    id: 'antara-ekonomi',
-    name: 'ANTARA News Ekonomi',
-    category: 'Ekonomi',
-    rssUrl: 'https://www.antaranews.com/rss/ekonomi.xml',
-    badgeColor: '#b45309'
-  },
-  {
-    id: 'antara-tekno',
-    name: 'ANTARA News Teknologi',
-    category: 'Teknologi',
-    rssUrl: 'https://www.antaranews.com/rss/tekno.xml',
-    badgeColor: '#0f4c81'
-  }
-];
-
-function makeNewsBannerSvg(title, category, color = '#0f4c81') {
-  const shortCat = encodeURIComponent(category || 'BERITA');
-  const shortTitle = encodeURIComponent((title || 'Berita Indonesia').slice(0, 34));
-  return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 340'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='${encodeURIComponent(color)}'/%3E%3Cstop offset='100%25' stop-color='%230f172a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='640' height='340' fill='url(%23g)'/%3E%3Ccircle cx='560' cy='60' r='110' fill='rgba(255,255,255,0.08)'/%3E%3Crect x='32' y='36' width='130' height='30' rx='15' fill='rgba(255,255,255,0.2)'/%3E%3Ctext x='97' y='56' font-family='sans-serif' font-size='14' font-weight='bold' fill='white' text-anchor='middle'%3E${shortCat}%3C/text%3E%3Ctext x='32' y='190' font-family='sans-serif' font-size='26' font-weight='bold' fill='white'%3E${shortTitle}%3C/text%3E%3Ctext x='32' y='295' font-family='sans-serif' font-size='15' fill='rgba(255,255,255,0.78)'%3EHAI Link News Reader • Media Kredibel Indonesia%3C/text%3E%3C/svg%3E`;
-}
-
-const FALLBACK_INDO_NEWS = [
-  {
-    id: 'IND-NWS-1',
-    mediaId: 'antara-kesehatan',
-    mediaName: 'ANTARA News Kesehatan',
-    category: 'Kesehatan',
-    title: 'Kemenkes Perkuat Standar Kompetensi Tenaga Keperawatan & Layanan Primer Nasional',
-    summary: 'Penguatan kapasitas tenaga kesehatan dalam pengkajian klinis terstandar, perawatan luka modern, dan kegawatdaruratan menjadi prioritas layanan rumah sakit serta puskesmas.',
-    image: makeNewsBannerSvg('Penguatan Kompetensi Klinis Perawat', 'KESEHATAN', '#0d9488'),
-    pubDate: new Date().toISOString(),
-    link: 'https://www.antaranews.com/humaniora'
-  },
-  {
-    id: 'IND-NWS-2',
-    mediaId: 'cnn-kesehatan',
-    mediaName: 'CNN Indonesia Kesehatan',
-    category: 'Kesehatan',
-    title: 'Pencegahan Komplikasi Ulkus Diabetikum dengan Deteksi Dini & Perawatan Modern',
-    summary: 'Kontrol kadar glukosa darah, pemeriksaan neuropati perifer berkala, serta pemilihan modern dressing terbukti menurunkan risiko amputasi pada pasien diabetes.',
-    image: makeNewsBannerSvg('Deteksi Dini & Perawatan Luka DM', 'KESEHATAN', '#dc2626'),
-    pubDate: new Date().toISOString(),
-    link: 'https://www.cnnindonesia.com/gaya-hidup'
-  },
-  {
-    id: 'IND-NWS-3',
-    mediaId: 'antara-olahraga',
-    mediaName: 'ANTARA News Olahraga',
-    category: 'Olahraga',
-    title: 'Persiapan Timnas Indonesia & Jadwal Kompetisi Sepak Bola Nasional Terbaru',
-    summary: 'Pemusatan latihan tim nasional dan evaluasi kebugaran fisik atlet terus dipantau tim medis olahraga menjelang laga internasional.',
-    image: makeNewsBannerSvg('Update Olahraga & Timnas Indonesia', 'OLAHRAGA', '#2563eb'),
-    pubDate: new Date().toISOString(),
-    link: 'https://www.antaranews.com/olahraga'
-  },
-  {
-    id: 'IND-NWS-4',
-    mediaId: 'antara-politik',
-    mediaName: 'ANTARA Politik & Nasional',
-    category: 'Politik',
-    title: 'Kebijakan Transformasi Digital Pelayanan Publik & Regulasi Profesi Kesehatan',
-    summary: 'Pemerintah bersama organisasi profesi membahas percepatan digitalisasi layanan pendidikan dan sertifikasi tenaga medis di seluruh Indonesia.',
-    image: makeNewsBannerSvg('Kebijakan Nasional & Regulasi Kesehatan', 'POLITIK', '#7c3aed'),
-    pubDate: new Date().toISOString(),
-    link: 'https://www.antaranews.com/politik'
-  },
-  {
-    id: 'IND-NWS-5',
-    mediaId: 'cnbc-ekonomi',
-    mediaName: 'CNBC Indonesia Ekonomi',
-    category: 'Ekonomi',
-    title: 'Pertumbuhan Industri Alat Kesehatan Dalam Negeri & Peluang Wirausaha Klinik',
-    summary: 'Permintaan instrumen medis dan bahan habis pakai klinis meningkat seiring ekspansi layanan homecare dan praktik mandiri tenaga kesehatan.',
-    image: makeNewsBannerSvg('Ekonomi & Industri Alkes Nasional', 'EKONOMI', '#d97706'),
-    pubDate: new Date().toISOString(),
-    link: 'https://www.cnbcindonesia.com/market'
-  },
-  {
-    id: 'IND-NWS-6',
-    mediaId: 'antara-tekno',
-    mediaName: 'ANTARA News Teknologi',
-    category: 'Teknologi',
-    title: 'Pemanfaatan Sistem Rekam Klinis Digital & Kecerdasan Buatan di Fasilitas Kesehatan',
-    summary: 'Integrasi anamnesis digital berbasis standar diagnosa membantu tenaga kesehatan mendokumentasikan asuhan lebih cepat dan akurat.',
-    image: makeNewsBannerSvg('Teknologi Digital & AI Kesehatan', 'TEKNOLOGI', '#0f4c81'),
-    pubDate: new Date().toISOString(),
-    link: 'https://www.antaranews.com/tekno'
-  }
-];
 
 function getGasUrl() {
   const custom = (state.db && state.db.settings && state.db.settings.gasUrl) ? state.db.settings.gasUrl.trim() : '';
@@ -277,8 +54,7 @@ function createInitialDB() {
       geminiKey: DB_CFG.GEMINI_API_KEY || '',
       certPaperSize: 'a4',
       certOrientation: 'landscape',
-      certBgImage: '',
-      anamnesisAllowedUsers: []
+      certBgImage: ''
     },
     users: [
       {
@@ -289,7 +65,6 @@ function createInitialDB() {
         password: 'admin123',
         role: 'admin',
         status: 'active',
-        anamnesisAccess: true,
         gender: 'Laki-laki',
         batch: '1',
         phone: '087780082550',
@@ -329,7 +104,7 @@ function createInitialDB() {
         authorId: 'ADM-001',
         authorName: 'Ns. Ahmad Fudhali, S.Kep., M.Tr.Kep.',
         authorRole: 'Admin / Instruktur',
-        content: 'Selamat datang di Portal Haura Institute & HAI Link! Kini tersedia E-Book HTML Full-Screen, Anamnesis Digital (21 Diagnosa Medis & 30 Diagnosa Keperawatan SDKI-SLKI-SIKI), Berita Media Kredibel Indonesia, serta WhatsApp Web terintegrasi.',
+        content: 'Selamat datang di Portal Haura Institute & HAI Link! Silakan lengkapi biodata Anda, akses modul e-book klinis, dan ikuti jadwal pelatihan kompetensi.',
         image: '',
         likes: ['ADM-001'],
         comments: [],
@@ -340,24 +115,12 @@ function createInitialDB() {
     messages: [],
     books: [
       {
-        id: 'BK-002',
-        title: 'Panduan Interaktif Kegawatdaruratan & Interpretasi TTV-EKG (HTML Full-Screen)',
-        author: 'Ns. Ahmad Fudhali, S.Kep., M.Tr.Kep.',
-        category: 'Gawat Darurat & Kritis',
-        accessTarget: 'all',
-        allowedUserIds: [],
-        isHtml: true,
-        summary: 'Modul HTML interaktif lengkap dengan Daftar Isi navigasi cepat, tabel nilai kritis TTV, interpretasi EKG 12-lead, dan kuis kasus.',
-        content: SAMPLE_HTML_BOOK
-      },
-      {
         id: 'BK-001',
         title: 'Panduan Praktis Modern Wound Care & Manajemen Luka Kronis',
         author: 'Tim Klinis Haura Institute',
         category: 'Keperawatan Medikal Bedah',
         accessTarget: 'all',
-        allowedUserIds: [],
-        isHtml: false,
+        accessValue: '',
         summary: 'Modul komprehensif pengkajian luka berbasis konsep TIME, pemilihan balutan modern, dan pencegahan infeksi.',
         content: 'BAB 1: KONSEP DASAR PENYEMBUHAN LUKA\nPenyembuhan luka terdiri dari fase hemostasis, inflamasi, proliferasi, dan maturasi. Pengkajian menggunakan kerangka TIME (Tissue, Infection/Inflammation, Moisture balance, Edge of wound) membantu perawat menentukan intervensi dressing yang tepat.\n\nBAB 2: PEMILIHAN BALUTAN MODERN\n- Hydrogel: Memberikan kelembapan pada jaringan nekrotik kering.\n- Hydrocolloid: Menjaga lingkungan lembap pada luka eksudat minimal-sedang.\n- Calcium Alginate & Foam: Menyerap eksudat sedang hingga banyak.'
       }
@@ -394,7 +157,6 @@ function createInitialDB() {
     ],
     exam_results: [],
     consultations: [],
-    anamnesis_records: [],
     future_invest: [],
     news: [
       {
@@ -451,44 +213,12 @@ const state = {
   activeTab: 'home',
   isSyncing: false,
   cart: [],
+  // Filter state untuk Manajemen Peserta (Admin)
   participantFilter: {
     search: '',
-    status: 'all',
-    gender: 'all',
-    batch: 'all'
-  },
-  // Book Full-Screen Reader state
-  bookReader: {
-    activeBookId: null,
-    zoom: 1.0
-  },
-  // Anamnesis Digital state
-  anamnesis: {
-    subTab: 'assess', // 'assess' | 'history' | 'access'
-    selectedSymptomIds: [],
-    symptomSearch: '',
-    symptomSystem: 'all',
-    symptomType: 'all',
-    accessSearch: '',
-    accessFilter: 'all',
-    lastResult: null
-  },
-  // HAI Link state
-  haiLink: {
-    subTab: 'feed', // 'feed' | 'news' | 'waweb'
-    subscribedMediaIds: [
-      'antara-kesehatan',
-      'cnn-kesehatan',
-      'antara-olahraga',
-      'antara-politik',
-      'cnbc-ekonomi',
-      'antara-tekno'
-    ],
-    newsCategoryFilter: 'all',
-    newsArticles: [...FALLBACK_INDO_NEWS],
-    isLoadingNews: false,
-    waPhoneTab: 'contacts', // 'contacts' | 'live'
-    waSearch: ''
+    status: 'all',   // 'all' | 'active' | 'inactive' | 'pending'
+    gender: 'all',   // 'all' | 'Laki-laki' | 'Perempuan'
+    batch: 'all'     // 'all' | '1' .. '25'
   },
   music: {
     tracks: [
@@ -575,14 +305,6 @@ function normalizeBatchNumber(b) {
   return match ? match[0] : String(b);
 }
 
-function normalizeWaPhone(phone) {
-  let digits = String(phone || '').replace(/\D/g, '');
-  if (!digits) return '';
-  if (digits.startsWith('0')) digits = '62' + digits.slice(1);
-  else if (!digits.startsWith('62') && digits.startsWith('8')) digits = '62' + digits;
-  return digits;
-}
-
 function renderQrSvg(text, size = 96) {
   const str = String(text || 'HAURA');
   let hash = 2166136261;
@@ -655,20 +377,17 @@ function loadLocalDB() {
         ...parsed,
         settings: { ...base.settings, ...(parsed.settings || {}) }
       };
+      // Pastikan akun admin default selalu tersedia jika list kosong
       if (!Array.isArray(state.db.users) || state.db.users.length === 0) {
         state.db.users = base.users;
       }
+      // Normalisasi status & angkatan lama agar kompatibel
       state.db.users = state.db.users.map((u) => ({
         ...u,
         status: u.role === 'admin' ? 'active' : (u.status || 'active'),
         gender: u.gender || 'Laki-laki',
-        batch: normalizeBatchNumber(u.batch),
-        anamnesisAccess: u.role === 'admin' ? true : Boolean(u.anamnesisAccess)
+        batch: normalizeBatchNumber(u.batch)
       }));
-    }
-    const savedSubs = JSON.parse(localStorage.getItem('haura_hai_media_subs_v1') || 'null');
-    if (Array.isArray(savedSubs)) {
-      state.haiLink.subscribedMediaIds = savedSubs;
     }
   } catch (e) {
     console.warn('Gagal memuat local DB:', e);
@@ -704,6 +423,7 @@ function mergeArrayById(localArr = [], remoteArr = []) {
     } else {
       const lTime = Date.parse(lItem.updatedAt || lItem.createdAt || 0) || 0;
       const rTime = Date.parse(rItem.updatedAt || rItem.createdAt || 0) || 0;
+      // Remote menang jika lebih baru atau sama (untuk status approval admin dari server)
       map.set(rItem.id, rTime >= lTime ? rItem : lItem);
     }
   });
@@ -724,19 +444,18 @@ async function syncFromCloud(showToast = false) {
       }
       const listCols = [
         'users', 'trainings', 'posts', 'stories', 'messages', 'books',
-        'finance', 'exams', 'exam_results', 'consultations', 'anamnesis_records',
-        'future_invest', 'news', 'gallery', 'shop_items', 'shop_orders',
-        'meetings', 'manual_certificates'
+        'finance', 'exams', 'exam_results', 'consultations', 'future_invest',
+        'news', 'gallery', 'shop_items', 'shop_orders', 'meetings', 'manual_certificates'
       ];
       listCols.forEach((col) => {
         if (Array.isArray(remote[col])) {
           if (col === 'users') {
+            // Gabungkan users tanpa menghapus user yang sudah ada di server
             const mergedUsers = mergeArrayById(state.db.users, remote.users).map((u) => ({
               ...u,
               status: u.role === 'admin' ? 'active' : (u.status || 'active'),
               gender: u.gender || 'Laki-laki',
-              batch: normalizeBatchNumber(u.batch),
-              anamnesisAccess: u.role === 'admin' ? true : Boolean(u.anamnesisAccess)
+              batch: normalizeBatchNumber(u.batch)
             }));
             state.db.users = mergedUsers;
           } else if (remote[col].length > 0) {
@@ -745,6 +464,7 @@ async function syncFromCloud(showToast = false) {
         }
       });
 
+      // Perbarui sesi user aktif jika ada perubahan dari admin
       if (state.currentUser) {
         const fresh = state.db.users.find((u) => u.id === state.currentUser.id);
         if (fresh) {
@@ -765,6 +485,7 @@ async function syncFromCloud(showToast = false) {
   return false;
 }
 
+// Kirim 1 item saja (Atomic Upsert) ke Google Apps Script agar tidak menimpa data device lain
 async function pushSingleItemToCloud(collection, item) {
   const url = getGasUrl();
   if (!url) return false;
@@ -808,6 +529,7 @@ async function deleteSingleItemFromCloud(collection, id) {
   }
 }
 
+// Simpan koleksi dengan mode merge: true agar tetap aman
 async function pushCollectionMergeToCloud(collection, items) {
   const url = getGasUrl();
   if (!url) return false;
@@ -836,7 +558,6 @@ async function manualForceSync() {
   if (ok) {
     if (state.currentUser) {
       refreshWorkspaceHeader();
-      renderBottomDock();
       renderActiveTab();
     } else {
       renderLandingView();
@@ -869,6 +590,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
+  // Tarik data terbaru dari server saat aplikasi dibuka agar device baru selalu sinkron
   await syncFromCloud(false);
 
   if (state.currentUser) {
@@ -877,6 +599,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderLandingView();
   }
 
+  // Sinkronisasi berkala di latar belakang
   const interval = Number(DB_CFG.BACKGROUND_SYNC_INTERVAL) || 15000;
   setInterval(async () => {
     if (navigator.onLine) {
@@ -908,6 +631,7 @@ function renderLandingView() {
   document.getElementById('landing-brand-name').textContent = s.orgName || 'Haura Institute';
   document.getElementById('landing-brand-sub').textContent = s.orgTagline || 'Lembaga Pelatihan Klinis';
 
+  // Berita
   const newsGrid = document.getElementById('landing-news-grid');
   if (newsGrid) {
     newsGrid.innerHTML = (state.db.news || []).map((n) => `
@@ -919,6 +643,7 @@ function renderLandingView() {
     `).join('') || '<p style="font-size:0.86rem;color:var(--text-muted);">Belum ada pengumuman terbaru.</p>';
   }
 
+  // Galeri
   const galGrid = document.getElementById('landing-gallery-grid');
   if (galGrid) {
     galGrid.innerHTML = (state.db.gallery || []).map((g) => `
@@ -929,6 +654,7 @@ function renderLandingView() {
     `).join('') || '<div class="card-box" style="grid-column:1/-1;font-size:0.84rem;color:var(--text-muted);">Dokumentasi pelatihan klinis Haura Institute.</div>';
   }
 
+  // Profil Lembaga
   const orgDetails = document.getElementById('landing-org-details');
   if (orgDetails) {
     orgDetails.innerHTML = `
@@ -942,12 +668,11 @@ function renderLandingView() {
 }
 
 // ----------------------------------------------------------------------------
-// MODALS: LOGIN, REGISTRASI PESERTA, VERIFIKASI
+// MODALS: LOGIN, REGISTRASI PESERTA (DROPDOWN ANGKATAN ANGKA & APPROVAL), VERIFIKASI
 // ----------------------------------------------------------------------------
-function openModal(html, wide = false) {
+function openModal(html) {
   const modal = document.getElementById('global-modal');
   const body = document.getElementById('global-modal-body');
-  body.style.maxWidth = wide ? '860px' : '580px';
   body.innerHTML = html;
   modal.classList.remove('hidden');
 }
@@ -1006,6 +731,7 @@ async function submitLoginForm(e) {
     return;
   }
 
+  // Cek status persetujuan Admin
   if (user.role !== 'admin') {
     if (user.status === 'pending') {
       fb.innerHTML = '<div class="badge badge-warning" style="display:block;padding:9px 11px;border-radius:10px;line-height:1.45;">Akun Anda <strong>menunggu persetujuan Admin</strong>. Silakan tunggu konfirmasi Admin sebelum masuk ke portal.</div>';
@@ -1112,8 +838,10 @@ async function submitRegisterForm(e) {
   btn.textContent = 'Menyimpan pendaftaran...';
   fb.innerHTML = '<div style="font-size:0.8rem;color:var(--primary);">Menghubungkan ke server pusat...</div>';
 
+  // 1. Tarik data terbaru terlebih dahulu agar cache device ini up-to-date
   await syncFromCloud(false);
 
+  // 2. Cek duplikasi email secara lokal
   const exists = state.db.users.find(
     (u) => String(u.email || '').trim().toLowerCase() === email
   );
@@ -1132,8 +860,7 @@ async function submitRegisterForm(e) {
     email,
     password: pass,
     role: 'peserta',
-    status: 'pending',
-    anamnesisAccess: false,
+    status: 'pending', // Wajib disetujui Admin terlebih dahulu
     gender,
     batch: String(batch),
     phone,
@@ -1146,6 +873,7 @@ async function submitRegisterForm(e) {
     updatedAt: new Date().toISOString()
   };
 
+  // 3. Kirim secara ATOMIC ('registerUser') ke Google Apps Script agar TIDAK MENIMPA peserta lain!
   const url = getGasUrl();
   let cloudSaved = false;
   if (url) {
@@ -1173,6 +901,7 @@ async function submitRegisterForm(e) {
     }
   }
 
+  // 4. Simpan ke state lokal & tarik ulang seluruh daftar dari server
   state.db.users.push(newUser);
   saveLocalDB();
   if (cloudSaved) {
@@ -1281,12 +1010,11 @@ function renderBottomDock() {
   const tabs = [
     { id: 'home', icon: '🏠', label: 'Beranda' },
     ...(isAdmin ? [{ id: 'participants', icon: '👥', label: pendingCount > 0 ? `Peserta (${pendingCount})` : 'Peserta' }] : []),
-    { id: 'anamnesis', icon: '🩺', label: 'Anamnesis' },
-    { id: 'ebooks', icon: '📚', label: 'Buku HTML' },
-    { id: 'hailink', icon: '💬', label: 'HAI Link' },
     { id: 'trainings', icon: '🎓', label: 'Pelatihan' },
     { id: 'certificates', icon: '📜', label: 'Sertifikat' },
-    { id: 'telenursing', icon: '📋', label: 'SOAP/SBAR' },
+    { id: 'ebooks', icon: '📚', label: 'E-Book' },
+    { id: 'telenursing', icon: '🩺', label: 'Telenursing' },
+    { id: 'hailink', icon: '💬', label: 'HAI Link' },
     { id: 'shop', icon: '🛒', label: 'Shop Alkes' },
     { id: 'music', icon: '🎵', label: 'HAI Music' },
     ...(isAdmin ? [{ id: 'settings', icon: '⚙️', label: 'Pengaturan' }] : [])
@@ -1313,12 +1041,11 @@ function renderActiveTab() {
 
   if (tab === 'home') renderHomeTab(mount);
   else if (tab === 'participants') renderParticipantsTab(mount);
-  else if (tab === 'anamnesis') renderAnamnesisDigitalTab(mount);
-  else if (tab === 'ebooks') renderEbooksTab(mount);
-  else if (tab === 'hailink') renderHaiLinkTab(mount);
   else if (tab === 'trainings') renderTrainingsTab(mount);
   else if (tab === 'certificates') renderCertificatesTab(mount);
+  else if (tab === 'ebooks') renderEbooksTab(mount);
   else if (tab === 'telenursing') renderTelenursingTab(mount);
+  else if (tab === 'hailink') renderHaiLinkTab(mount);
   else if (tab === 'shop') renderShopTab(mount);
   else if (tab === 'music') renderMusicTab(mount);
   else if (tab === 'meeting') renderMeetingTab(mount);
@@ -1335,7 +1062,7 @@ function renderHomeTab(mount) {
   const participants = state.db.users.filter((x) => x.role !== 'admin');
   const activeCount = participants.filter((x) => x.status === 'active').length;
   const pendingCount = participants.filter((x) => x.status === 'pending').length;
-  const anamnesisCount = participants.filter((x) => hasAnamnesisAccess(x)).length;
+  const inactiveCount = participants.filter((x) => x.status === 'inactive').length;
 
   mount.innerHTML = `
     ${isAdmin && pendingCount > 0 ? `
@@ -1362,24 +1089,23 @@ function renderHomeTab(mount) {
         <div class="lbl">Butuh Persetujuan</div>
       </div>
       <div class="stat-mini-card">
-        <div class="num" style="color:#0d9488;">${anamnesisCount}</div>
-        <div class="lbl">Akses Anamnesis</div>
+        <div class="num" style="color:#dc2626;">${inactiveCount}</div>
+        <div class="lbl">Akun Nonaktif</div>
       </div>
       <div class="stat-mini-card">
-        <div class="num">${(state.db.books || []).length}</div>
-        <div class="lbl">Buku & Modul HTML</div>
+        <div class="num">${state.db.trainings.length}</div>
+        <div class="lbl">Program Pelatihan</div>
       </div>
     </div>
 
     <div class="card-box">
-      <h3 style="font-size:1rem;margin-bottom:10px;">Akses Cepat Layanan Unggulan</h3>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;">
-        <button class="btn btn-primary" onclick="switchTab('anamnesis')">🩺 Anamnesis Digital</button>
-        <button class="btn btn-accent" onclick="switchTab('ebooks')">📚 Buku HTML Full-Screen</button>
-        <button class="btn btn-outline" onclick="switchTab('hailink')">💬 HAI Link & Berita</button>
-        <button class="btn btn-outline" onclick="openWaWebPhoneModal()">📱 WhatsApp Web Ponsel</button>
+      <h3 style="font-size:1rem;margin-bottom:10px;">Akses Cepat Layanan Portal</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;">
         ${isAdmin ? `<button class="btn btn-outline" onclick="switchTab('participants')">👥 Kelola Peserta</button>` : ''}
         <button class="btn btn-outline" onclick="switchTab('certificates')">📜 Sertifikat & ID Card</button>
+        <button class="btn btn-outline" onclick="switchTab('ebooks')">📚 Modul E-Book</button>
+        <button class="btn btn-outline" onclick="switchTab('telenursing')">🩺 Konsultasi AI</button>
+        <button class="btn btn-outline" onclick="switchTab('hailink')">💬 Komunitas HAI Link</button>
         <button class="btn btn-outline" onclick="switchTab('shop')">🛒 Shop / PO Alkes</button>
       </div>
     </div>
@@ -1405,7 +1131,7 @@ function filterPendingParticipantsNow() {
 }
 
 // ----------------------------------------------------------------------------
-// TAB 2: MANAJEMEN PESERTA & PERSETUJUAN ADMIN
+// TAB 2: MANAJEMEN PESERTA & PERSETUJUAN ADMIN (FILTER STATUS, GENDER, ANGKATAN)
 // ----------------------------------------------------------------------------
 function renderParticipantsTab(mount) {
   if (state.currentUser.role !== 'admin') {
@@ -1452,6 +1178,7 @@ function renderParticipantsTab(mount) {
         </div>
       </div>
 
+      <!-- Ringkasan Cepat -->
       <div class="stat-mini-grid">
         <div class="stat-mini-card" style="cursor:pointer;" onclick="setParticipantFilter('status','all')">
           <div class="num">${allParticipants.length}</div>
@@ -1479,6 +1206,7 @@ function renderParticipantsTab(mount) {
         </div>
       </div>
 
+      <!-- Filter Dropdown Bar -->
       <div class="filter-toolbar">
         <input type="text" class="form-control" placeholder="Cari nama, email, no. reg, WA..." value="${esc(f.search)}" oninput="setParticipantFilter('search', this.value)" />
 
@@ -1501,13 +1229,17 @@ function renderParticipantsTab(mount) {
         </select>
       </div>
 
+      <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:10px;">
+        Menampilkan <strong>${filtered.length}</strong> dari <strong>${allParticipants.length}</strong> peserta.
+      </div>
+
       <div class="table-responsive">
         <table class="data-table">
           <thead>
             <tr>
               <th>Peserta & Kontak</th>
               <th>Gender & Angkatan</th>
-              <th>Status & Hak Fitur</th>
+              <th>Status Akun</th>
               <th>Aksi Persetujuan & Kelola</th>
             </tr>
           </thead>
@@ -1526,8 +1258,6 @@ function renderParticipantsTab(mount) {
                   ? '<span class="badge badge-warning">Butuh Persetujuan</span>'
                   : '<span class="badge badge-danger">Akun Nonaktif</span>';
 
-              const hasAnam = hasAnamnesisAccess(u);
-
               return `
                 <tr>
                   <td>
@@ -1539,14 +1269,7 @@ function renderParticipantsTab(mount) {
                     <div><span class="badge badge-info">Angkatan ${esc(normalizeBatchNumber(u.batch))}</span></div>
                     <div style="font-size:0.76rem;margin-top:4px;font-weight:600;">${esc(u.gender || 'Laki-laki')}</div>
                   </td>
-                  <td>
-                    ${badgeHtml}
-                    <div style="margin-top:4px;">
-                      <span class="badge ${hasAnam ? 'badge-info' : 'badge-warning'}" style="font-size:0.66rem;">
-                        ${hasAnam ? '🩺 Anamnesis Aktif' : '🔒 Anamnesis Terkunci'}
-                      </span>
-                    </div>
-                  </td>
+                  <td>${badgeHtml}</td>
                   <td>
                     <div style="display:flex;flex-wrap:wrap;gap:5px;">
                       ${st === 'pending' ? `
@@ -1557,9 +1280,6 @@ function renderParticipantsTab(mount) {
                       ` : `
                         <button class="btn btn-success btn-sm" onclick="changeUserApprovalStatus('${u.id}', 'active')">Aktifkan</button>
                       `}
-                      <button class="btn btn-sm ${hasAnam ? 'btn-accent' : 'btn-outline'}" onclick="toggleUserAnamnesisAccess('${u.id}')">
-                        ${hasAnam ? '🩺 Cabut Anamnesis' : '🩺 Beri Anamnesis'}
-                      </button>
                       <button class="btn btn-outline btn-sm" onclick="openAdminEditUserModal('${u.id}')">Edit</button>
                       <button class="btn btn-danger btn-sm" onclick="deleteParticipant('${u.id}')">Hapus</button>
                     </div>
@@ -1652,18 +1372,9 @@ function openAdminAddUserModal() {
             <input type="text" id="adm-u-inst" class="form-control" />
           </div>
         </div>
-        <div class="grid-2">
-          <div class="form-group">
-            <label class="form-label">Nomor Sertifikat (Opsional)</label>
-            <input type="text" id="adm-u-cert" class="form-control" placeholder="001/HI-CERT/XII/2026" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Hak Akses Anamnesis Digital</label>
-            <select id="adm-u-anamnesis" class="form-control">
-              <option value="false">Tidak Aktif (Default)</option>
-              <option value="true">Aktif (Diberi Akses)</option>
-            </select>
-          </div>
+        <div class="form-group">
+          <label class="form-label">Nomor Sertifikat (Opsional)</label>
+          <input type="text" id="adm-u-cert" class="form-control" placeholder="Contoh: 001/HI-CERT/XII/2026" />
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%;">Simpan Peserta</button>
       </form>
@@ -1674,7 +1385,6 @@ function openAdminAddUserModal() {
 function openAdminEditUserModal(userId) {
   const u = state.db.users.find((x) => x.id === userId);
   if (!u) return;
-  const hasAnam = hasAnamnesisAccess(u);
   openModal(`
     <div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -1729,18 +1439,9 @@ function openAdminEditUserModal(userId) {
             <input type="text" id="adm-u-inst" class="form-control" value="${esc(u.institution || '')}" />
           </div>
         </div>
-        <div class="grid-2">
-          <div class="form-group">
-            <label class="form-label">Nomor Sertifikat</label>
-            <input type="text" id="adm-u-cert" class="form-control" value="${esc(u.certNumber || '')}" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Hak Akses Anamnesis Digital</label>
-            <select id="adm-u-anamnesis" class="form-control">
-              <option value="false" ${!hasAnam ? 'selected' : ''}>Tidak Aktif</option>
-              <option value="true" ${hasAnam ? 'selected' : ''}>Aktif (Diberi Akses)</option>
-            </select>
-          </div>
+        <div class="form-group">
+          <label class="form-label">Nomor Sertifikat</label>
+          <input type="text" id="adm-u-cert" class="form-control" value="${esc(u.certNumber || '')}" />
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%;">Simpan Perubahan</button>
       </form>
@@ -1753,7 +1454,6 @@ async function submitAdminSaveUser(e, existingId) {
   const batch = document.getElementById('adm-u-batch').value;
   const old = existingId ? state.db.users.find((x) => x.id === existingId) : null;
   const seq = String(state.db.users.length + 1).padStart(3, '0');
-  const anamFlag = document.getElementById('adm-u-anamnesis').value === 'true';
 
   const userObj = {
     ...(old || {}),
@@ -1763,7 +1463,6 @@ async function submitAdminSaveUser(e, existingId) {
     gender: document.getElementById('adm-u-gender').value,
     batch: String(batch),
     status: document.getElementById('adm-u-status').value,
-    anamnesisAccess: anamFlag,
     email: document.getElementById('adm-u-email').value.trim().toLowerCase(),
     password: document.getElementById('adm-u-pass').value,
     phone: document.getElementById('adm-u-phone').value.trim(),
@@ -1800,1635 +1499,7 @@ async function deleteParticipant(userId) {
 }
 
 // ----------------------------------------------------------------------------
-// TAB 3: ANAMNESIS DIGITAL (21 DIAGNOSA MEDIS, 30 SDKI/SLKI/SIKI, 1.194 GEJALA,
-//        LAB & RADIOLOGI + HAK AKSES INDIVIDUAL PER PESERTA)
-// ----------------------------------------------------------------------------
-function hasAnamnesisAccess(user) {
-  if (!user) return false;
-  if (user.role === 'admin') return true;
-  if (user.anamnesisAccess === true) return true;
-  const list = (state.db.settings && state.db.settings.anamnesisAllowedUsers) || [];
-  return Array.isArray(list) && list.includes(user.id);
-}
-
-async function toggleUserAnamnesisAccess(userId) {
-  const idx = state.db.users.findIndex((u) => u.id === userId);
-  if (idx === -1) return;
-  const nextVal = !hasAnamnesisAccess(state.db.users[idx]);
-  const updated = {
-    ...state.db.users[idx],
-    anamnesisAccess: nextVal,
-    updatedAt: new Date().toISOString()
-  };
-  state.db.users[idx] = updated;
-
-  const allowedSet = new Set(state.db.settings.anamnesisAllowedUsers || []);
-  if (nextVal) allowedSet.add(userId);
-  else allowedSet.delete(userId);
-  state.db.settings.anamnesisAllowedUsers = Array.from(allowedSet);
-
-  saveLocalDB();
-  renderActiveTab();
-  await pushSingleItemToCloud('users', updated);
-  await pushCollectionMergeToCloud('settings', state.db.settings);
-  showMicroToast(
-    nextVal
-      ? `Hak akses Anamnesis Digital DIBERIKAN kepada ${updated.name}.`
-      : `Hak akses Anamnesis Digital DICABUT dari ${updated.name}.`,
-    nextVal ? '#059669' : '#d97706'
-  );
-}
-
-async function setBulkAnamnesisAccess(grantAll) {
-  const allowedIds = [];
-  state.db.users = state.db.users.map((u) => {
-    if (u.role === 'admin') return { ...u, anamnesisAccess: true };
-    const activeEligible = u.status === 'active';
-    const nextVal = grantAll ? activeEligible : false;
-    if (nextVal) allowedIds.push(u.id);
-    return { ...u, anamnesisAccess: nextVal, updatedAt: new Date().toISOString() };
-  });
-  state.db.settings.anamnesisAllowedUsers = allowedIds;
-  saveLocalDB();
-  renderActiveTab();
-  await pushCollectionMergeToCloud('users', state.db.users);
-  await pushCollectionMergeToCloud('settings', state.db.settings);
-  showMicroToast(grantAll ? 'Akses Anamnesis Digital diaktifkan untuk semua peserta aktif.' : 'Semua akses peserta direset.');
-}
-
-function requestAnamnesisAccessFromAdmin() {
-  const u = state.currentUser;
-  const s = state.db.settings;
-  const adminWa = normalizeWaPhone(s.orgPhone || '087780082550');
-  const msg = `Assalamualaikum Admin ${s.orgName},\n\nSaya *${u.name}* (${u.regNumber || u.id}, Angkatan ${normalizeBatchNumber(u.batch)}) ingin memesan / mengajukan pembukaan hak akses fitur *Anamnesis Digital* pada portal ${s.orgName}.\n\nTerima kasih.`;
-  showMicroToast('Membuka WhatsApp ke Admin untuk pemesanan akses Anamnesis Digital...');
-  window.open(`https://api.whatsapp.com/send?phone=${adminWa}&text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
-}
-
-function renderAnamnesisDigitalTab(mount) {
-  const u = state.currentUser;
-  const isAdmin = u.role === 'admin';
-  const allowed = hasAnamnesisAccess(u);
-  const adb = window.HAURA_ANAMNESIS_DB || { medicalDiagnoses: [], nursingDiagnoses: [], symptoms: [] };
-
-  if (!allowed) {
-    mount.innerHTML = `
-      <div class="card-box" style="text-align:center;padding:28px 18px;">
-        <div style="width:64px;height:64px;border-radius:20px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 12px;">🩺</div>
-        <span class="badge badge-warning" style="margin-bottom:8px;">FITUR PREMIUM / HAK AKSES KHUSUS</span>
-        <h3 style="font-size:1.2rem;margin-bottom:8px;">Anamnesis Digital Klinis Terpadu</h3>
-        <p style="font-size:0.86rem;color:var(--text-muted);max-width:560px;margin:0 auto 16px;line-height:1.6;">
-          Sistem pendukung keputusan klinis profesional dengan <strong>${adb.medicalDiagnoses.length} Diagnosa Medis</strong>, <strong>${adb.nursingDiagnoses.length} Diagnosa Keperawatan (SDKI, SLKI, SIKI)</strong>, <strong>${adb.symptoms.length.toLocaleString('id-ID')} Tanda & Gejala</strong>, serta analisis <strong>Hasil Laboratorium & Radiologi</strong> lengkap dengan rencana <strong>Observasi, Terapeutik, Edukasi & Kolaborasi</strong>.
-        </p>
-        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-          <button class="btn btn-primary" onclick="requestAnamnesisAccessFromAdmin()">📲 Pesan / Ajukan Hak Akses ke Admin</button>
-          <button class="btn btn-outline" onclick="manualForceSync()">↻ Cek Status Akses Saya</button>
-        </div>
-      </div>
-    `;
-    return;
-  }
-
-  const sub = state.anamnesis.subTab || 'assess';
-  const participants = state.db.users.filter((x) => x.role !== 'admin');
-  const grantedCount = participants.filter((x) => hasAnamnesisAccess(x)).length;
-
-  mount.innerHTML = `
-    <div class="card-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-        <div>
-          <h3 style="font-size:1.1rem;">🩺 Anamnesis Digital — Asuhan Klinis & Keperawatan</h3>
-          <p style="font-size:0.78rem;color:var(--text-muted);">
-            Database: <strong>${adb.medicalDiagnoses.length} Diagnosa Medis</strong> &bull; <strong>${adb.nursingDiagnoses.length} Diagnosa Perawat (SDKI-SLKI-SIKI)</strong> &bull; <strong>${adb.symptoms.length.toLocaleString('id-ID')} Tanda & Gejala</strong>
-          </p>
-        </div>
-        <div class="anamnesis-subnav" style="margin-bottom:0;">
-          <button class="btn btn-sm ${sub === 'assess' ? 'btn-primary' : 'btn-outline'}" onclick="switchAnamnesisSubTab('assess')">🩺 Pengkajian & Diagnosa</button>
-          <button class="btn btn-sm ${sub === 'history' ? 'btn-primary' : 'btn-outline'}" onclick="switchAnamnesisSubTab('history')">📂 Riwayat Rekam (${(state.db.anamnesis_records || []).length})</button>
-          ${isAdmin ? `<button class="btn btn-sm ${sub === 'access' ? 'btn-accent' : 'btn-outline'}" onclick="switchAnamnesisSubTab('access')">🔑 Hak Akses Peserta (${grantedCount}/${participants.length})</button>` : ''}
-        </div>
-      </div>
-
-      ${sub === 'access' && isAdmin ? renderAnamnesisAccessManagerHTML(participants) : ''}
-      ${sub === 'history' ? renderAnamnesisHistoryHTML() : ''}
-      ${sub === 'assess' ? renderAnamnesisFormHTML(adb) : ''}
-    </div>
-  `;
-}
-
-function switchAnamnesisSubTab(sub) {
-  state.anamnesis.subTab = sub;
-  renderActiveTab();
-}
-
-function renderAnamnesisAccessManagerHTML(participants) {
-  const q = (state.anamnesis.accessSearch || '').toLowerCase();
-  const flt = state.anamnesis.accessFilter || 'all';
-
-  const list = participants.filter((p) => {
-    const ok = hasAnamnesisAccess(p);
-    if (flt === 'granted' && !ok) return false;
-    if (flt === 'locked' && ok) return false;
-    if (q) {
-      const hay = `${p.name} ${p.email} ${p.regNumber} ${p.batch} ${p.institution}`.toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
-
-  return `
-    <div style="padding-top:8px;border-top:1px solid var(--border-subtle);">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-        <div>
-          <strong style="font-size:0.94rem;">Pengaturan Hak Akses Individual Peserta</strong>
-          <div style="font-size:0.76rem;color:var(--text-muted);">Pilih nama peserta yang memesan fitur Anamnesis Digital untuk memberikan atau mencabut akses secara langsung.</div>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="btn btn-success btn-sm" onclick="setBulkAnamnesisAccess(true)">✓ Beri Akses Semua Aktif</button>
-          <button class="btn btn-outline btn-sm" onclick="setBulkAnamnesisAccess(false)">Reset Semua</button>
-        </div>
-      </div>
-
-      <div class="grid-2" style="margin-bottom:12px;">
-        <input type="text" class="form-control" placeholder="Ketik nama peserta yang mau diberi akses..." value="${esc(state.anamnesis.accessSearch)}" oninput="state.anamnesis.accessSearch=this.value;renderActiveTab();" />
-        <select class="form-control" onchange="state.anamnesis.accessFilter=this.value;renderActiveTab();">
-          <option value="all" ${flt === 'all' ? 'selected' : ''}>Tampilkan: Semua Peserta (${participants.length})</option>
-          <option value="granted" ${flt === 'granted' ? 'selected' : ''}>Sudah Diberi Akses</option>
-          <option value="locked" ${flt === 'locked' ? 'selected' : ''}>Belum Diberi Akses</option>
-        </select>
-      </div>
-
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;">
-        ${list.length === 0 ? '<div style="color:var(--text-muted);font-size:0.84rem;">Tidak ada peserta ditemukan.</div>' : list.map((p) => {
-          const granted = hasAnamnesisAccess(p);
-          return `
-            <div style="padding:12px;border-radius:14px;background:var(--bg-card-subtle);border:1.5px solid ${granted ? 'var(--accent)' : 'var(--border-subtle)'};display:flex;justify-content:space-between;align-items:center;gap:10px;">
-              <div style="min-width:0;">
-                <div style="font-weight:700;font-size:0.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.name)}</div>
-                <div style="font-size:0.72rem;color:var(--text-muted);">Angkatan ${esc(normalizeBatchNumber(p.batch))} &bull; ${esc(p.institution || p.email)}</div>
-                <span class="badge ${granted ? 'badge-success' : 'badge-warning'}" style="margin-top:4px;">${granted ? '✓ Akses Diberikan' : 'Belum Aktif'}</span>
-              </div>
-              <button class="btn btn-sm ${granted ? 'btn-danger' : 'btn-primary'}" onclick="toggleUserAnamnesisAccess('${p.id}')">
-                ${granted ? 'Cabut' : '+ Beri Akses'}
-              </button>
-            </div>
-          `;
-        }).join('')}
-      </div>
-    </div>
-  `;
-}
-
-function renderAnamnesisFormHTML(adb) {
-  const systems = Array.from(new Set(adb.symptoms.map((s) => s.system)));
-  const q = (state.anamnesis.symptomSearch || '').trim().toLowerCase();
-  const sysFilter = state.anamnesis.symptomSystem || 'all';
-  const typeFilter = state.anamnesis.symptomType || 'all';
-  const selectedSet = new Set(state.anamnesis.selectedSymptomIds);
-
-  const filteredSymptoms = adb.symptoms.filter((s) => {
-    if (sysFilter !== 'all' && s.system !== sysFilter) return false;
-    if (typeFilter !== 'all' && s.type !== typeFilter) return false;
-    if (q && !s.text.toLowerCase().includes(q) && !s.system.toLowerCase().includes(q)) return false;
-    return true;
-  });
-
-  const selectedObjects = adb.symptoms.filter((s) => selectedSet.has(s.id));
-
-  return `
-    <div style="border-top:1px solid var(--border-subtle);padding-top:12px;">
-      <!-- BAGIAN 1: IDENTITAS PASIEN & TANDA VITAL -->
-      <h4 style="font-size:0.94rem;color:var(--primary);margin-bottom:8px;">1. Identitas Pasien & Tanda-Tanda Vital (TTV)</h4>
-      <div class="grid-3">
-        <div class="form-group">
-          <label class="form-label">Nama / Inisial Pasien</label>
-          <input type="text" id="anam-pt-name" class="form-control" placeholder="Contoh: Tn. R (56 Th)" />
-        </div>
-        <div class="form-group">
-          <label class="form-label">Usia & Jenis Kelamin</label>
-          <input type="text" id="anam-pt-age" class="form-control" placeholder="56 Tahun / Laki-laki" />
-        </div>
-        <div class="form-group">
-          <label class="form-label">No. RM / Ruang Rawat</label>
-          <input type="text" id="anam-pt-rm" class="form-control" placeholder="RM-2026-01 / IGD / Poli" />
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label class="form-label">Keluhan Utama & Riwayat Singkat</label>
-        <input type="text" id="anam-pt-chief" class="form-control" placeholder="Contoh: Sesak napas memberat sejak 2 hari disertai batuk berdahak kental dan demam" />
-      </div>
-
-      <div class="lab-grid-compact" style="margin-bottom:16px;">
-        <div class="lab-field-box">
-          <label>TD Sistolik (mmHg)</label>
-          <input type="number" id="anam-td-sys" placeholder="120" />
-        </div>
-        <div class="lab-field-box">
-          <label>TD Diastolik (mmHg)</label>
-          <input type="number" id="anam-td-dia" placeholder="80" />
-        </div>
-        <div class="lab-field-box">
-          <label>Nadi (x/menit)</label>
-          <input type="number" id="anam-hr" placeholder="84" />
-        </div>
-        <div class="lab-field-box">
-          <label>Pernapasan RR (x/mnt)</label>
-          <input type="number" id="anam-rr" placeholder="20" />
-        </div>
-        <div class="lab-field-box">
-          <label>Suhu Tubuh (°C)</label>
-          <input type="number" step="0.1" id="anam-temp" placeholder="36.8" />
-        </div>
-        <div class="lab-field-box">
-          <label>SpO2 (%)</label>
-          <input type="number" id="anam-spo2" placeholder="98" />
-        </div>
-        <div class="lab-field-box">
-          <label>GCS (E-V-M)</label>
-          <input type="text" id="anam-gcs" placeholder="E4V5M6 (15)" />
-        </div>
-        <div class="lab-field-box">
-          <label>Skala Nyeri (0–10)</label>
-          <input type="number" min="0" max="10" id="anam-pain" placeholder="0" />
-        </div>
-      </div>
-
-      <!-- BAGIAN 2: PEMILIHAN 1.194 TANDA & GEJALA (DS & DO) -->
-      <h4 style="font-size:0.94rem;color:var(--primary);margin-bottom:6px;">
-        2. Tanda & Gejala Klinis (${adb.symptoms.length.toLocaleString('id-ID')} Database Gejala DS & DO)
-      </h4>
-      <div class="grid-3" style="margin-bottom:8px;">
-        <input type="text" class="form-control" placeholder="Cari gejala (mis: sesak, batuk, nyeri dada, luka, edema...)" value="${esc(state.anamnesis.symptomSearch)}" oninput="updateAnamnesisSymptomFilter('symptomSearch', this.value)" />
-        <select class="form-control" onchange="updateAnamnesisSymptomFilter('symptomSystem', this.value)">
-          <option value="all" ${sysFilter === 'all' ? 'selected' : ''}>Semua Sistem Organ (14 Sistem)</option>
-          ${systems.map((sys) => `<option value="${esc(sys)}" ${sysFilter === sys ? 'selected' : ''}>${esc(sys)}</option>`).join('')}
-        </select>
-        <select class="form-control" onchange="updateAnamnesisSymptomFilter('symptomType', this.value)">
-          <option value="all" ${typeFilter === 'all' ? 'selected' : ''}>Semua Data (DS & DO)</option>
-          <option value="Subjektif (DS)" ${typeFilter === 'Subjektif (DS)' ? 'selected' : ''}>Data Subjektif (DS)</option>
-          <option value="Objektif (DO)" ${typeFilter === 'Objektif (DO)' ? 'selected' : ''}>Data Objektif (DO)</option>
-        </select>
-      </div>
-
-      <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:6px;">
-        Menampilkan <strong>${filteredSymptoms.length}</strong> tanda & gejala &bull; Terpilih: <strong>${selectedObjects.length}</strong> gejala
-        ${selectedObjects.length > 0 ? `<button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;margin-left:6px;" onclick="clearSelectedSymptoms()">Hapus Pilihan</button>` : ''}
-      </div>
-
-      <div id="anam-symptom-pool" class="symptom-chip-pool">
-        ${filteredSymptoms.slice(0, 120).map((s) => {
-          const isSel = selectedSet.has(s.id);
-          return `
-            <div class="symptom-option-card ${isSel ? 'selected' : ''}" onclick="toggleAnamnesisSymptom('${s.id}')">
-              <input type="checkbox" ${isSel ? 'checked' : ''} style="margin-top:2px;pointer-events:none;" />
-              <div>
-                <span class="badge ${s.type.includes('Subjektif') ? 'badge-info' : 'badge-success'}" style="font-size:0.62rem;padding:1px 6px;">${s.type.includes('Subjektif') ? 'DS' : 'DO'}</span>
-                <span style="margin-left:4px;">${esc(s.text)}</span>
-              </div>
-            </div>
-          `;
-        }).join('')}
-      </div>
-      ${filteredSymptoms.length > 120 ? `<div style="font-size:0.72rem;color:var(--text-muted);margin-top:4px;">Menampilkan 120 hasil teratas. Ketik kata kunci pada kolom pencarian untuk mempersempit dari ${filteredSymptoms.length} gejala.</div>` : ''}
-
-      <div id="anam-selected-chips" class="selected-symptom-pills">
-        ${selectedObjects.map((s) => `
-          <span class="sym-pill-tag">
-            <span>${esc(s.text)}</span>
-            <button type="button" onclick="toggleAnamnesisSymptom('${s.id}')">✕</button>
-          </span>
-        `).join('')}
-      </div>
-
-      <div class="form-group" style="margin-top:10px;">
-        <label class="form-label">Catatan Pemeriksaan Fisik Tambahan (Head-to-Toe)</label>
-        <textarea id="anam-phys-notes" class="form-control" rows="2" placeholder="Contoh: Auskultasi paru ronkhi basah kasar basal kanan, CRT 3 detik, edema pitting +2 pretibial..."></textarea>
-      </div>
-
-      <!-- BAGIAN 3: DATA PENUNJANG (HASIL LAB & RADIOLOGI) -->
-      <h4 style="font-size:0.94rem;color:var(--primary);margin:14px 0 8px;">3. Pengisian Data Penunjang (Hasil Laboratorium & Radiologi)</h4>
-      <div class="lab-grid-compact" style="margin-bottom:10px;">
-        <div class="lab-field-box"><label>Hemoglobin (12–16 g/dL)</label><input type="number" step="0.1" id="lab-hb" placeholder="g/dL" /></div>
-        <div class="lab-field-box"><label>Leukosit (4.000–11.000 /µL)</label><input type="number" id="lab-wbc" placeholder="/µL" /></div>
-        <div class="lab-field-box"><label>Trombosit (150k–450k /µL)</label><input type="number" id="lab-plt" placeholder="/µL" /></div>
-        <div class="lab-field-box"><label>Hematokrit (37–48 %)</label><input type="number" step="0.1" id="lab-ht" placeholder="%" /></div>
-        <div class="lab-field-box"><label>GDS (70–140 mg/dL)</label><input type="number" id="lab-gds" placeholder="mg/dL" /></div>
-        <div class="lab-field-box"><label>HbA1c (&lt; 6.5 %)</label><input type="number" step="0.1" id="lab-hba1c" placeholder="%" /></div>
-        <div class="lab-field-box"><label>Ureum (10–50 mg/dL)</label><input type="number" id="lab-ureum" placeholder="mg/dL" /></div>
-        <div class="lab-field-box"><label>Kreatinin (0.6–1.3 mg/dL)</label><input type="number" step="0.1" id="lab-cr" placeholder="mg/dL" /></div>
-        <div class="lab-field-box"><label>Natrium (135–145 mEq/L)</label><input type="number" id="lab-na" placeholder="mEq/L" /></div>
-        <div class="lab-field-box"><label>Kalium (3.5–5.0 mEq/L)</label><input type="number" step="0.1" id="lab-k" placeholder="mEq/L" /></div>
-        <div class="lab-field-box"><label>Albumin (3.5–5.0 g/dL)</label><input type="number" step="0.1" id="lab-alb" placeholder="g/dL" /></div>
-        <div class="lab-field-box"><label>SGOT / SGPT (&lt; 40 U/L)</label><input type="number" id="lab-sgot" placeholder="U/L" /></div>
-        <div class="lab-field-box"><label>CRP (&lt; 5 mg/L)</label><input type="number" step="0.1" id="lab-crp" placeholder="mg/L" /></div>
-        <div class="lab-field-box"><label>pH Arteri (7.35–7.45)</label><input type="number" step="0.01" id="lab-ph" placeholder="7.40" /></div>
-        <div class="lab-field-box"><label>PaO2 (80–100 mmHg)</label><input type="number" id="lab-pao2" placeholder="mmHg" /></div>
-        <div class="lab-field-box"><label>PaCO2 (35–45 mmHg)</label><input type="number" id="lab-paco2" placeholder="mmHg" /></div>
-      </div>
-
-      <div style="background:var(--bg-card-subtle);border:1px solid var(--border-subtle);border-radius:12px;padding:12px;margin-bottom:12px;">
-        <label class="form-label" style="margin-bottom:6px;">Hasil Radiologi & Pemeriksaan Diagnostik</label>
-        <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:0.8rem;margin-bottom:8px;">
-          <label style="cursor:pointer;"><input type="checkbox" id="rad-thorax" /> Foto Thorax (Rontgen Dada)</label>
-          <label style="cursor:pointer;"><input type="checkbox" id="rad-usg" /> USG Abdomen / Doppler</label>
-          <label style="cursor:pointer;"><input type="checkbox" id="rad-ct" /> CT-Scan / MRI</label>
-          <label style="cursor:pointer;"><input type="checkbox" id="rad-ekg" /> EKG 12-Lead</label>
-          <label style="cursor:pointer;"><input type="checkbox" id="rad-echo" /> Echocardiography</label>
-        </div>
-        <textarea id="anam-rad-notes" class="form-control" rows="2" placeholder="Tuliskan hasil bacaan radiologi / EKG / lab tambahan (contoh: Foto thorax tampak infiltrat parakardial kanan, EKG sinus takikardia / ST elevasi V1-V4)..."></textarea>
-      </div>
-
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-primary" onclick="runAnamnesisClinicalEngine()">⚡ Proses Analisis Diagnosa Medis & Perawat (SDKI-SLKI-SIKI)</button>
-        <button type="button" class="btn btn-outline" onclick="resetAnamnesisForm()">Reset Form</button>
-      </div>
-
-      <div id="anamnesis-result-mount" style="margin-top:16px;">
-        ${state.anamnesis.lastResult ? renderAnamnesisResultCard(state.anamnesis.lastResult) : ''}
-      </div>
-    </div>
-  `;
-}
-
-function updateAnamnesisSymptomFilter(key, val) {
-  state.anamnesis[key] = val;
-  renderActiveTab();
-}
-
-function toggleAnamnesisSymptom(symId) {
-  const set = new Set(state.anamnesis.selectedSymptomIds);
-  if (set.has(symId)) set.delete(symId);
-  else set.add(symId);
-  state.anamnesis.selectedSymptomIds = Array.from(set);
-  renderActiveTab();
-}
-
-function clearSelectedSymptoms() {
-  state.anamnesis.selectedSymptomIds = [];
-  renderActiveTab();
-}
-
-function resetAnamnesisForm() {
-  state.anamnesis.selectedSymptomIds = [];
-  state.anamnesis.lastResult = null;
-  renderActiveTab();
-}
-
-function runAnamnesisClinicalEngine() {
-  const adb = window.HAURA_ANAMNESIS_DB;
-  if (!adb) return;
-
-  const ptName = (document.getElementById('anam-pt-name')?.value || '').trim() || 'Pasien Anonim';
-  const ptAge = (document.getElementById('anam-pt-age')?.value || '').trim() || '-';
-  const ptRm = (document.getElementById('anam-pt-rm')?.value || '').trim() || '-';
-  const chief = (document.getElementById('anam-pt-chief')?.value || '').trim();
-  const physNotes = (document.getElementById('anam-phys-notes')?.value || '').trim();
-  const radNotes = (document.getElementById('anam-rad-notes')?.value || '').trim();
-
-  const tdSys = Number(document.getElementById('anam-td-sys')?.value || 0);
-  const tdDia = Number(document.getElementById('anam-td-dia')?.value || 0);
-  const hr = Number(document.getElementById('anam-hr')?.value || 0);
-  const rr = Number(document.getElementById('anam-rr')?.value || 0);
-  const temp = Number(document.getElementById('anam-temp')?.value || 0);
-  const spo2 = Number(document.getElementById('anam-spo2')?.value || 0);
-  const gcs = (document.getElementById('anam-gcs')?.value || '').trim();
-  const pain = Number(document.getElementById('anam-pain')?.value || 0);
-
-  // Collect Lab Values & Detect Abnormalities
-  const labFlags = [];
-  const labSummary = [];
-  const checkLab = (id, label, unit, lowThr, highThr, lowKey, highKey) => {
-    const raw = document.getElementById(id)?.value;
-    if (raw === '' || raw === null || raw === undefined) return;
-    const val = Number(raw);
-    if (isNaN(val)) return;
-    let status = 'Normal';
-    if (lowThr !== null && val < lowThr) {
-      status = 'Rendah ↓';
-      if (lowKey) labFlags.push(lowKey);
-    } else if (highThr !== null && val > highThr) {
-      status = 'Tinggi ↑';
-      if (highKey) labFlags.push(highKey);
-    }
-    labSummary.push({ label, val: `${val} ${unit}`, status });
-  };
-
-  checkLab('lab-hb', 'Hemoglobin', 'g/dL', 12, 17, 'hb_low', null);
-  checkLab('lab-wbc', 'Leukosit', '/µL', 4000, 11000, 'leukosit_low', 'leukosit_high');
-  checkLab('lab-plt', 'Trombosit', '/µL', 150000, 450000, 'trombosit_low', null);
-  checkLab('lab-ht', 'Hematokrit', '%', 36, 48, 'ht_low', 'ht_high');
-  checkLab('lab-gds', 'GDS', 'mg/dL', 70, 180, null, 'gds_high');
-  checkLab('lab-hba1c', 'HbA1c', '%', null, 6.5, null, 'hba1c_high');
-  checkLab('lab-ureum', 'Ureum', 'mg/dL', null, 50, null, 'ureum_high');
-  checkLab('lab-cr', 'Kreatinin', 'mg/dL', null, 1.3, null, 'kreatinin_high');
-  checkLab('lab-na', 'Natrium', 'mEq/L', 135, 145, 'natrium_low', null);
-  checkLab('lab-k', 'Kalium', 'mEq/L', 3.5, 5.0, 'kalium_low', 'kalium_high');
-  checkLab('lab-alb', 'Albumin', 'g/dL', 3.5, null, 'albumin_low', null);
-  checkLab('lab-sgot', 'SGOT/SGPT', 'U/L', null, 45, null, 'sgot_high');
-  checkLab('lab-crp', 'CRP', 'mg/L', null, 5, null, 'crp_high');
-  checkLab('lab-ph', 'pH Arteri', '', 7.35, 7.45, 'ph_low', null);
-  checkLab('lab-pao2', 'PaO2', 'mmHg', 80, null, 'pao2_low', null);
-  checkLab('lab-paco2', 'PaCO2', 'mmHg', null, 45, null, 'paco2_high');
-
-  const radFlags = [];
-  const radChecked = [];
-  if (document.getElementById('rad-thorax')?.checked) { radFlags.push('foto_thorax'); radChecked.push('Foto Thorax'); }
-  if (document.getElementById('rad-usg')?.checked) { radFlags.push('usg_abdomen'); radChecked.push('USG Abdomen/Doppler'); }
-  if (document.getElementById('rad-ct')?.checked) { radFlags.push('ct_scan'); radChecked.push('CT-Scan/MRI'); }
-  if (document.getElementById('rad-ekg')?.checked) { radFlags.push('ekg'); radChecked.push('EKG 12-Lead'); }
-  if (document.getElementById('rad-echo')?.checked) { radFlags.push('echo'); radChecked.push('Echocardiography'); }
-
-  // Build unified clinical token pool from selected symptoms, TTV, free text, lab, and radiology
-  const selectedSymptoms = adb.symptoms.filter((s) => state.anamnesis.selectedSymptomIds.includes(s.id));
-  const clinicalTokens = [];
-  selectedSymptoms.forEach((s) => {
-    clinicalTokens.push(s.text.toLowerCase());
-    (s.tags || []).forEach((t) => clinicalTokens.push(t.toLowerCase()));
-  });
-
-  const ttvAlerts = [];
-  if (tdSys >= 140 || tdDia >= 90) { clinicalTokens.push('hipertensi', 'tekanan darah tinggi', 'td sistolik'); ttvAlerts.push(`Hipertensi (${tdSys}/${tdDia} mmHg)`); }
-  if (tdSys > 0 && tdSys < 90) { clinicalTokens.push('hipotensi', 'td rendah', 'td sistolik rendah'); ttvAlerts.push(`Hipotensi (${tdSys}/${tdDia} mmHg)`); }
-  if (hr > 100) { clinicalTokens.push('takikardia', 'frekuensi nadi meningkat'); ttvAlerts.push(`Takikardia (${hr} x/mnt)`); }
-  if (hr > 0 && hr < 60) { clinicalTokens.push('bradikardia'); ttvAlerts.push(`Bradikardia (${hr} x/mnt)`); }
-  if (rr > 20) { clinicalTokens.push('takipnea', 'sesak napas', 'dispnea'); ttvAlerts.push(`Takipnea (${rr} x/mnt)`); }
-  if (temp >= 37.8) { clinicalTokens.push('demam', 'suhu tubuh tinggi', 'demam tinggi'); ttvAlerts.push(`Hipertermia (${temp}°C)`); }
-  if (temp > 0 && temp < 36.0) { clinicalTokens.push('hipotermia', 'suhu tubuh rendah'); ttvAlerts.push(`Hipotermia (${temp}°C)`); }
-  if (spo2 > 0 && spo2 < 95) { clinicalTokens.push('spo2 turun', 'hipoksia'); ttvAlerts.push(`Hipoksemia (SpO2 ${spo2}%)`); }
-  if (pain >= 3) { clinicalTokens.push('nyeri', 'skala nyeri'); ttvAlerts.push(`Nyeri Skala ${pain}/10`); }
-
-  const freeTextBlob = `${chief} ${physNotes} ${radNotes}`.toLowerCase();
-
-  // Score 21 Medical Diagnoses
-  const medScored = adb.medicalDiagnoses.map((md) => {
-    let score = 0;
-    const matchedEvidence = [];
-
-    (md.keywords || []).forEach((kw) => {
-      const k = kw.toLowerCase();
-      if (clinicalTokens.some((tok) => tok.includes(k)) || freeTextBlob.includes(k)) {
-        score += 14;
-        matchedEvidence.push(kw);
-      }
-    });
-    (md.labKeys || []).forEach((lk) => {
-      if (labFlags.includes(lk)) {
-        score += 18;
-        matchedEvidence.push(`Lab: ${lk.replace('_', ' ').toUpperCase()}`);
-      }
-    });
-    (md.radKeys || []).forEach((rk) => {
-      if (radFlags.includes(rk)) {
-        score += 10;
-        matchedEvidence.push(`Penunjang: ${rk.replace('_', ' ').toUpperCase()}`);
-      }
-    });
-
-    const pct = Math.min(98, Math.max(score > 0 ? 25 : 0, score));
-    return { ...md, score, confidence: pct, matchedEvidence: Array.from(new Set(matchedEvidence)) };
-  }).filter((m) => m.score > 0).sort((a, b) => b.score - a.score);
-
-  const topMedical = medScored.length > 0 ? medScored.slice(0, 4) : [
-    { ...adb.medicalDiagnoses[14], confidence: 35, matchedEvidence: ['Pengkajian umum / observasi awal'] }
-  ];
-
-  // Collect related nursing IDs from top medical diagnoses + keyword match across all 30 SDKI
-  const boostedNursingIds = new Set();
-  topMedical.slice(0, 2).forEach((m) => (m.relatedNursingIds || []).forEach((nid) => boostedNursingIds.add(nid)));
-
-  const nursScored = adb.nursingDiagnoses.map((nd) => {
-    let score = boostedNursingIds.has(nd.id) ? 18 : 0;
-    const matchedKw = [];
-    (nd.keywords || []).forEach((kw) => {
-      const k = kw.toLowerCase();
-      if (clinicalTokens.some((tok) => tok.includes(k)) || freeTextBlob.includes(k)) {
-        score += 15;
-        matchedKw.push(kw);
-      }
-    });
-    return { ...nd, score, matchedKw: Array.from(new Set(matchedKw)) };
-  }).filter((n) => n.score > 0).sort((a, b) => b.score - a.score);
-
-  const topNursing = nursScored.length > 0 ? nursScored.slice(0, 5) : adb.nursingDiagnoses.slice(0, 3);
-
-  const resultRecord = {
-    id: uid('ANM'),
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    examinerName: state.currentUser.name,
-    ptName,
-    ptAge,
-    ptRm,
-    chief,
-    vitals: { td: tdSys && tdDia ? `${tdSys}/${tdDia} mmHg` : '-', hr, rr, temp, spo2, gcs, pain },
-    ttvAlerts,
-    selectedSymptoms: selectedSymptoms.map((s) => `[${s.type.includes('Subjektif') ? 'DS' : 'DO'}] ${s.text}`),
-    physNotes,
-    labSummary,
-    radChecked,
-    radNotes,
-    topMedical,
-    topNursing
-  };
-
-  state.anamnesis.lastResult = resultRecord;
-  const mount = document.getElementById('anamnesis-result-mount');
-  if (mount) {
-    mount.innerHTML = renderAnamnesisResultCard(resultRecord);
-    mount.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-  showMicroToast('Analisis Diagnosa Medis & Asuhan Keperawatan SDKI-SLKI-SIKI selesai!');
-}
-
-function renderAnamnesisResultCard(rec) {
-  return `
-    <div id="anamnesis-printable-report" style="border:2px solid var(--primary);border-radius:18px;padding:16px;background:var(--bg-surface-solid);">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--border-subtle);padding-bottom:10px;margin-bottom:12px;">
-        <div>
-          <span class="badge badge-success">HASIL ANALISIS ANAMNESIS DIGITAL</span>
-          <h3 style="font-size:1.08rem;margin-top:4px;">Pasien: ${esc(rec.ptName)} (${esc(rec.ptAge)}) &bull; RM: ${esc(rec.ptRm)}</h3>
-          <div style="font-size:0.75rem;color:var(--text-muted);">Pemeriksa: ${esc(rec.examinerName)} &bull; Waktu: ${formatDate(rec.createdAt)}</div>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-primary btn-sm" onclick="saveCurrentAnamnesisRecord()">💾 Simpan Rekam</button>
-          <button type="button" class="btn btn-outline btn-sm" onclick="copyAnamnesisSoapText()">📋 Salin SOAP</button>
-          <button type="button" class="btn btn-outline btn-sm" onclick="printAnamnesisReport()">🖨️ Cetak PDF</button>
-        </div>
-      </div>
-
-      <!-- Ringkasan Data Objektif, TTV, Lab & Radiologi -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:14px;">
-        <div style="padding:10px;border-radius:12px;background:var(--bg-card-subtle);border:1px solid var(--border-subtle);font-size:0.8rem;">
-          <strong>Tanda-Tanda Vital & Keluhan:</strong>
-          <div>Keluhan: ${esc(rec.chief || '-')}</div>
-          <div>TD: ${esc(rec.vitals.td)} | Nadi: ${rec.vitals.hr || '-'} x/m | RR: ${rec.vitals.rr || '-'} x/m | Suhu: ${rec.vitals.temp || '-'}°C | SpO2: ${rec.vitals.spo2 || '-'}%</div>
-          ${rec.ttvAlerts.length ? `<div style="margin-top:4px;color:#dc2626;font-weight:700;">⚠️ Peringatan TTV: ${esc(rec.ttvAlerts.join(', '))}</div>` : ''}
-        </div>
-        <div style="padding:10px;border-radius:12px;background:var(--bg-card-subtle);border:1px solid var(--border-subtle);font-size:0.8rem;">
-          <strong>Data Penunjang (Lab & Radiologi):</strong>
-          <div>${rec.labSummary.length ? rec.labSummary.map((l) => `${esc(l.label)}: <strong>${esc(l.val)}</strong> (${esc(l.status)})`).join(' &bull; ') : 'Tidak ada input angka lab.'}</div>
-          <div style="margin-top:4px;">Radiologi: ${esc(rec.radChecked.join(', ') || '-')} ${rec.radNotes ? `— ${esc(rec.radNotes)}` : ''}</div>
-        </div>
-      </div>
-
-      <!-- 1. KEMUNGKINAN DIAGNOSA MEDIS (DARI 21 DIAGNOSA MEDIS) -->
-      <h4 style="font-size:0.96rem;color:#0f4c81;margin-bottom:8px;">A. Analisis Kemungkinan Diagnosa Medis & Kolaborasi</h4>
-      <div style="display:grid;gap:10px;margin-bottom:16px;">
-        ${rec.topMedical.map((m, idx) => `
-          <div style="padding:12px;border-radius:13px;background:rgba(15,76,129,0.06);border:1px solid rgba(15,76,129,0.22);">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-              <strong style="font-size:0.92rem;color:#0f4c81;">${idx + 1}. [${esc(m.code)}] ${esc(m.name)}</strong>
-              <span class="badge badge-info">Kesesuaian Klinis: ${m.confidence}%</span>
-            </div>
-            <div style="font-size:0.76rem;color:var(--text-muted);margin:4px 0;">
-              <strong>Bukti Klinis & Penunjang:</strong> ${esc((m.matchedEvidence || []).join(', ') || 'Berdasarkan pola gejala')}
-            </div>
-            <div style="font-size:0.8rem;margin-top:5px;padding:8px;border-radius:9px;background:var(--bg-surface-solid);">
-              <strong>🩺 Kolaborasi Medis & Penunjang:</strong> ${esc(m.collaboration)}
-            </div>
-          </div>
-        `).join('')}
-      </div>
-
-      <!-- 2. DIAGNOSA KEPERAWATAN SDKI - SLKI - SIKI (OBSERVASI, TERAPEUTIK, EDUKASI, KOLABORASI) -->
-      <h4 style="font-size:0.96rem;color:#0d9488;margin-bottom:8px;">B. Rencana Asuhan Keperawatan Standar (SDKI &bull; SLKI &bull; SIKI)</h4>
-      <div style="display:grid;gap:12px;">
-        ${rec.topNursing.map((n, idx) => `
-          <div style="padding:14px;border-radius:14px;border:1.5px solid var(--accent);background:var(--bg-surface-solid);">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
-              <strong style="font-size:0.95rem;color:var(--accent);">${idx + 1}. [${esc(n.sdkiCode)}] ${esc(n.name)}</strong>
-              <span class="badge badge-success">${esc(n.category)}</span>
-            </div>
-
-            <div style="padding:9px 11px;border-radius:10px;background:var(--accent-soft);font-size:0.8rem;margin-bottom:8px;">
-              <strong>🎯 Luaran Keperawatan (SLKI ${esc(n.slki.code)} — ${esc(n.slki.title)}):</strong>
-              <ul style="padding-left:18px;margin-top:4px;">
-                ${(n.slki.criteria || []).map((c) => `<li>${esc(c)}</li>`).join('')}
-              </ul>
-            </div>
-
-            <div style="font-size:0.82rem;font-weight:700;margin-bottom:4px;">
-              📋 Intervensi Keperawatan (SIKI ${esc(n.siki.code)} — ${esc(n.siki.title)}):
-            </div>
-            <div class="siki-four-grid">
-              <div class="siki-pillar-card">
-                <h5>1. Observasi (Mandiri)</h5>
-                <ul>${(n.siki.observasi || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-              </div>
-              <div class="siki-pillar-card">
-                <h5>2. Terapeutik (Mandiri)</h5>
-                <ul>${(n.siki.terapeutik || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-              </div>
-              <div class="siki-pillar-card">
-                <h5>3. Edukasi (Mandiri)</h5>
-                <ul>${(n.siki.edukasi || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-              </div>
-              <div class="siki-pillar-card" style="border-color:var(--primary);background:var(--primary-soft);">
-                <h5>4. Kolaborasi (Medis & Penunjang)</h5>
-                <ul>${(n.siki.kolaborasi || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-              </div>
-            </div>
-          </div>
-        `).join('')}
-      </div>
-    </div>
-  `;
-}
-
-async function saveCurrentAnamnesisRecord() {
-  const rec = state.anamnesis.lastResult;
-  if (!rec) return;
-  if (!Array.isArray(state.db.anamnesis_records)) state.db.anamnesis_records = [];
-  const exists = state.db.anamnesis_records.some((x) => x.id === rec.id);
-  if (!exists) {
-    state.db.anamnesis_records.push(rec);
-    saveLocalDB();
-    await pushSingleItemToCloud('anamnesis_records', rec);
-    showMicroToast('Rekam Anamnesis Digital tersimpan ke database!');
-  } else {
-    showMicroToast('Rekam ini sudah tersimpan.');
-  }
-}
-
-function copyAnamnesisSoapText() {
-  const rec = state.anamnesis.lastResult;
-  if (!rec) return;
-  const medLines = rec.topMedical.map((m) => `- [${m.code}] ${m.name} (${m.confidence}%)`).join('\n');
-  const nursLines = rec.topNursing.map((n) => (
-    `• [${n.sdkiCode}] ${n.name}\n  SLKI (${n.slki.code}): ${n.slki.criteria.join('; ')}\n  SIKI (${n.siki.code}):\n  - Observasi: ${n.siki.observasi.join('; ')}\n  - Terapeutik: ${n.siki.terapeutik.join('; ')}\n  - Edukasi: ${n.siki.edukasi.join('; ')}\n  - Kolaborasi: ${n.siki.kolaborasi.join('; ')}`
-  )).join('\n\n');
-
-  const soap = [
-    `=== DOKUMENTASI ANAMNESIS DIGITAL - ${state.db.settings.orgName} ===`,
-    `Pasien: ${rec.ptName} (${rec.ptAge}) | RM: ${rec.ptRm}`,
-    `S (Subjektif): ${rec.chief || '-'}`,
-    `O (Objektif): TD ${rec.vitals.td}, Nadi ${rec.vitals.hr}x/m, RR ${rec.vitals.rr}x/m, Suhu ${rec.vitals.temp}C, SpO2 ${rec.vitals.spo2}%. Gejala: ${rec.selectedSymptoms.join('; ')}. Lab: ${rec.labSummary.map((l) => `${l.label} ${l.val} (${l.status})`).join(', ') || '-'}. Radiologi: ${rec.radChecked.join(', ') || '-'} ${rec.radNotes}`,
-    `A (Analisis Diagnosa Medis):\n${medLines}`,
-    `P (Asuhan Keperawatan SDKI-SLKI-SIKI):\n${nursLines}`
-  ].join('\n\n');
-
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(soap).catch(() => {});
-  }
-  showMicroToast('Dokumentasi SOAP & SDKI-SLKI-SIKI berhasil disalin!');
-}
-
-function printAnamnesisReport() {
-  const target = document.getElementById('anamnesis-printable-report');
-  const printArea = document.getElementById('print-area');
-  if (!target || !printArea) return;
-  printArea.innerHTML = target.innerHTML;
-  printArea.classList.remove('hidden');
-  setTimeout(() => {
-    window.print();
-    printArea.classList.add('hidden');
-  }, 150);
-}
-
-function renderAnamnesisHistoryHTML() {
-  const list = (state.db.anamnesis_records || []).slice().reverse();
-  if (list.length === 0) {
-    return '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:0.86rem;">Belum ada riwayat rekam anamnesis yang disimpan.</div>';
-  }
-  return `
-    <div style="display:grid;gap:10px;">
-      ${list.map((r) => `
-        <div style="padding:12px;border-radius:13px;background:var(--bg-card-subtle);border:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-          <div>
-            <strong>${esc(r.ptName)} (${esc(r.ptAge)})</strong> &bull; <span class="badge badge-info">${esc(r.ptRm)}</span>
-            <div style="font-size:0.76rem;color:var(--text-muted);margin-top:3px;">
-              Diagnosa Utama: <strong>${esc(r.topMedical?.[0]?.name || '-')}</strong> &bull; ${formatDate(r.createdAt)}
-            </div>
-          </div>
-          <button class="btn btn-primary btn-sm" onclick="loadSavedAnamnesisRecord('${r.id}')">Buka Hasil</button>
-        </div>
-      `).join('')}
-    </div>
-  `;
-}
-
-function loadSavedAnamnesisRecord(recId) {
-  const rec = (state.db.anamnesis_records || []).find((x) => x.id === recId);
-  if (!rec) return;
-  state.anamnesis.lastResult = rec;
-  state.anamnesis.subTab = 'assess';
-  renderActiveTab();
-}
-
-// ----------------------------------------------------------------------------
-// TAB 4: BUKU & E-BOOK HTML INTERAKTIF FULL-SCREEN (UPLOAD .HTML / TEMPEL KODE)
-// ----------------------------------------------------------------------------
-function canAccessBook(book) {
-  if (!state.currentUser) return false;
-  if (state.currentUser.role === 'admin') return true;
-  if (!book.accessTarget || book.accessTarget === 'all') return true;
-  if (book.accessTarget === 'individual') {
-    return Array.isArray(book.allowedUserIds) && book.allowedUserIds.includes(state.currentUser.id);
-  }
-  return true;
-}
-
-function renderEbooksTab(mount) {
-  const isAdmin = state.currentUser.role === 'admin';
-  const visibleBooks = (state.db.books || []).filter((b) => canAccessBook(b));
-
-  mount.innerHTML = `
-    <div class="card-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-        <div>
-          <h3 style="font-size:1.08rem;">📚 Perpustakaan Buku & Modul HTML Interaktif</h3>
-          <p style="font-size:0.78rem;color:var(--text-muted);">Mendukung kode HTML penuh (Daftar Isi interaktif, CSS, JavaScript, kuis) dengan tampilan Layar Penuh (Full-Screen).</p>
-        </div>
-        ${isAdmin ? `<button class="btn btn-primary btn-sm" onclick="openAddBookModal()">+ Tambah / Upload Buku HTML</button>` : ''}
-      </div>
-
-      ${visibleBooks.length === 0 ? `
-        <div style="padding:22px;text-align:center;color:var(--text-muted);font-size:0.86rem;">Belum ada buku atau modul yang tersedia untuk akun Anda.</div>
-      ` : visibleBooks.map((b) => {
-        const isHtmlBook = b.isHtml || /<[a-z][\s\S]*>/i.test(b.content || '');
-        return `
-          <div style="padding:14px;border-radius:14px;background:var(--bg-card-subtle);border:1px solid var(--border-subtle);margin-bottom:10px;">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
-              <div style="flex:1;min-width:220px;">
-                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
-                  <span class="badge badge-info">${esc(b.category)}</span>
-                  <span class="badge ${isHtmlBook ? 'badge-success' : 'badge-warning'}">${isHtmlBook ? '⚡ HTML Interaktif' : '📄 Teks Modul'}</span>
-                </div>
-                <h4 style="font-size:0.96rem;">${esc(b.title)}</h4>
-                <div style="font-size:0.74rem;color:var(--text-muted);margin-top:2px;">Penyusun: ${esc(b.author || 'Haura Institute')}</div>
-                <p style="font-size:0.8rem;color:var(--text-muted);margin-top:5px;">${esc(b.summary)}</p>
-              </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button class="btn btn-primary btn-sm" onclick="openFullScreenBookReader('${b.id}')">⛶ Baca Full-Screen</button>
-                ${isAdmin ? `
-                  <button class="btn btn-outline btn-sm" onclick="openEditBookModal('${b.id}')">Edit HTML</button>
-                  <button class="btn btn-danger btn-sm" onclick="deleteBook('${b.id}')">Hapus</button>
-                ` : ''}
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('')}
-    </div>
-  `;
-}
-
-function buildRenderableBookHtml(book) {
-  const raw = String(book.content || '');
-  const looksLikeHtml = book.isHtml || /<[a-z][\s\S]*>/i.test(raw);
-  if (looksLikeHtml) {
-    // Inject smooth scroll helper if not already present so internal #daftar-isi links glide smoothly
-    const smoothHelper = `<style>html{scroll-behavior:smooth;}</style>`;
-    if (/<head[^>]*>/i.test(raw)) {
-      return raw.replace(/<head[^>]*>/i, (m) => `${m}\n${smoothHelper}`);
-    }
-    return `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">${smoothHelper}</head><body>${raw}</body></html>`;
-  }
-
-  // Convert plain text book into structured HTML with automatic chapter IDs & Daftar Isi
-  const lines = raw.split('\n');
-  const tocItems = [];
-  const bodyHtml = lines.map((line, i) => {
-    const trimmed = line.trim();
-    if (!trimmed) return '<br/>';
-    if (/^(BAB|BAGIAN|CHAPTER|MODUL)\s+/i.test(trimmed) || (trimmed === trimmed.toUpperCase() && trimmed.length > 4 && trimmed.length < 80)) {
-      const anchorId = `bab-auto-${i}`;
-      tocItems.push({ id: anchorId, title: trimmed });
-      return `<h2 id="${anchorId}" style="color:#0f4c81;border-bottom:2px solid #e2e8f0;padding-bottom:6px;margin-top:24px;">${esc(trimmed)}</h2>`;
-    }
-    return `<p style="margin:6px 0;">${esc(trimmed)}</p>`;
-  }).join('\n');
-
-  const tocBox = tocItems.length > 0 ? `
-    <nav style="background:#f1f5f9;padding:14px 18px;border-radius:12px;margin-bottom:20px;border:1px solid #cbd5e1;">
-      <strong style="display:block;margin-bottom:8px;color:#0f4c81;">📑 Daftar Isi Otomatis</strong>
-      ${tocItems.map((t) => `<a href="#${t.id}" style="display:block;color:#0f4c81;text-decoration:none;padding:4px 0;font-weight:600;">• ${esc(t.title)}</a>`).join('')}
-    </nav>
-  ` : '';
-
-  return `<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<style>
-  html { scroll-behavior: smooth; }
-  body { font-family: 'Segoe UI', sans-serif; max-width: 820px; margin: 0 auto; padding: 24px 18px 60px; line-height: 1.75; color: #0f172a; background: #ffffff; }
-</style>
-</head>
-<body>
-  <h1 style="color:#0f4c81;margin-bottom:4px;">${esc(book.title)}</h1>
-  <div style="color:#64748b;font-size:0.9rem;margin-bottom:18px;">Oleh: ${esc(book.author || 'Haura Institute')} &bull; Kategori: ${esc(book.category)}</div>
-  ${tocBox}
-  ${bodyHtml}
-</body>
-</html>`;
-}
-
-function openFullScreenBookReader(bookId) {
-  const book = (state.db.books || []).find((x) => x.id === bookId);
-  if (!book) return;
-
-  state.bookReader.activeBookId = bookId;
-  state.bookReader.zoom = 1.0;
-
-  const overlay = document.getElementById('fullscreen-book-reader');
-  const titleEl = document.getElementById('fs-book-title');
-  const iframe = document.getElementById('book-html-iframe');
-  const tocDrawer = document.getElementById('fs-book-toc-drawer');
-
-  titleEl.textContent = book.title;
-  tocDrawer.classList.add('hidden');
-  overlay.classList.remove('hidden');
-
-  iframe.onload = () => {
-    extractBookTableOfContents();
-  };
-  iframe.srcdoc = buildRenderableBookHtml(book);
-}
-
-function closeFullScreenBookReader() {
-  const overlay = document.getElementById('fullscreen-book-reader');
-  const iframe = document.getElementById('book-html-iframe');
-  if (document.fullscreenElement) {
-    document.exitFullscreen().catch(() => {});
-  }
-  if (iframe) iframe.srcdoc = '';
-  overlay.classList.add('hidden');
-}
-
-function toggleNativeFullscreenBook() {
-  const overlay = document.getElementById('fullscreen-book-reader');
-  if (!document.fullscreenElement) {
-    overlay.requestFullscreen().catch(() => {
-      showMicroToast('Mode layar penuh penuh aktif di jendela aplikasi.');
-    });
-  } else {
-    document.exitFullscreen().catch(() => {});
-  }
-}
-
-function extractBookTableOfContents() {
-  const iframe = document.getElementById('book-html-iframe');
-  const tocList = document.getElementById('fs-book-toc-list');
-  if (!iframe || !tocList) return;
-
-  try {
-    const doc = iframe.contentDocument || iframe.contentWindow.document;
-    const headings = Array.from(doc.querySelectorAll('h1, h2, h3, [data-toc]'));
-    if (headings.length === 0) {
-      tocList.innerHTML = '<div style="font-size:0.78rem;color:var(--text-muted);padding:8px;">Gunakan navigasi daftar isi di dalam halaman buku atau gulir untuk membaca.</div>';
-      return;
-    }
-
-    tocList.innerHTML = headings.map((el, idx) => {
-      if (!el.id) el.id = `auto-heading-${idx}`;
-      const tag = el.tagName.toLowerCase();
-      const indent = tag === 'h3' ? '14px' : tag === 'h2' ? '6px' : '0px';
-      return `
-        <button type="button" class="fs-toc-item" style="padding-left:calc(10px + ${indent});" onclick="scrollToBookAnchor('${esc(el.id)}')">
-          ${esc(el.textContent.trim().slice(0, 75))}
-        </button>
-      `;
-    }).join('');
-  } catch (e) {
-    tocList.innerHTML = '<div style="font-size:0.78rem;color:var(--text-muted);padding:8px;">Daftar isi siap digunakan langsung di dalam buku.</div>';
-  }
-}
-
-function scrollToBookAnchor(anchorId) {
-  const iframe = document.getElementById('book-html-iframe');
-  if (!iframe) return;
-  try {
-    const doc = iframe.contentDocument || iframe.contentWindow.document;
-    const target = doc.getElementById(anchorId);
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  } catch {}
-  document.getElementById('fs-book-toc-drawer').classList.add('hidden');
-}
-
-function toggleBookTocDrawer() {
-  extractBookTableOfContents();
-  document.getElementById('fs-book-toc-drawer').classList.toggle('hidden');
-}
-
-function adjustBookZoom(delta) {
-  state.bookReader.zoom = Math.min(1.6, Math.max(0.7, Number((state.bookReader.zoom + delta).toFixed(2))));
-  const iframe = document.getElementById('book-html-iframe');
-  if (!iframe) return;
-  try {
-    const doc = iframe.contentDocument || iframe.contentWindow.document;
-    if (doc && doc.body) {
-      doc.body.style.zoom = String(state.bookReader.zoom);
-    }
-  } catch {}
-  showMicroToast(`Zoom baca: ${Math.round(state.bookReader.zoom * 100)}%`);
-}
-
-function printCurrentHtmlBook() {
-  const iframe = document.getElementById('book-html-iframe');
-  if (iframe && iframe.contentWindow) {
-    iframe.contentWindow.focus();
-    iframe.contentWindow.print();
-  }
-}
-
-function handleBookHtmlFileUpload(e) {
-  const file = e.target.files && e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    const htmlStr = String(ev.target.result || '');
-    const area = document.getElementById('bk-content');
-    if (area) area.value = htmlStr;
-    const titleInput = document.getElementById('bk-title');
-    if (titleInput && !titleInput.value.trim()) {
-      const m = htmlStr.match(/<title[^>]*>([^<]+)<\/title>/i);
-      titleInput.value = m ? m[1].trim() : file.name.replace(/\.(html|htm|txt)$/i, '');
-    }
-    showMicroToast(`File "${file.name}" berhasil dimuat (${Math.round(htmlStr.length / 1024)} KB)!`);
-  };
-  reader.readAsText(file);
-}
-
-function openAddBookModal() {
-  openModal(`
-    <div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3 style="font-size:1.05rem;">Tambah / Upload Buku HTML Interaktif</h3>
-        <button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button>
-      </div>
-      <form onsubmit="submitSaveBook(event, '')">
-        <div class="grid-2">
-          <div class="form-group">
-            <label class="form-label">Judul Buku / Modul</label>
-            <input type="text" id="bk-title" class="form-control" required placeholder="Judul modul..." />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Kategori Klinis</label>
-            <input type="text" id="bk-cat" class="form-control" value="Keperawatan Klinis" required />
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Ringkasan Singkat</label>
-          <input type="text" id="bk-sum" class="form-control" required placeholder="Deskripsi singkat isi buku..." />
-        </div>
-        <div class="form-group">
-          <label class="form-label">Upload File HTML (.html / .htm) — Opsional</label>
-          <input type="file" accept=".html,.htm,.txt" class="form-control" onchange="handleBookHtmlFileUpload(event)" />
-        </div>
-        <div class="form-group">
-          <label class="form-label">Tempel Kode HTML Lengkap (Termasuk Daftar Isi, CSS, & JS) atau Teks</label>
-          <textarea id="bk-content" class="form-control" rows="9" style="font-family:monospace;font-size:0.78rem;" required placeholder="<!DOCTYPE html><html>... tempel kode HTML buku Anda di sini ...</html>"></textarea>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="submit" class="btn btn-primary" style="flex:1;">💾 Simpan Buku HTML</button>
-          <button type="button" class="btn btn-outline" onclick="previewUnsavedHtmlBook()">⛶ Pratinjau Full-Screen</button>
-        </div>
-      </form>
-    </div>
-  `, true);
-}
-
-function openEditBookModal(bookId) {
-  const b = (state.db.books || []).find((x) => x.id === bookId);
-  if (!b) return;
-  openModal(`
-    <div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3 style="font-size:1.05rem;">Edit Buku / Modul HTML</h3>
-        <button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button>
-      </div>
-      <form onsubmit="submitSaveBook(event, '${b.id}')">
-        <div class="grid-2">
-          <div class="form-group">
-            <label class="form-label">Judul Buku / Modul</label>
-            <input type="text" id="bk-title" class="form-control" value="${esc(b.title)}" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Kategori Klinis</label>
-            <input type="text" id="bk-cat" class="form-control" value="${esc(b.category)}" required />
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Ringkasan Singkat</label>
-          <input type="text" id="bk-sum" class="form-control" value="${esc(b.summary)}" required />
-        </div>
-        <div class="form-group">
-          <label class="form-label">Ganti dengan File HTML (.html / .htm)</label>
-          <input type="file" accept=".html,.htm,.txt" class="form-control" onchange="handleBookHtmlFileUpload(event)" />
-        </div>
-        <div class="form-group">
-          <label class="form-label">Kode HTML / Konten Buku</label>
-          <textarea id="bk-content" class="form-control" rows="9" style="font-family:monospace;font-size:0.78rem;" required>${esc(b.content)}</textarea>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="submit" class="btn btn-primary" style="flex:1;">💾 Simpan Perubahan</button>
-          <button type="button" class="btn btn-outline" onclick="previewUnsavedHtmlBook()">⛶ Pratinjau Full-Screen</button>
-        </div>
-      </form>
-    </div>
-  `, true);
-}
-
-function previewUnsavedHtmlBook() {
-  const title = (document.getElementById('bk-title')?.value || '').trim() || 'Pratinjau Buku HTML';
-  const category = (document.getElementById('bk-cat')?.value || '').trim() || 'Modul';
-  const content = document.getElementById('bk-content')?.value || '';
-  const overlay = document.getElementById('fullscreen-book-reader');
-  const titleEl = document.getElementById('fs-book-title');
-  const iframe = document.getElementById('book-html-iframe');
-  titleEl.textContent = title;
-  overlay.classList.remove('hidden');
-  iframe.onload = () => extractBookTableOfContents();
-  iframe.srcdoc = buildRenderableBookHtml({ title, category, author: state.currentUser.name, content });
-}
-
-async function submitSaveBook(e, existingId) {
-  e.preventDefault();
-  const rawContent = document.getElementById('bk-content').value;
-  const isHtml = /<[a-z][\s\S]*>/i.test(rawContent);
-  const old = existingId ? state.db.books.find((x) => x.id === existingId) : null;
-
-  const bk = {
-    ...(old || {}),
-    id: existingId || uid('BK'),
-    title: document.getElementById('bk-title').value.trim(),
-    author: old ? old.author : state.currentUser.name,
-    category: document.getElementById('bk-cat').value.trim(),
-    summary: document.getElementById('bk-sum').value.trim(),
-    content: rawContent,
-    isHtml,
-    accessTarget: 'all',
-    updatedAt: new Date().toISOString()
-  };
-
-  if (old) {
-    const idx = state.db.books.findIndex((x) => x.id === existingId);
-    state.db.books[idx] = bk;
-  } else {
-    state.db.books.push(bk);
-  }
-
-  saveLocalDB();
-  closeModal();
-  renderActiveTab();
-  await pushSingleItemToCloud('books', bk);
-  showMicroToast('Buku / Modul HTML tersimpan.');
-}
-
-async function deleteBook(bookId) {
-  if (!confirm('Hapus buku/modul ini?')) return;
-  state.db.books = state.db.books.filter((x) => x.id !== bookId);
-  saveLocalDB();
-  renderActiveTab();
-  await deleteSingleItemFromCloud('books', bookId);
-  showMicroToast('Buku dihapus.', '#dc2626');
-}
-
-// ----------------------------------------------------------------------------
-// TAB 5: HAI LINK (KOMUNITAS, SHARE KE FACEBOOK, BERITA MEDIA INDONESIA, WA WEB)
-// ----------------------------------------------------------------------------
-function renderHaiLinkTab(mount) {
-  const sub = state.haiLink.subTab || 'feed';
-  mount.innerHTML = `
-    <div class="card-box" style="padding:12px 14px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="btn btn-sm ${sub === 'feed' ? 'btn-primary' : 'btn-outline'}" onclick="switchHaiLinkSubTab('feed')">💬 Linimasa HAI Link</button>
-          <button class="btn btn-sm ${sub === 'news' ? 'btn-primary' : 'btn-outline'}" onclick="switchHaiLinkSubTab('news')">📰 Berita Media Indonesia</button>
-          <button class="btn btn-sm ${sub === 'waweb' ? 'btn-accent' : 'btn-outline'}" onclick="switchHaiLinkSubTab('waweb')">📱 WhatsApp Web Ponsel</button>
-        </div>
-        <button class="btn btn-outline btn-sm" onclick="sharePortalLinkToFacebook()">📘 Bagikan HAI Link ke FB</button>
-      </div>
-    </div>
-
-    ${sub === 'feed' ? renderHaiLinkFeedHTML() : ''}
-    ${sub === 'news' ? renderHaiLinkIndoNewsHTML() : ''}
-    ${sub === 'waweb' ? renderWhatsAppPhoneShellHTML() : ''}
-  `;
-}
-
-function switchHaiLinkSubTab(sub) {
-  state.haiLink.subTab = sub;
-  renderActiveTab();
-  if (sub === 'news' && !state.haiLink.hasFetchedLive) {
-    fetchSubscribedIndonesianNews();
-  }
-}
-
-function renderHaiLinkFeedHTML() {
-  const posts = state.db.posts || [];
-  const uidCurr = state.currentUser.id;
-  return `
-    <div class="card-box">
-      <form onsubmit="submitHaiPost(event)">
-        <div class="form-group" style="margin-bottom:8px;">
-          <textarea id="hai-post-text" class="form-control" rows="2" required placeholder="Bagikan informasi klinis, jadwal praktik, atau diskusi dengan sesama peserta..."></textarea>
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-          <button type="submit" class="btn btn-primary btn-sm">Posting ke HAI Link</button>
-          <span style="font-size:0.74rem;color:var(--text-muted);">Setiap postingan dapat dibagikan langsung ke Facebook bersama tautan HAI Link.</span>
-        </div>
-      </form>
-    </div>
-
-    ${posts.slice().reverse().map((p) => {
-      const likes = Array.isArray(p.likes) ? p.likes : [];
-      const isLiked = likes.includes(uidCurr);
-      const comments = Array.isArray(p.comments) ? p.comments : [];
-      return `
-        <div class="post-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;">
-            <div>
-              <strong style="font-size:0.9rem;">${esc(p.authorName)}</strong>
-              <span class="badge badge-info" style="margin-left:6px;">${esc(p.authorRole || 'Peserta')}</span>
-            </div>
-            <span style="font-size:0.72rem;color:var(--text-muted);">${formatDate(p.createdAt)}</span>
-          </div>
-          ${p.newsImage ? `<img src="${esc(p.newsImage)}" class="post-media-img" style="margin-bottom:8px;" />` : ''}
-          <p style="font-size:0.86rem;white-space:pre-line;margin-bottom:10px;">${esc(p.content)}</p>
-
-          <div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:8px;border-top:1px solid var(--border-subtle);">
-            <button type="button" class="btn btn-sm ${isLiked ? 'btn-primary' : 'btn-outline'}" onclick="toggleLikeHaiPost('${p.id}')">
-              👍 Suka (${likes.length})
-            </button>
-            <button type="button" class="btn btn-sm btn-outline" onclick="promptCommentHaiPost('${p.id}')">
-              💬 Komentar (${comments.length})
-            </button>
-            <button type="button" class="btn btn-sm btn-fb-share" onclick="sharePostToFacebook('${p.id}')">
-              📘 Share ke Facebook
-            </button>
-            <button type="button" class="btn btn-sm btn-outline" onclick="copyHaiPostLink('${p.id}')">
-              🔗 Salin Link
-            </button>
-          </div>
-
-          ${comments.length > 0 ? `
-            <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--bg-card-subtle);font-size:0.78rem;">
-              ${comments.map((c) => `
-                <div style="margin-bottom:4px;"><strong>${esc(c.authorName)}:</strong> ${esc(c.text)}</div>
-              `).join('')}
-            </div>
-          ` : ''}
-        </div>
-      `;
-    }).join('')}
-  `;
-}
-
-async function submitHaiPost(e) {
-  e.preventDefault();
-  const content = document.getElementById('hai-post-text').value.trim();
-  if (!content) return;
-  const post = {
-    id: uid('PST'),
-    authorId: state.currentUser.id,
-    authorName: state.currentUser.name,
-    authorRole: state.currentUser.role === 'admin' ? 'Admin' : `Angkatan ${normalizeBatchNumber(state.currentUser.batch)}`,
-    content,
-    likes: [],
-    comments: [],
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  };
-  state.db.posts.push(post);
-  saveLocalDB();
-  renderActiveTab();
-  await pushSingleItemToCloud('posts', post);
-}
-
-async function toggleLikeHaiPost(postId) {
-  const idx = state.db.posts.findIndex((x) => x.id === postId);
-  if (idx === -1) return;
-  const p = state.db.posts[idx];
-  const likes = new Set(Array.isArray(p.likes) ? p.likes : []);
-  if (likes.has(state.currentUser.id)) likes.delete(state.currentUser.id);
-  else likes.add(state.currentUser.id);
-  p.likes = Array.from(likes);
-  p.updatedAt = new Date().toISOString();
-  saveLocalDB();
-  renderActiveTab();
-  await pushSingleItemToCloud('posts', p);
-}
-
-async function promptCommentHaiPost(postId) {
-  const txt = prompt('Tulis komentar Anda pada postingan HAI Link:');
-  if (!txt || !txt.trim()) return;
-  const idx = state.db.posts.findIndex((x) => x.id === postId);
-  if (idx === -1) return;
-  const p = state.db.posts[idx];
-  if (!Array.isArray(p.comments)) p.comments = [];
-  p.comments.push({
-    id: uid('CMT'),
-    authorName: state.currentUser.name,
-    text: txt.trim(),
-    createdAt: new Date().toISOString()
-  });
-  p.updatedAt = new Date().toISOString();
-  saveLocalDB();
-  renderActiveTab();
-  await pushSingleItemToCloud('posts', p);
-}
-
-function getHaiLinkPortalUrl(postId = '') {
-  const base = `${window.location.origin}${window.location.pathname}`;
-  return postId ? `${base}?hailink_post=${encodeURIComponent(postId)}` : base;
-}
-
-function sharePostToFacebook(postId) {
-  const p = (state.db.posts || []).find((x) => x.id === postId);
-  if (!p) return;
-  const shareUrl = getHaiLinkPortalUrl(postId);
-  const quote = `${p.content}\n\n— ${p.authorName} via HAI Link (${state.db.settings.orgName})\nSelengkapnya di HAI Link: ${shareUrl}`;
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(quote).catch(() => {});
-  }
-  showMicroToast('Teks postingan & tautan HAI Link disalin! Membuka Facebook...', '#1877f2');
-  const fbUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}&quote=${encodeURIComponent(quote)}`;
-  window.open(fbUrl, '_blank', 'noopener,noreferrer,width=620,height=540');
-}
-
-function sharePortalLinkToFacebook() {
-  const shareUrl = getHaiLinkPortalUrl();
-  const quote = `Bergabung dan ikuti diskusi klinis terbaru di HAI Link — Portal Resmi ${state.db.settings.orgName}: ${shareUrl}`;
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(quote).catch(() => {});
-  }
-  const fbUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}&quote=${encodeURIComponent(quote)}`;
-  window.open(fbUrl, '_blank', 'noopener,noreferrer,width=620,height=540');
-}
-
-function copyHaiPostLink(postId) {
-  const p = (state.db.posts || []).find((x) => x.id === postId);
-  const url = getHaiLinkPortalUrl(postId);
-  const txt = p ? `${p.content}\n\nLink HAI Link: ${url}` : url;
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(txt).catch(() => {});
-  }
-  showMicroToast('Postingan & tautan HAI Link berhasil disalin!');
-}
-
-// ----------------------------------------------------------------------------
-// HAI LINK: BERITA MEDIA KREDIBEL INDONESIA (SUBSCRIBE MEDIA)
-// ----------------------------------------------------------------------------
-function renderHaiLinkIndoNewsHTML() {
-  const subs = new Set(state.haiLink.subscribedMediaIds || []);
-  const catFilter = state.haiLink.newsCategoryFilter || 'all';
-  const categories = ['all', 'Kesehatan', 'Olahraga', 'Politik', 'Ekonomi', 'Teknologi'];
-
-  const visibleArticles = (state.haiLink.newsArticles || []).filter((art) => {
-    if (subs.size > 0 && art.mediaId && !subs.has(art.mediaId)) return false;
-    if (catFilter !== 'all' && art.category !== catFilter) return false;
-    return true;
-  });
-
-  return `
-    <div class="card-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-        <div>
-          <h4 style="font-size:0.98rem;">📰 Subscribe Media Kredibel Indonesia</h4>
-          <p style="font-size:0.76rem;color:var(--text-muted);">Klik nama media di bawah untuk berlangganan (subscribe) berita Kesehatan, Olahraga, Politik, Ekonomi, dan Teknologi langsung di beranda HAI Link Anda.</p>
-        </div>
-        <button class="btn btn-outline btn-sm" onclick="fetchSubscribedIndonesianNews(true)">
-          ${state.haiLink.isLoadingNews ? '⏳ Memuat...' : '↻ Muat Berita Terbaru'}
-        </button>
-      </div>
-
-      <div class="media-sub-strip">
-        ${INDONESIAN_MEDIA_CATALOG.map((m) => {
-          const isSub = subs.has(m.id);
-          return `
-            <button type="button" class="media-sub-pill ${isSub ? 'subscribed' : ''}" onclick="toggleSubscribeMedia('${m.id}')">
-              <span>${isSub ? '✓' : '+'}</span>
-              <span>${esc(m.name)}</span>
-              <span style="opacity:0.75;font-size:0.66rem;">(${esc(m.category)})</span>
-            </button>
-          `;
-        }).join('')}
-      </div>
-
-      <div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--border-subtle);">
-        ${categories.map((c) => `
-          <button type="button" class="btn btn-sm ${catFilter === c ? 'btn-primary' : 'btn-outline'}" onclick="state.haiLink.newsCategoryFilter='${c}';renderActiveTab();">
-            ${c === 'all' ? 'Semua Kategori' : esc(c)}
-          </button>
-        `).join('')}
-      </div>
-    </div>
-
-    ${visibleArticles.length === 0 ? `
-      <div class="card-box" style="text-align:center;color:var(--text-muted);font-size:0.86rem;">
-        Belum ada berita untuk filter/langganan ini. Silakan aktifkan subscribe media di atas.
-      </div>
-    ` : `
-      <div class="hai-news-feed-grid">
-        ${visibleArticles.map((art) => `
-          <article class="hai-news-card">
-            <div>
-              <img src="${esc(art.image)}" alt="${esc(art.title)}" class="hai-news-thumb" onerror="this.src='${makeNewsBannerSvg(art.title, art.category)}'" />
-              <div style="padding:12px 14px 6px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
-                  <span class="badge badge-info">${esc(art.mediaName)}</span>
-                  <span class="badge badge-success">${esc(art.category)}</span>
-                </div>
-                <h4 style="font-size:0.92rem;line-height:1.35;margin-bottom:6px;">${esc(art.title)}</h4>
-                <p style="font-size:0.78rem;color:var(--text-muted);line-height:1.45;">${esc((art.summary || '').slice(0, 140))}...</p>
-              </div>
-            </div>
-            <div style="padding:10px 14px;border-top:1px solid var(--border-subtle);display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="openIndoNewsReaderModal('${esc(art.id)}')">📖 Baca Berita</button>
-              <button type="button" class="btn btn-outline btn-sm" onclick="shareIndoNewsToHaiFeed('${esc(art.id)}')" title="Posting ke HAI Link">💬 HAI Link</button>
-              <button type="button" class="btn btn-fb-share btn-sm" onclick="shareIndoNewsToFacebook('${esc(art.id)}')" title="Share ke Facebook">📘 FB</button>
-            </div>
-          </article>
-        `).join('')}
-      </div>
-    `}
-  `;
-}
-
-function toggleSubscribeMedia(mediaId) {
-  const set = new Set(state.haiLink.subscribedMediaIds || []);
-  if (set.has(mediaId)) set.delete(mediaId);
-  else set.add(mediaId);
-  state.haiLink.subscribedMediaIds = Array.from(set);
-  try {
-    localStorage.setItem('haura_hai_media_subs_v1', JSON.stringify(state.haiLink.subscribedMediaIds));
-  } catch {}
-  renderActiveTab();
-  fetchSubscribedIndonesianNews(false);
-}
-
-async function fetchSubscribedIndonesianNews(showToast = false) {
-  const subs = state.haiLink.subscribedMediaIds || [];
-  const targets = INDONESIAN_MEDIA_CATALOG.filter((m) => subs.includes(m.id)).slice(0, 5);
-  if (targets.length === 0) return;
-
-  state.haiLink.isLoadingNews = true;
-  state.haiLink.hasFetchedLive = true;
-  if (state.activeTab === 'hailink' && state.haiLink.subTab === 'news') {
-    renderActiveTab();
-  }
-
-  const fetched = [];
-  for (const media of targets) {
-    try {
-      const api = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(media.rssUrl)}`;
-      const res = await fetch(api);
-      const data = await res.json();
-      if (data && data.status === 'ok' && Array.isArray(data.items)) {
-        data.items.slice(0, 4).forEach((item, i) => {
-          const cleanDesc = String(item.description || '').replace(/<[^>]+>/g, '').trim();
-          const imgMatch = String(item.description || item.content || '').match(/<img[^>]+src=["']([^"']+)["']/i);
-          const thumb = item.thumbnail || (item.enclosure && item.enclosure.link) || (imgMatch && imgMatch[1]) || makeNewsBannerSvg(item.title, media.category, media.badgeColor);
-          fetched.push({
-            id: `LIVE-${media.id}-${i}`,
-            mediaId: media.id,
-            mediaName: media.name,
-            category: media.category,
-            title: item.title,
-            summary: cleanDesc || item.title,
-            fullText: cleanDesc || item.title,
-            image: thumb,
-            pubDate: item.pubDate || new Date().toISOString(),
-            link: item.link
-          });
-        });
-      }
-    } catch {}
-  }
-
-  state.haiLink.isLoadingNews = false;
-  if (fetched.length > 0) {
-    state.haiLink.newsArticles = [...fetched, ...FALLBACK_INDO_NEWS];
-    if (showToast) showMicroToast(`Berhasil memuat ${fetched.length} berita terbaru dari media Indonesia!`);
-  } else if (showToast) {
-    showMicroToast('Menampilkan berita pilihan redaksi Indonesia.');
-  }
-
-  if (state.activeTab === 'hailink' && state.haiLink.subTab === 'news') {
-    renderActiveTab();
-  }
-}
-
-function openIndoNewsReaderModal(artId) {
-  const art = (state.haiLink.newsArticles || []).find((x) => x.id === artId);
-  if (!art) return;
-  openModal(`
-    <div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div style="display:flex;gap:6px;">
-          <span class="badge badge-info">${esc(art.mediaName)}</span>
-          <span class="badge badge-success">${esc(art.category)}</span>
-        </div>
-        <button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button>
-      </div>
-      <img src="${esc(art.image)}" style="width:100%;max-height:240px;object-fit:cover;border-radius:14px;margin-bottom:12px;" onerror="this.src='${makeNewsBannerSvg(art.title, art.category)}'" />
-      <h3 style="font-size:1.12rem;line-height:1.35;margin-bottom:8px;">${esc(art.title)}</h3>
-      <div style="font-size:0.74rem;color:var(--text-muted);margin-bottom:10px;">Dipublikasikan: ${formatDate(art.pubDate)} &bull; Sumber: ${esc(art.mediaName)}</div>
-      <p style="font-size:0.88rem;line-height:1.7;margin-bottom:14px;">${esc(art.fullText || art.summary)}</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <a href="${esc(art.link)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">🌐 Buka Artikel Asli</a>
-        <button type="button" class="btn btn-accent btn-sm" onclick="closeModal();shareIndoNewsToHaiFeed('${esc(art.id)}')">💬 Bagikan ke HAI Link</button>
-        <button type="button" class="btn btn-fb-share btn-sm" onclick="shareIndoNewsToFacebook('${esc(art.id)}')">📘 Share ke Facebook</button>
-      </div>
-    </div>
-  `);
-}
-
-async function shareIndoNewsToHaiFeed(artId) {
-  const art = (state.haiLink.newsArticles || []).find((x) => x.id === artId);
-  if (!art) return;
-  const post = {
-    id: uid('PST'),
-    authorId: state.currentUser.id,
-    authorName: state.currentUser.name,
-    authorRole: `Berbagi Berita • ${art.mediaName}`,
-    content: `📰 [${art.category.toUpperCase()}] ${art.title}\n\n${art.summary}\n\nSumber: ${art.mediaName} (${art.link})`,
-    newsImage: art.image,
-    likes: [],
-    comments: [],
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  };
-  state.db.posts.push(post);
-  saveLocalDB();
-  state.haiLink.subTab = 'feed';
-  renderActiveTab();
-  await pushSingleItemToCloud('posts', post);
-  showMicroToast('Berita berhasil dibagikan ke linimasa HAI Link!');
-}
-
-function shareIndoNewsToFacebook(artId) {
-  const art = (state.haiLink.newsArticles || []).find((x) => x.id === artId);
-  if (!art) return;
-  const shareUrl = art.link || getHaiLinkPortalUrl();
-  const quote = `${art.title} (${art.mediaName}) — Dibagikan via HAI Link ${state.db.settings.orgName}: ${getHaiLinkPortalUrl()}`;
-  const fbUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}&quote=${encodeURIComponent(quote)}`;
-  window.open(fbUrl, '_blank', 'noopener,noreferrer,width=620,height=540');
-}
-
-// ----------------------------------------------------------------------------
-// WHATSAPP WEB DI DALAM APLIKASI (TAMPILAN PONSEL RINGKAS & KEREN)
-// ----------------------------------------------------------------------------
-function renderWhatsAppPhoneShellHTML() {
-  const phoneTab = state.haiLink.waPhoneTab || 'contacts';
-  const q = (state.haiLink.waSearch || '').toLowerCase();
-  const usersWithPhone = state.db.users.filter((u) => {
-    if (!q) return true;
-    return `${u.name} ${u.phone} ${u.batch} ${u.institution}`.toLowerCase().includes(q);
-  });
-
-  return `
-    <div style="padding:6px 0 16px;">
-      <div class="wa-phone-shell">
-        <div class="wa-phone-notch-bar">
-          <span>09:41</span>
-          <div class="wa-phone-notch-pill"></div>
-          <span>5G &bull; 100%</span>
-        </div>
-
-        <div class="wa-phone-header">
-          <div>
-            <div style="font-weight:800;font-size:0.95rem;">WhatsApp Web &bull; HAI</div>
-            <div style="font-size:0.68rem;opacity:0.88;">Chat Peserta & WA Web Terintegrasi</div>
-          </div>
-          <button type="button" class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;font-size:0.7rem;" onclick="launchWhatsAppWebPopup()">
-            ↗ Buka WA Web
-          </button>
-        </div>
-
-        <div class="wa-phone-tabs">
-          <button type="button" class="wa-phone-tab-btn ${phoneTab === 'contacts' ? 'active' : ''}" onclick="setWaPhoneTab('contacts')">
-            💬 Chat Cepat Peserta
-          </button>
-          <button type="button" class="wa-phone-tab-btn ${phoneTab === 'live' ? 'active' : ''}" onclick="setWaPhoneTab('live')">
-            🌐 WA Web Live
-          </button>
-        </div>
-
-        <div class="wa-phone-screen">
-          ${phoneTab === 'contacts' ? `
-            <div style="padding:10px;background:#f0f2f5;border-bottom:1px solid #d1d5db;">
-              <input type="text" class="form-control" style="padding:7px 11px;font-size:0.8rem;border-radius:999px;" placeholder="🔍 Cari nama peserta atau ketik nomor WA..." value="${esc(state.haiLink.waSearch)}" oninput="state.haiLink.waSearch=this.value;refreshWaPhoneView();" />
-              <div style="display:flex;gap:6px;margin-top:7px;">
-                <input type="tel" id="wa-custom-num" class="form-control" style="padding:6px 10px;font-size:0.78rem;" placeholder="Nomor WA tujuan (0812...)" />
-                <button type="button" class="btn btn-success btn-sm" onclick="startWaChatWithNumber(document.getElementById('wa-custom-num').value, '')">Chat</button>
-              </div>
-            </div>
-
-            <div style="flex:1;overflow-y:auto;">
-              ${usersWithPhone.map((u) => {
-                const waNum = normalizeWaPhone(u.phone);
-                return `
-                  <div class="wa-contact-row" onclick="openWaQuickComposer('${esc(u.name)}', '${esc(u.phone || '')}')">
-                    <div style="display:flex;align-items:center;gap:9px;min-width:0;">
-                      <img src="${esc(u.avatar || getDefaultAvatar(u.name, u.gender))}" style="width:38px;height:38px;border-radius:50%;object-fit:cover;flex-shrink:0;" />
-                      <div style="min-width:0;">
-                        <div style="font-weight:700;font-size:0.82rem;color:#111b21;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(u.name)}</div>
-                        <div style="font-size:0.7rem;color:#667781;">Angkatan ${esc(normalizeBatchNumber(u.batch))} &bull; ${esc(u.phone || 'Belum ada nomor')}</div>
-                      </div>
-                    </div>
-                    <span style="background:#25d366;color:#fff;font-size:0.68rem;font-weight:700;padding:4px 9px;border-radius:999px;flex-shrink:0;">
-                      ${waNum ? 'Chat' : 'Input'}
-                    </span>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          ` : `
-            <div style="position:relative;flex:1;display:flex;flex-direction:column;background:#0b141a;color:#fff;">
-              <div style="padding:10px 12px;background:#111b21;font-size:0.74rem;display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.1);">
-                <span>Mode Bingkai WA Web (Scan QR di komputer/WebView)</span>
-                <button type="button" class="btn btn-success btn-sm" onclick="launchWhatsAppWebPopup()">Jendela Penuh</button>
-              </div>
-              <iframe src="https://web.whatsapp.com" style="flex:1;width:100%;min-height:390px;border:none;background:#fff;" title="WhatsApp Web"></iframe>
-              <div style="padding:10px;background:#111b21;text-align:center;font-size:0.72rem;color:#94a3b8;">
-                Jika browser memblokir tampilan frame WA Web, klik tombol hijau <strong>"Jendela Penuh"</strong> di atas untuk membuka WhatsApp Web secara langsung.
-              </div>
-            </div>
-          `}
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-function setWaPhoneTab(tab) {
-  state.haiLink.waPhoneTab = tab;
-  refreshWaPhoneView();
-}
-
-function refreshWaPhoneView() {
-  const modalBox = document.getElementById('wa-phone-modal-mount');
-  if (modalBox) {
-    modalBox.innerHTML = renderWhatsAppPhoneShellHTML();
-    return;
-  }
-  renderActiveTab();
-}
-
-function openWaWebPhoneModal() {
-  openModal(`
-    <div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <h3 style="font-size:1.02rem;">📱 WhatsApp Web — Tampilan Ponsel</h3>
-        <button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button>
-      </div>
-      <div id="wa-phone-modal-mount">
-        ${renderWhatsAppPhoneShellHTML()}
-      </div>
-    </div>
-  `);
-}
-
-function openWaQuickComposer(recipientName, rawPhone) {
-  const cleanPhone = rawPhone || prompt(`Masukkan nomor WhatsApp untuk ${recipientName} (contoh: 08123456789):`) || '';
-  if (!cleanPhone.trim()) return;
-  const org = state.db.settings.orgName || 'Haura Institute';
-  const defaultMsg = `Assalamualaikum ${recipientName},\nSalam hangat dari *${org}* (Portal HAI Link).\n`;
-  openModal(`
-    <div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3 style="font-size:1.04rem;">💬 Kirim Pesan WhatsApp</h3>
-        <button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button>
-      </div>
-      <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:8px;">
-        Tujuan: <strong>${esc(recipientName)}</strong> (${esc(cleanPhone)})
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">
-        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('wa-msg-box').value='Assalamualaikum ${esc(recipientName)}, akun peserta ${esc(org)} Anda sudah DISETUJUI & AKTIF. Silakan login ke portal.'">Template Approval Akun</button>
-        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('wa-msg-box').value='Assalamualaikum ${esc(recipientName)}, mengingatkan jadwal pelatihan klinis ${esc(org)}.'">Template Jadwal</button>
-      </div>
-      <textarea id="wa-msg-box" class="form-control" rows="4" style="margin-bottom:10px;">${esc(defaultMsg)}</textarea>
-      <div style="display:flex;gap:8px;">
-        <button type="button" class="btn btn-success" style="flex:1;" onclick="startWaChatWithNumber('${esc(cleanPhone)}', document.getElementById('wa-msg-box').value)">Kirim via WhatsApp</button>
-        <button type="button" class="btn btn-outline" onclick="launchWhatsAppWebPopup()">Buka WA Web</button>
-      </div>
-    </div>
-  `);
-}
-
-function startWaChatWithNumber(rawPhone, text) {
-  const waNum = normalizeWaPhone(rawPhone);
-  if (!waNum) {
-    showMicroToast('Nomor WhatsApp tidak valid.', '#dc2626');
-    return;
-  }
-  const url = `https://api.whatsapp.com/send?phone=${waNum}&text=${encodeURIComponent(text || '')}`;
-  window.open(url, '_blank', 'noopener,noreferrer');
-}
-
-function launchWhatsAppWebPopup() {
-  window.open('https://web.whatsapp.com', 'HauraWhatsAppWeb', 'noopener,noreferrer,width=460,height=740');
-}
-
-// ----------------------------------------------------------------------------
-// TAB 6: PELATIHAN & UJIAN CBT
+// TAB 3: PELATIHAN & UJIAN CBT
 // ----------------------------------------------------------------------------
 function renderTrainingsTab(mount) {
   const isAdmin = state.currentUser.role === 'admin';
@@ -3586,7 +1657,7 @@ async function submitExamAnswers(e, examId) {
 }
 
 // ----------------------------------------------------------------------------
-// TAB 7: SERTIFIKAT DIGITAL PRESISI & ID CARD
+// TAB 4: SERTIFIKAT DIGITAL PRESISI & ID CARD
 // ----------------------------------------------------------------------------
 function renderCertificatesTab(mount) {
   const u = state.currentUser;
@@ -3680,19 +1751,106 @@ function printCertificateSheet() {
 }
 
 // ----------------------------------------------------------------------------
-// TAB 8: TELENURSING SOAP / SBAR RINGKAS
+// TAB 5: E-BOOK & MODUL OFFLINE
+// ----------------------------------------------------------------------------
+function renderEbooksTab(mount) {
+  const isAdmin = state.currentUser.role === 'admin';
+  mount.innerHTML = `
+    <div class="card-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="font-size:1.05rem;">Perpustakaan Modul & E-Book Klinis Offline</h3>
+        ${isAdmin ? `<button class="btn btn-primary btn-sm" onclick="openAddBookModal()">+ Tambah Modul</button>` : ''}
+      </div>
+      ${(state.db.books || []).map((b) => `
+        <div style="padding:14px;border-radius:14px;background:var(--bg-card-subtle);border:1px solid var(--border-subtle);margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+            <div>
+              <span class="badge badge-info" style="margin-bottom:4px;">${esc(b.category)}</span>
+              <h4 style="font-size:0.95rem;">${esc(b.title)}</h4>
+              <p style="font-size:0.8rem;color:var(--text-muted);margin-top:4px;">${esc(b.summary)}</p>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="readBookModal('${b.id}')">Baca</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function readBookModal(bookId) {
+  const b = state.db.books.find((x) => x.id === bookId);
+  if (!b) return;
+  openModal(`
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="font-size:1.05rem;">${esc(b.title)}</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button>
+      </div>
+      <div style="font-size:0.86rem;line-height:1.7;white-space:pre-line;color:var(--text-main);">
+        ${esc(b.content)}
+      </div>
+    </div>
+  `);
+}
+
+function openAddBookModal() {
+  openModal(`
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="font-size:1.05rem;">Tambah E-Book / Modul Digital</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button>
+      </div>
+      <form onsubmit="submitNewBook(event)">
+        <div class="form-group">
+          <label class="form-label">Judul Modul</label>
+          <input type="text" id="bk-title" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Kategori Klinis</label>
+          <input type="text" id="bk-cat" class="form-control" value="Keperawatan Klinis" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ringkasan</label>
+          <input type="text" id="bk-sum" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Isi Materi Lengkap</label>
+          <textarea id="bk-content" class="form-control" rows="5" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Simpan Modul</button>
+      </form>
+    </div>
+  `);
+}
+
+async function submitNewBook(e) {
+  e.preventDefault();
+  const bk = {
+    id: uid('BK'),
+    title: document.getElementById('bk-title').value.trim(),
+    author: state.currentUser.name,
+    category: document.getElementById('bk-cat').value.trim(),
+    summary: document.getElementById('bk-sum').value.trim(),
+    content: document.getElementById('bk-content').value.trim(),
+    updatedAt: new Date().toISOString()
+  };
+  state.db.books.push(bk);
+  saveLocalDB();
+  closeModal();
+  renderActiveTab();
+  await pushSingleItemToCloud('books', bk);
+  showMicroToast('Modul e-book tersimpan.');
+}
+
+// ----------------------------------------------------------------------------
+// TAB 6: TELENURSING SOAP / SBAR + REKOMENDASI KLINIS AI
 // ----------------------------------------------------------------------------
 function renderTelenursingTab(mount) {
   const list = state.db.consultations || [];
   mount.innerHTML = `
     <div class="card-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-        <div>
-          <h3 style="font-size:1.05rem;">Telenursing & Catatan Cepat SOAP / SBAR</h3>
-          <p style="font-size:0.78rem;color:var(--text-muted);">Untuk pengkajian lengkap 21 Diagnosa Medis & 30 Diagnosa SDKI-SLKI-SIKI, gunakan menu <strong>Anamnesis</strong>.</p>
-        </div>
-        <button class="btn btn-primary btn-sm" onclick="switchTab('anamnesis')">🩺 Buka Anamnesis Digital</button>
-      </div>
+      <h3 style="font-size:1.05rem;margin-bottom:6px;">Telenursing & Analisis Klinis SOAP / SBAR</h3>
+      <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:12px;">Input kasus klinis untuk mendapatkan rekomendasi keperawatan otomatis.</p>
       <form onsubmit="submitTelenursingForm(event)">
         <div class="grid-2">
           <div class="form-group">
@@ -3708,7 +1866,7 @@ function renderTelenursingTab(mount) {
           <label class="form-label">Data Subjektif & Objektif (S & O)</label>
           <textarea id="tn-so" class="form-control" rows="3" required placeholder="Keluhan utama, TTV, kondisi luka/klinis..."></textarea>
         </div>
-        <button type="submit" class="btn btn-primary">Simpan Catatan SOAP</button>
+        <button type="submit" class="btn btn-primary">Analisis Klinis AI</button>
       </form>
     </div>
 
@@ -3755,11 +1913,62 @@ async function submitTelenursingForm(e) {
   saveLocalDB();
   renderActiveTab();
   await pushSingleItemToCloud('consultations', item);
-  showMicroToast('Catatan telenursing berhasil dibuat.');
+  showMicroToast('Analisis telenursing berhasil dibuat.');
 }
 
 // ----------------------------------------------------------------------------
-// TAB 9: SHOP / PO ALKES
+// TAB 7: HAI LINK (KOMUNITAS & DISKUSI PESERTA)
+// ----------------------------------------------------------------------------
+function renderHaiLinkTab(mount) {
+  const posts = state.db.posts || [];
+  mount.innerHTML = `
+    <div class="card-box">
+      <form onsubmit="submitHaiPost(event)">
+        <div class="form-group" style="margin-bottom:8px;">
+          <textarea id="hai-post-text" class="form-control" rows="2" required placeholder="Bagikan informasi klinis, jadwal praktik, atau diskusi dengan sesama peserta..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Posting ke HAI Link</button>
+      </form>
+    </div>
+
+    ${posts.slice().reverse().map((p) => `
+      <div class="post-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <div>
+            <strong style="font-size:0.88rem;">${esc(p.authorName)}</strong>
+            <span class="badge badge-info" style="margin-left:6px;">${esc(p.authorRole || 'Peserta')}</span>
+          </div>
+          <span style="font-size:0.72rem;color:var(--text-muted);">${formatDate(p.createdAt)}</span>
+        </div>
+        <p style="font-size:0.86rem;white-space:pre-line;">${esc(p.content)}</p>
+      </div>
+    `).join('')}
+  `;
+}
+
+async function submitHaiPost(e) {
+  e.preventDefault();
+  const content = document.getElementById('hai-post-text').value.trim();
+  if (!content) return;
+  const post = {
+    id: uid('PST'),
+    authorId: state.currentUser.id,
+    authorName: state.currentUser.name,
+    authorRole: state.currentUser.role === 'admin' ? 'Admin' : `Angkatan ${normalizeBatchNumber(state.currentUser.batch)}`,
+    content,
+    likes: [],
+    comments: [],
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+  state.db.posts.push(post);
+  saveLocalDB();
+  renderActiveTab();
+  await pushSingleItemToCloud('posts', post);
+}
+
+// ----------------------------------------------------------------------------
+// TAB 8: SHOP / PO ALKES
 // ----------------------------------------------------------------------------
 function renderShopTab(mount) {
   const items = state.db.shop_items || [];
@@ -3806,7 +2015,7 @@ async function orderShopItem(itemId) {
 }
 
 // ----------------------------------------------------------------------------
-// TAB 10: HAI MUSIC & MEETING NATIVE
+// TAB 9: HAI MUSIC & MEETING NATIVE
 // ----------------------------------------------------------------------------
 function renderMusicTab(mount) {
   mount.innerHTML = `
@@ -3883,7 +2092,7 @@ function renderMeetingTab(mount) {
 }
 
 // ----------------------------------------------------------------------------
-// TAB 11: PENGATURAN LEMBAGA & DATABASE (ADMIN)
+// TAB 10: PENGATURAN LEMBAGA & DATABASE (ADMIN)
 // ----------------------------------------------------------------------------
 function renderSettingsTab(mount) {
   const s = state.db.settings;

@@ -23,7 +23,6 @@ const COLLECTIONS = [
   'exams',
   'exam_results',
   'consultations',
-  'anamnesis_records',
   'future_invest',
   'news',
   'gallery',

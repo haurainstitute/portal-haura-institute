@@ -48,7 +48,7 @@
             Pengembangan Kompetensi Klinis & Sertifikasi Tenaga Kesehatan
           </h1>
           <p id="hero-desc" style="font-size:0.95rem;opacity:0.92;margin-bottom:20px;">
-            Platform terpadu untuk sertifikasi kompetensi, e-book HTML interaktif, Anamnesis Digital (SDKI-SLKI-SIKI), berita kredibel HAI Link, dan pemesanan alat kesehatan.
+            Platform terpadu untuk sertifikasi kompetensi, modul digital, konsultasi klinis AI, konferensi video, dan pemesanan alat kesehatan.
           </p>
           <div style="display:flex;flex-wrap:wrap;gap:10px;">
             <button class="btn" style="background:#ffffff;color:#0f4c81;" onclick="openLoginModal()">Masuk Portal</button>
@@ -109,8 +109,6 @@
             <span class="sync-dot" id="sync-status-dot"></span>
             <span id="sync-status-text">Aktif</span>
           </div>
-
-          <button class="topbar-icon-btn" onclick="openWaWebPhoneModal()" title="WhatsApp Web Ponsel" style="background:rgba(16,185,129,0.12);border-color:rgba(16,185,129,0.35);">📱</button>
 
           <div style="position:relative;">
             <button class="topbar-icon-btn" id="notif-bell-btn" onclick="toggleNotifPopover(event)" title="Notifikasi">
@@ -202,34 +200,6 @@
     </nav>
   </div>
 
-  <!-- FULL-SCREEN HTML BOOK READER OVERLAY -->
-  <div id="fullscreen-book-reader" class="fs-book-overlay hidden">
-    <div class="fs-book-topbar">
-      <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
-        <button class="btn btn-sm" style="background:rgba(255,255,255,0.14);color:#fff;flex-shrink:0;" onclick="closeFullScreenBookReader()">← Tutup</button>
-        <div id="fs-book-title" style="font-size:0.86rem;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Judul Buku</div>
-      </div>
-      <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
-        <button class="btn btn-sm" style="background:rgba(13,148,136,0.35);color:#5eead4;border:1px solid rgba(94,234,212,0.35);" onclick="toggleBookTocDrawer()">📑 Daftar Isi</button>
-        <button class="btn btn-sm" style="background:rgba(255,255,255,0.12);color:#fff;" onclick="adjustBookZoom(-0.1)" title="Perkecil Teks">A-</button>
-        <button class="btn btn-sm" style="background:rgba(255,255,255,0.12);color:#fff;" onclick="adjustBookZoom(0.1)" title="Perbesar Teks">A+</button>
-        <button class="btn btn-sm" style="background:rgba(255,255,255,0.12);color:#fff;" onclick="printCurrentHtmlBook()" title="Cetak Buku">🖨️</button>
-        <button class="btn btn-sm btn-primary" onclick="toggleNativeFullscreenBook()" title="Layar Penuh Browser">⛶</button>
-      </div>
-    </div>
-
-    <div class="fs-book-body">
-      <aside id="fs-book-toc-drawer" class="fs-book-toc-drawer hidden">
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--border-subtle);">
-          <strong style="font-size:0.85rem;">📑 Daftar Isi & Navigasi</strong>
-          <button class="btn btn-outline btn-sm" onclick="toggleBookTocDrawer()">✕</button>
-        </div>
-        <div id="fs-book-toc-list" style="padding:8px;overflow-y:auto;flex:1;"></div>
-      </aside>
-      <iframe id="book-html-iframe" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals" class="fs-book-iframe"></iframe>
-    </div>
-  </div>
-
   <!-- Global Modal -->
   <div id="global-modal" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event)">
     <div class="modal-box" id="global-modal-body"></div>
@@ -239,7 +209,6 @@
   <div id="print-area" class="hidden"></div>
 
   <script src="db-config.js"></script>
-  <script src="anamnesis-data.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
