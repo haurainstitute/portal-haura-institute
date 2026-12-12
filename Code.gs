@@ -1,6 +1,8 @@
 /**
- * HAURA INSTITUTE PORTAL - GOOGLE APPS SCRIPT BACKEND (v2.5 Anti-50K Limit)
- * Mendukung penyimpanan relasional ringan di Google Sheets + payload besar di Google Drive.
+ * HAURA INSTITUTE PORTAL - GOOGLE APPS SCRIPT BACKEND (v2.6 Anti-Overwrite Upsert)
+ * - Mode Upsert per ID: TIDAK PERNAH mengosongkan/menimpa seluruh sheet saat ada perangkat baru.
+ * - Baris lama tetap aman meskipun perangkat baru mengirim array yang hanya berisi 1 item.
+ * - Mendukung penghapusan eksplisit (deletedIds / deleteItem) & penyimpanan payload besar (>42K) ke Google Drive.
  */
 
 const FOLDER_NAME = 'HAURA_INSTITUTE_DATABASE_DRIVE';
@@ -32,11 +34,16 @@ const COLLECTIONS = [
 function doGet(e) {
   try {
     const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'syncAll';
-    
+
     if (action === 'ping') {
-      return jsonResponse({ status: 'ok', message: 'Terhubung ke Google Drive & Sheets', timestamp: new Date().toISOString() });
+      return jsonResponse({
+        status: 'ok',
+        version: 'v2.6-upsert',
+        message: 'Terhubung ke Google Drive & Sheets (Mode Upsert Anti-Timpa Aktif)',
+        timestamp: new Date().toISOString()
+      });
     }
-    
+
     if (action === 'verify') {
       const certCode = e.parameter.code || '';
       const users = readCollection('users');
@@ -96,29 +103,42 @@ function doPost(e) {
       if (sig) {
         const existing = readCollection('meet_signals').filter(s => (Date.now() - Number(s.time || 0)) < 90000);
         existing.push(sig);
-        writeCollection('meet_signals', existing.slice(-80));
+        replaceCollection('meet_signals', existing.slice(-80));
       }
       return jsonResponse({ status: 'ok' });
     }
 
-    if (action === 'saveCollection') {
+    if (action === 'deleteItem') {
       const col = payload.collection;
-      const items = payload.items;
+      const itemId = String(payload.id || '').trim();
       if (COLLECTIONS.indexOf(col) === -1) {
         return jsonResponse({ status: 'error', message: 'Koleksi tidak dikenal: ' + col });
       }
-      writeCollection(col, items);
-      return jsonResponse({ status: 'ok', collection: col, count: Array.isArray(items) ? items.length : 1 });
+      if (itemId) {
+        upsertCollection(col, [], [itemId]);
+      }
+      return jsonResponse({ status: 'ok', collection: col, deletedId: itemId });
+    }
+
+    if (action === 'saveCollection' || action === 'upsertCollection') {
+      const col = payload.collection;
+      const items = payload.items;
+      const deletedIds = Array.isArray(payload.deletedIds) ? payload.deletedIds : [];
+      if (COLLECTIONS.indexOf(col) === -1) {
+        return jsonResponse({ status: 'error', message: 'Koleksi tidak dikenal: ' + col });
+      }
+      const totalRows = upsertCollection(col, items, deletedIds);
+      return jsonResponse({ status: 'ok', collection: col, count: totalRows });
     }
 
     if (action === 'syncFull') {
       const fullData = payload.data || {};
       COLLECTIONS.forEach(col => {
         if (fullData[col] !== undefined) {
-          writeCollection(col, fullData[col]);
+          upsertCollection(col, fullData[col], []);
         }
       });
-      return jsonResponse({ status: 'ok', message: 'Seluruh data tersinkron ke Google Drive & Sheets' });
+      return jsonResponse({ status: 'ok', message: 'Seluruh data tersinkron aman (mode upsert) ke Google Drive & Sheets' });
     }
 
     return jsonResponse({ status: 'error', message: 'Aksi tidak valid' });
@@ -181,7 +201,95 @@ function readCollection(colName) {
   return result;
 }
 
-function writeCollection(colName, data) {
+/**
+ * UPSERT PER ID (ANTI-TIMPA):
+ * Menggabungkan item baru/diubah ke baris yang sudah ada berdasarkan kolom ID,
+ * tanpa menghapus baris lain yang tidak ikut dikirim oleh perangkat baru.
+ */
+function upsertCollection(colName, incomingItems, deletedIds) {
+  const ss = getOrCreateSpreadsheet();
+  let sheet = ss.getSheetByName(colName);
+  if (!sheet) {
+    sheet = ss.insertSheet(colName);
+    sheet.getRange(1, 1, 1, 2).setValues([['ID', 'PAYLOAD_JSON']]);
+  }
+
+  if (colName === 'settings') {
+    const existingSettings = readCollection('settings');
+    const mergedSettings = Object.assign({}, existingSettings, incomingItems || {});
+    const str = JSON.stringify(mergedSettings);
+    const safeVal = wrapIfExceedsLimit('settings_config', str);
+    sheet.getRange(1, 1, 1, 2).setValues([['ID', 'PAYLOAD_JSON']]);
+    sheet.getRange(2, 1, 1, 2).setValues([['settings', safeVal]]);
+    return 1;
+  }
+
+  // 1. Baca seluruh baris yang sudah ada di Google Sheets ke dalam Map berdasarkan ID
+  const orderedIds = [];
+  const rowMap = {};
+  const lastRow = sheet.getLastRow();
+  if (lastRow >= 2) {
+    const existingRows = sheet.getRange(2, 1, lastRow - 1, 2).getValues();
+    for (let i = 0; i < existingRows.length; i++) {
+      const existingId = String(existingRows[i][0] || '').trim();
+      const existingPayload = existingRows[i][1];
+      if (existingId) {
+        if (!Object.prototype.hasOwnProperty.call(rowMap, existingId)) {
+          orderedIds.push(existingId);
+        }
+        rowMap[existingId] = existingPayload;
+      }
+    }
+  }
+
+  // 2. Hapus hanya ID yang secara eksplisit diperintahkan untuk dihapus
+  if (Array.isArray(deletedIds) && deletedIds.length > 0) {
+    const delSet = {};
+    deletedIds.forEach(d => {
+      const cleanId = String(d || '').trim();
+      if (cleanId) delSet[cleanId] = true;
+    });
+    for (let i = orderedIds.length - 1; i >= 0; i--) {
+      const id = orderedIds[i];
+      if (delSet[id]) {
+        delete rowMap[id];
+        orderedIds.splice(i, 1);
+      }
+    }
+  }
+
+  // 3. Perbarui baris yang ID-nya sama, atau tambahkan ID baru tanpa menghapus data lama
+  if (Array.isArray(incomingItems)) {
+    for (let i = 0; i < incomingItems.length; i++) {
+      const item = incomingItems[i];
+      if (!item || typeof item !== 'object') continue;
+      const id = String(item.id || ('item_' + Date.now() + '_' + i)).trim();
+      item.id = id;
+      const jsonStr = JSON.stringify(item);
+      const safeVal = wrapIfExceedsLimit(colName + '_' + id, jsonStr);
+      if (!Object.prototype.hasOwnProperty.call(rowMap, id)) {
+        orderedIds.push(id);
+      }
+      rowMap[id] = safeVal;
+    }
+  }
+
+  // 4. Tulis kembali hasil gabungan dengan aman
+  const finalRows = orderedIds.map(id => [id, rowMap[id]]);
+  if (lastRow > 1) {
+    sheet.getRange(2, 1, lastRow - 1, 2).clearContent();
+  }
+  sheet.getRange(1, 1, 1, 2).setValues([['ID', 'PAYLOAD_JSON']]);
+  if (finalRows.length > 0) {
+    sheet.getRange(2, 1, finalRows.length, 2).setValues(finalRows);
+  }
+  return finalRows.length;
+}
+
+/**
+ * Penggantian penuh hanya untuk sinyal sementara WebRTC (meet_signals)
+ */
+function replaceCollection(colName, data) {
   const ss = getOrCreateSpreadsheet();
   let sheet = ss.getSheetByName(colName);
   if (!sheet) {
@@ -189,27 +297,10 @@ function writeCollection(colName, data) {
   }
   sheet.clearContents();
   sheet.getRange(1, 1, 1, 2).setValues([['ID', 'PAYLOAD_JSON']]);
-
-  if (colName === 'settings') {
-    const str = JSON.stringify(data || {});
-    const safeVal = wrapIfExceedsLimit('settings_config', str);
-    sheet.getRange(2, 1, 1, 2).setValues([['settings', safeVal]]);
-    return;
-  }
-
   if (!Array.isArray(data) || data.length === 0) {
     return;
   }
-
-  const rows = [];
-  for (let i = 0; i < data.length; i++) {
-    const item = data[i];
-    const id = item.id || ('item_' + i);
-    const jsonStr = JSON.stringify(item);
-    const safeVal = wrapIfExceedsLimit(colName + '_' + id, jsonStr);
-    rows.push([id, safeVal]);
-  }
-
+  const rows = data.map((item, i) => [item.id || ('sig_' + i), JSON.stringify(item)]);
   sheet.getRange(2, 1, rows.length, 2).setValues(rows);
 }
 
