@@ -1,4 +1,4 @@
-const CACHE_NAME = 'haura-institute-pwa-v3.0.0';
+const CACHE_NAME = 'haura-institute-pwa-v2.1.0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -52,6 +52,7 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+// Menerima perintah notifikasi latar belakang dari aplikasi utama
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SHOW_NOTIFICATION') {
     const { title, body, tag, url } = event.data;
@@ -70,6 +71,18 @@ self.addEventListener('message', (event) => {
   }
 });
 
+// Periodic Background Sync untuk menjaga aplikasi tetap memeriksa pembaruan
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === 'haura-bg-sync') {
+    event.waitUntil(
+      self.clients.matchAll({ includeUncontrolled: true, type: 'window' }).then((clients) => {
+        clients.forEach((client) => client.postMessage({ type: 'TRIGGER_BG_POLL' }));
+      })
+    );
+  }
+});
+
+// Klik pada notifikasi sistem membuka/memfokuskan aplikasi
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const targetUrl = (event.notification.data && event.notification.data.url) || './index.html';
