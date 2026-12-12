@@ -1,6 +1,10 @@
 /**
- * HAURA INSTITUTE PORTAL - GOOGLE APPS SCRIPT BACKEND (v2.5 Anti-50K Limit)
- * Mendukung penyimpanan relasional ringan di Google Sheets + payload besar di Google Drive.
+ * HAURA INSTITUTE PORTAL - GOOGLE APPS SCRIPT BACKEND (v3.0 Atomic Merge & Anti-50K Limit)
+ * Perbaikan:
+ * 1. Mendukung action 'registerUser' (atomic append dengan cek duplikat email + status default 'pending')
+ *    sehingga pendaftaran dari device baru TIDAK PERNAH menimpa/menghapus peserta yang sudah ada.
+ * 2. Mendukung action 'upsertItem' dan 'deleteItem' per record dengan LockService.waitLock(25000).
+ * 3. Mendukung penyimpanan relasional di Google Sheets + payload > 42KB di Google Drive.
  */
 
 const FOLDER_NAME = 'HAURA_INSTITUTE_DATABASE_DRIVE';
@@ -19,6 +23,7 @@ const COLLECTIONS = [
   'exams',
   'exam_results',
   'consultations',
+  'anamnesis_records',
   'future_invest',
   'news',
   'gallery',
@@ -32,29 +37,39 @@ const COLLECTIONS = [
 function doGet(e) {
   try {
     const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'syncAll';
-    
+
     if (action === 'ping') {
-      return jsonResponse({ status: 'ok', message: 'Terhubung ke Google Drive & Sheets', timestamp: new Date().toISOString() });
+      return jsonResponse({
+        status: 'ok',
+        message: 'Terhubung ke Google Drive & Sheets (v3.0 Atomic)',
+        timestamp: new Date().toISOString()
+      });
     }
-    
+
     if (action === 'verify') {
-      const certCode = e.parameter.code || '';
+      const certCode = String(e.parameter.code || '').trim();
       const users = readCollection('users');
       const manuals = readCollection('manual_certificates');
-      const foundUser = users.find(u => (u.certNumber && u.certNumber === certCode) || u.id === certCode);
-      const foundManual = manuals.find(m => (m.certNumber && m.certNumber === certCode) || m.id === certCode);
+      const foundUser = users.find(function(u) {
+        return (u.certNumber && u.certNumber === certCode) || u.id === certCode;
+      });
+      const foundManual = manuals.find(function(m) {
+        return (m.certNumber && m.certNumber === certCode) || m.id === certCode;
+      });
       const found = foundUser || foundManual;
       return jsonResponse({ status: 'ok', valid: !!found, certificate: found || null });
     }
 
     if (action === 'getMeetSignals') {
       const roomId = e.parameter.roomId || '';
-      const signals = readCollection('meet_signals').filter(s => s.roomId === roomId && (Date.now() - Number(s.time || 0)) < 120000);
+      const signals = readCollection('meet_signals').filter(function(s) {
+        return s.roomId === roomId && (Date.now() - Number(s.time || 0)) < 120000;
+      });
       return jsonResponse({ status: 'ok', signals: signals });
     }
 
     const db = {};
-    COLLECTIONS.forEach(col => {
+    COLLECTIONS.forEach(function(col) {
       if (col !== 'meet_signals') {
         db[col] = readCollection(col);
       }
@@ -72,7 +87,12 @@ function doGet(e) {
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
-  lock.tryLock(25000);
+  try {
+    lock.waitLock(25000);
+  } catch (lockErr) {
+    return jsonResponse({ status: 'error', message: 'Server sibuk, silakan coba beberapa detik lagi.' });
+  }
+
   try {
     let payload = {};
     if (e && e.postData && e.postData.contents) {
@@ -81,6 +101,76 @@ function doPost(e) {
 
     const action = payload.action || 'saveCollection';
 
+    // 1. REGISTRASI PESERTA BARU (ATOMIC - TIDAK MENIMPA PESERTA LAIN)
+    if (action === 'registerUser') {
+      const newUser = payload.user;
+      if (!newUser || !newUser.email || !newUser.name) {
+        return jsonResponse({ status: 'error', message: 'Data pendaftaran tidak lengkap.' });
+      }
+      const users = readCollection('users');
+      const emailLower = String(newUser.email).trim().toLowerCase();
+      const duplicate = users.find(function(u) {
+        return String(u.email || '').trim().toLowerCase() === emailLower;
+      });
+      if (duplicate) {
+        return jsonResponse({
+          status: 'error',
+          message: 'Email ' + newUser.email + ' sudah terdaftar. Silakan masuk atau hubungi Admin.'
+        });
+      }
+
+      // Pastikan status default adalah 'pending' (butuh persetujuan admin)
+      newUser.status = 'pending';
+      newUser.role = 'peserta';
+      newUser.createdAt = newUser.createdAt || new Date().toISOString();
+      newUser.updatedAt = new Date().toISOString();
+
+      users.push(newUser);
+      writeCollection('users', users);
+
+      return jsonResponse({
+        status: 'ok',
+        message: 'Pendaftaran berhasil dikirim. Menunggu persetujuan Admin.',
+        user: newUser,
+        totalUsers: users.length
+      });
+    }
+
+    // 2. UPSERT SATU ITEM KE KOLEKSI (AMAN DARI KONFLIK ANTAR DEVICE)
+    if (action === 'upsertItem') {
+      const col = payload.collection;
+      const item = payload.item;
+      if (COLLECTIONS.indexOf(col) === -1 || col === 'settings') {
+        return jsonResponse({ status: 'error', message: 'Koleksi tidak valid untuk upsertItem: ' + col });
+      }
+      if (!item || !item.id) {
+        return jsonResponse({ status: 'error', message: 'Item harus memiliki id.' });
+      }
+      const list = readCollection(col);
+      item.updatedAt = new Date().toISOString();
+      const idx = list.findIndex(function(x) { return x.id === item.id; });
+      if (idx >= 0) {
+        list[idx] = item;
+      } else {
+        list.push(item);
+      }
+      writeCollection(col, list);
+      return jsonResponse({ status: 'ok', collection: col, item: item, count: list.length });
+    }
+
+    // 3. HAPUS SATU ITEM DARI KOLEKSI
+    if (action === 'deleteItem') {
+      const col = payload.collection;
+      const itemId = payload.id;
+      if (COLLECTIONS.indexOf(col) === -1 || col === 'settings') {
+        return jsonResponse({ status: 'error', message: 'Koleksi tidak valid: ' + col });
+      }
+      const list = readCollection(col).filter(function(x) { return x.id !== itemId; });
+      writeCollection(col, list);
+      return jsonResponse({ status: 'ok', collection: col, count: list.length });
+    }
+
+    // 4. UPLOAD FILE KE GOOGLE DRIVE
     if (action === 'uploadFile') {
       const fileUrl = saveBase64OrTextToDrive(
         payload.fileName || ('file_' + Date.now()),
@@ -91,31 +181,56 @@ function doPost(e) {
       return jsonResponse({ status: 'ok', url: fileUrl });
     }
 
+    // 5. WEBRTC MEET SIGNALING
     if (action === 'pushMeetSignal') {
       const sig = payload.signal;
       if (sig) {
-        const existing = readCollection('meet_signals').filter(s => (Date.now() - Number(s.time || 0)) < 90000);
+        const existing = readCollection('meet_signals').filter(function(s) {
+          return (Date.now() - Number(s.time || 0)) < 90000;
+        });
         existing.push(sig);
         writeCollection('meet_signals', existing.slice(-80));
       }
       return jsonResponse({ status: 'ok' });
     }
 
+    // 6. SIMPAN KOLEKSI (DENGAN OPSI SAFE MERGE BY ID)
     if (action === 'saveCollection') {
       const col = payload.collection;
       const items = payload.items;
+      const shouldMerge = payload.merge === true;
       if (COLLECTIONS.indexOf(col) === -1) {
         return jsonResponse({ status: 'error', message: 'Koleksi tidak dikenal: ' + col });
+      }
+      if (shouldMerge && Array.isArray(items) && col !== 'settings') {
+        const existing = readCollection(col);
+        const mapById = {};
+        existing.forEach(function(it) { if (it && it.id) mapById[it.id] = it; });
+        items.forEach(function(it) { if (it && it.id) mapById[it.id] = it; });
+        const merged = Object.keys(mapById).map(function(k) { return mapById[k]; });
+        writeCollection(col, merged);
+        return jsonResponse({ status: 'ok', collection: col, count: merged.length });
       }
       writeCollection(col, items);
       return jsonResponse({ status: 'ok', collection: col, count: Array.isArray(items) ? items.length : 1 });
     }
 
+    // 7. SINKRONISASI PENUH (ADMIN FORCE PUSH / MERGE)
     if (action === 'syncFull') {
       const fullData = payload.data || {};
-      COLLECTIONS.forEach(col => {
+      const shouldMerge = payload.merge === true;
+      COLLECTIONS.forEach(function(col) {
         if (fullData[col] !== undefined) {
-          writeCollection(col, fullData[col]);
+          if (shouldMerge && Array.isArray(fullData[col]) && col !== 'settings') {
+            const existing = readCollection(col);
+            const mapById = {};
+            existing.forEach(function(it) { if (it && it.id) mapById[it.id] = it; });
+            fullData[col].forEach(function(it) { if (it && it.id) mapById[it.id] = it; });
+            const merged = Object.keys(mapById).map(function(k) { return mapById[k]; });
+            writeCollection(col, merged);
+          } else {
+            writeCollection(col, fullData[col]);
+          }
         }
       });
       return jsonResponse({ status: 'ok', message: 'Seluruh data tersinkron ke Google Drive & Sheets' });
