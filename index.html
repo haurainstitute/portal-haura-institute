@@ -93,7 +93,7 @@
 
   <!-- WORKSPACE VIEW -->
   <div id="app-view" class="hidden">
-    <!-- ULTRA-COMPACT PRECISION TOPBAR (Single Line, Never Expands Downward) -->
+    <!-- ULTRA-COMPACT PRECISION TOPBAR -->
     <header class="app-topbar">
       <div class="app-topbar-inner">
         <div class="topbar-brand-compact">
@@ -110,7 +110,6 @@
             <span id="sync-status-text">Aktif</span>
           </div>
 
-          <!-- Notif Bell Compact Popover Trigger -->
           <div style="position:relative;">
             <button class="topbar-icon-btn" id="notif-bell-btn" onclick="toggleNotifPopover(event)" title="Notifikasi">
               🔔<span id="notif-unread-badge" class="notif-mini-count hidden">0</span>
@@ -133,7 +132,6 @@
       </div>
     </header>
 
-    <!-- Floating Compact Micro-Toast (Presisi & Kecil, Tidak Memperbesar Bar Atas) -->
     <div id="micro-toast-container" class="micro-toast-container"></div>
 
     <main class="app-main-container">
@@ -157,7 +155,6 @@
           </div>
         </div>
 
-        <!-- Menu Pop-up Foto Profil -->
         <div id="avatar-popover" class="avatar-popover-menu hidden">
           <button class="popover-item" onclick="openProfilePhotoPreview()">Lihat Foto Profil</button>
           <button class="popover-item" onclick="openEditPhotoBannerModal()">Ubah Foto & Sampul</button>
@@ -189,7 +186,7 @@
         <button class="btn btn-sm" style="padding:5px 7px;background:rgba(255,255,255,0.14);color:#fff;" onclick="playPrevTrack()">⏮</button>
         <button class="btn btn-sm btn-primary" style="padding:5px 9px;" id="mini-play-pause-btn" onclick="togglePlayPauseMusic()">⏸</button>
         <button class="btn btn-sm" style="padding:5px 7px;background:rgba(255,255,255,0.14);color:#fff;" onclick="playNextTrack()">⏭</button>
-        <button class="btn btn-sm" style="padding:5px 6px;background:transparent;color:#94a3b8;" onclick="switchTab('music')">☰</button>
+        <button class="btn btn-sm" style="padding:5px 6px;background:transparent;color:#94a3b8;" onclick="switchTab('music')">🎤</button>
       </div>
     </div>
 
@@ -202,6 +199,22 @@
     </nav>
   </div>
 
+  <!-- Full-Screen Mobile Book Reader Overlay -->
+  <div id="fullscreen-book-reader" class="fullscreen-book-overlay hidden" oncontextmenu="return false;">
+    <div class="fullscreen-book-topbar" id="fullscreen-book-topbar">
+      <div style="min-width:0;flex:1;display:flex;align-items:center;gap:8px;">
+        <span class="badge badge-info" id="fs-book-cat">Modul</span>
+        <strong id="fs-book-title" style="font-size:0.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Judul Buku</strong>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+        <a id="fs-book-po-btn" class="btn btn-accent btn-sm" target="_blank" href="#">📦 PO Buku Cetak</a>
+        <button class="btn btn-outline btn-sm" onclick="toggleNativeFullscreenBook()" title="Layar Penuh Penuh">⛶</button>
+        <button class="btn btn-danger btn-sm" onclick="closeDigitalBookReader()">✕ Tutup</button>
+      </div>
+    </div>
+    <iframe id="book-reader-iframe" class="fullscreen-book-iframe" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"></iframe>
+  </div>
+
   <!-- Global Modal -->
   <div id="global-modal" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event)">
     <div class="modal-box" id="global-modal-body"></div>
@@ -210,8 +223,9 @@
   <!-- Print Area -->
   <div id="print-area" class="hidden"></div>
 
-  <!-- Dedicated Database & API Configuration File (Edit db-config.js on GitHub to switch DB) -->
+  <!-- Configuration, Clinical Knowledge Engine & Core Application -->
   <script src="db-config.js"></script>
+  <script src="anamnesis-data.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
