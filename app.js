@@ -435,6 +435,18 @@ async function syncCollection(collectionName, deletedIds = []) {
   }
 }
 
+function sortNewestFirst(list, dateField = 'createdAt') {
+  if (!Array.isArray(list)) return [];
+  return [...list].sort((a, b) => {
+    const tA = a && a[dateField] ? new Date(a[dateField]).getTime() : 0;
+    const tB = b && b[dateField] ? new Date(b[dateField]).getTime() : 0;
+    if (tB !== tA) return tB - tA;
+    const idA = Number(String((a && a.id) || '').replace(/\D/g, '')) || 0;
+    const idB = Number(String((b && b.id) || '').replace(/\D/g, '')) || 0;
+    return idB - idA;
+  });
+}
+
 async function pullFromCloud(silent = true) {
   if (isSyncing) return;
   isSyncing = true;
@@ -476,6 +488,10 @@ async function pullFromCloud(silent = true) {
           }
         }
       });
+
+      DB.posts = sortNewestFirst(DB.posts, 'createdAt');
+      DB.stories = sortNewestFirst(DB.stories, 'createdAt');
+
       if (!DB.users.some(u => u.username === 'admin')) {
         DB.users.unshift(DEFAULT_DB.users[0]);
       }
@@ -484,7 +500,13 @@ async function pullFromCloud(silent = true) {
       applyDynamicBranding();
       if (currentUser) {
         const refreshedUser = DB.users.find(u => u.id === currentUser.id);
-        if (refreshedUser) saveSession(refreshedUser);
+        if (refreshedUser) {
+          if (refreshedUser.role !== 'admin' && (refreshedUser.accountStatus === 'pending' || refreshedUser.accountStatus === 'rejected')) {
+            logoutUser();
+            return;
+          }
+          saveSession(refreshedUser);
+        }
         renderProfileBanner();
         if (!silent) renderActiveTab(false);
       } else {
@@ -505,7 +527,6 @@ async function pullFromCloud(silent = true) {
     setSyncIndicator('synced', hasInitialCloudSync ? 'Aktif' : 'Menunggu Server');
   }
 }
-
 function manualForceSync() {
   pullFromCloud(false);
   pushAppNotification('Sinkronisasi', 'Data diperbarui dari server.', 'sync');
@@ -1067,11 +1088,107 @@ async function handleLoginSubmit(e) {
     return;
   }
 
+  if (found.role !== 'admin' && found.accountStatus === 'pending') {
+    if (errEl) {
+      errEl.style.color = 'var(--warning)';
+      errEl.innerHTML = `Akun Anda masih <strong>MENUNGGU PERSETUJUAN ADMIN</strong>. Silakan hubungi Admin untuk aktivasi akun.`;
+    }
+    return;
+  }
+
+  if (found.role !== 'admin' && found.accountStatus === 'rejected') {
+    if (errEl) {
+      errEl.style.color = 'var(--danger)';
+      errEl.textContent = 'Pendaftaran akun Anda ditolak oleh Admin. Hubungi Admin untuk informasi lebih lanjut.';
+    }
+    return;
+  }
+
   found.lastSeen = Date.now();
   saveLocalDB();
   saveSession(found);
   closeModal();
   enterWorkspace();
+}
+
+async function handleRegisterSubmit(e) {
+  e.preventDefault();
+  if (!hasInitialCloudSync) {
+    await pullFromCloud(true);
+  }
+  const username = document.getElementById('reg-username').value.trim();
+  if (DB.users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+    alert('Username sudah digunakan.');
+    return;
+  }
+
+  let photoData = '';
+  const photoInput = document.getElementById('reg-photo');
+  if (photoInput && photoInput.files && photoInput.files[0]) {
+    photoData = await compressImageFile(photoInput.files[0], 420, 0.78);
+  }
+
+  const isCreatedByAdmin = currentUser && currentUser.role === 'admin';
+  const pickedTrainingId = document.getElementById('reg-training').value;
+  const nextNum = String(DB.users.length).padStart(3, '0');
+  const newUser = {
+    id: 'usr-' + Date.now(),
+    role: 'participant',
+    username,
+    password: document.getElementById('reg-password').value.trim(),
+    fullName: document.getElementById('reg-fullname').value.trim(),
+    angkatan: 'Angkatan Baru',
+    regNumber: 'HI-' + nextNum,
+    nik: document.getElementById('reg-nik').value.trim(),
+    birthPlace: document.getElementById('reg-birthplace').value.trim(),
+    birthDate: document.getElementById('reg-birthdate').value,
+    gender: 'Umum',
+    address: document.getElementById('reg-address').value.trim(),
+    phone: document.getElementById('reg-phone').value.trim(),
+    email: document.getElementById('reg-email').value.trim(),
+    institution: document.getElementById('reg-inst').value.trim(),
+    photoUrl: photoData,
+    bannerUrl: '',
+    accountStatus: isCreatedByAdmin ? 'active' : 'pending',
+    trainingId: isCreatedByAdmin ? pickedTrainingId : '',
+    requestedTrainingId: pickedTrainingId,
+    trainingApprovalStatus: isCreatedByAdmin ? 'approved' : 'pending',
+    approvedTrainingIds: isCreatedByAdmin && pickedTrainingId ? [pickedTrainingId] : [],
+    certPublished: false,
+    certNumber: `${nextNum}/${DB.settings.certPrefix}`,
+    idCardPublished: true,
+    telenursingActive: false,
+    paymentStatus: isCreatedByAdmin ? 'Belum Lunas' : 'Menunggu Persetujuan Admin',
+    paymentAmount: 0,
+    paymentNote: '',
+    lastSeen: Date.now()
+  };
+
+  DB.users.push(newUser);
+  syncCollection('users');
+
+  if (isCreatedByAdmin) {
+    closeModal();
+    renderActiveTab(false);
+    showMicroToast('Peserta Ditambahkan', `${newUser.fullName} berhasil ditambahkan.`);
+    return;
+  }
+
+  const trn = DB.trainings.find(t => t.id === pickedTrainingId);
+  const waMsg = encodeURIComponent(`Halo Admin ${DB.settings.appName}, saya ${newUser.fullName} (${newUser.regNumber}) baru mendaftar dengan pilihan pelatihan "${trn ? trn.title : '-'}". Mohon persetujuan aktivasi akun dan pelatihan saya.`);
+  showModal(`
+    <div style="text-align:center;padding:10px 4px;">
+      <div style="font-size:2.4rem;margin-bottom:8px;">⏳</div>
+      <h3 style="margin-bottom:8px;">Pendaftaran Berhasil Dikirim</h3>
+      <p style="font-size:0.86rem;color:var(--text-muted);margin-bottom:14px;">
+        Akun Anda (<strong>${escapeHtml(newUser.username)}</strong>) dan pilihan pelatihan saat ini berstatus <strong>MENUNGGU PERSETUJUAN ADMIN</strong>. Anda dapat masuk setelah Admin menyetujui akun Anda.
+      </p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
+        <a class="btn btn-success" target="_blank" href="https://api.whatsapp.com/send?phone=${formatPhoneWA(DB.settings.phoneWA)}&text=${waMsg}">Konfirmasi ke Admin via WA</a>
+        <button class="btn btn-outline" onclick="closeModal()">Tutup</button>
+      </div>
+    </div>
+  `);
 }
 
 function openRegisterModal() {
@@ -1559,8 +1676,12 @@ function isUserOnline(u) {
 }
 
 function renderHaiLinkTab() {
-  const activeStories = (DB.stories || []).filter(s => (Date.now() - new Date(s.createdAt).getTime()) < 86400000);
-  const friends = DB.users.filter(u => u.id !== currentUser.id);
+  const activeStories = sortNewestFirst(
+    (DB.stories || []).filter(s => (Date.now() - new Date(s.createdAt).getTime()) < 86400000),
+    'createdAt'
+  );
+  const sortedPosts = sortNewestFirst(DB.posts || [], 'createdAt');
+  const friends = DB.users.filter(u => u.id !== currentUser.id && u.accountStatus !== 'pending' && u.accountStatus !== 'rejected');
 
   return `
     <div class="card-box">
@@ -1632,7 +1753,7 @@ function renderHaiLinkTab() {
     </div>
 
     <div id="hailink-feed-list">
-      ${(DB.posts || []).map(p => renderSinglePostCard(p)).join('')}
+      ${sortedPosts.map(p => renderSinglePostCard(p)).join('')}
     </div>
   `;
 }
@@ -2303,19 +2424,275 @@ function formatSecondsMMSS(sec) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+const karaokeState = {
+  mode: 'audio', // 'audio' | 'karaoke'
+  micActive: false,
+  micDevices: [],
+  selectedMicId: '',
+  micGain: 1.2,
+  echoLevel: 0.22,
+  echoCancellation: true,
+  audioCtx: null,
+  micStream: null,
+  gainNode: null,
+  delayNode: null,
+  feedbackNode: null,
+  analyser: null,
+  vuAnimId: null,
+  videoUrl: '',
+  videoTitle: '',
+  lyricsText: ''
+};
+
+async function refreshKaraokeMicDevices() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    karaokeState.micDevices = devices.filter(d => d.kind === 'audioinput');
+    if (currentTab === 'music') renderActiveTab(false);
+  } catch (e) {}
+}
+
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+  navigator.mediaDevices.addEventListener('devicechange', refreshKaraokeMicDevices);
+}
+
+async function toggleKaraokeMic() {
+  if (karaokeState.micActive) {
+    stopKaraokeMic();
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    alert('Browser perangkat ini tidak mendukung akses mikrofon.');
+    return;
+  }
+  try {
+    const constraints = {
+      audio: {
+        deviceId: karaokeState.selectedMicId ? { exact: karaokeState.selectedMicId } : undefined,
+        echoCancellation: karaokeState.echoCancellation,
+        noiseSuppression: true,
+        autoGainControl: false
+      }
+    };
+    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+    const source = ctx.createMediaStreamSource(stream);
+    const gainNode = ctx.createGain();
+    gainNode.gain.value = karaokeState.micGain;
+
+    // Efek Echo Karaoke ringan
+    const delayNode = ctx.createDelay(1.0);
+    delayNode.delayTime.value = 0.16;
+    const feedbackNode = ctx.createGain();
+    feedbackNode.gain.value = karaokeState.echoLevel;
+
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+
+    source.connect(gainNode);
+    gainNode.connect(analyser);
+    gainNode.connect(ctx.destination);
+
+    // Jalur echo paralel
+    gainNode.connect(delayNode);
+    delayNode.connect(feedbackNode);
+    feedbackNode.connect(delayNode);
+    delayNode.connect(ctx.destination);
+
+    karaokeState.audioCtx = ctx;
+    karaokeState.micStream = stream;
+    karaokeState.gainNode = gainNode;
+    karaokeState.delayNode = delayNode;
+    karaokeState.feedbackNode = feedbackNode;
+    karaokeState.analyser = analyser;
+    karaokeState.micActive = true;
+
+    await refreshKaraokeMicDevices();
+    startMicVuLoop();
+    if (currentTab === 'music') renderActiveTab(false);
+    showMicroToast('Mic Karaoke Aktif', 'Mic Bluetooth / USB-C terhubung ke output audio.');
+  } catch (err) {
+    alert('Gagal menghubungkan mikrofon. Pastikan izin mikrofon diberikan dan perangkat Bluetooth/USB-C terpasang.');
+  }
+}
+
+function stopKaraokeMic() {
+  if (karaokeState.vuAnimId) cancelAnimationFrame(karaokeState.vuAnimId);
+  if (karaokeState.micStream) {
+    karaokeState.micStream.getTracks().forEach(t => t.stop());
+  }
+  if (karaokeState.audioCtx) {
+    try { karaokeState.audioCtx.close(); } catch (e) {}
+  }
+  karaokeState.micActive = false;
+  karaokeState.micStream = null;
+  karaokeState.audioCtx = null;
+  if (currentTab === 'music') renderActiveTab(false);
+}
+
+function updateKaraokeMicGain(val) {
+  karaokeState.micGain = Number(val);
+  if (karaokeState.gainNode) karaokeState.gainNode.gain.value = karaokeState.micGain;
+}
+
+function updateKaraokeEcho(val) {
+  karaokeState.echoLevel = Number(val);
+  if (karaokeState.feedbackNode) karaokeState.feedbackNode.gain.value = karaokeState.echoLevel;
+}
+
+function startMicVuLoop() {
+  const data = new Uint8Array(128);
+  const tick = () => {
+    if (!karaokeState.micActive || !karaokeState.analyser) return;
+    karaokeState.analyser.getByteFrequencyData(data);
+    let sum = 0;
+    for (let i = 0; i < data.length; i++) sum += data[i];
+    const pct = Math.min(100, Math.round((sum / data.length) * 1.4));
+    const bar = document.getElementById('karaoke-vu-bar');
+    if (bar) bar.style.width = pct + '%';
+    karaokeState.vuAnimId = requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+function playKaraokeYouTubeUrl(e) {
+  e.preventDefault();
+  const raw = document.getElementById('karaoke-yt-url').value.trim();
+  if (!raw) return;
+  const vidId = extractYouTubeId(raw) || (raw.length === 11 ? raw : '');
+  if (!vidId) {
+    alert('Masukkan link video YouTube Karaoke yang valid (contoh: https://youtu.be/...)');
+    return;
+  }
+  const bgAudio = document.getElementById('bg-audio-player');
+  if (bgAudio) bgAudio.pause();
+  karaokeState.mode = 'karaoke';
+  karaokeState.videoUrl = `https://www.youtube.com/embed/${vidId}?autoplay=1&rel=0`;
+  karaokeState.videoTitle = 'Video Karaoke YouTube';
+  renderActiveTab(false);
+}
+
+function handleLocalKaraokeVideo(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const bgAudio = document.getElementById('bg-audio-player');
+  if (bgAudio) bgAudio.pause();
+  karaokeState.mode = 'karaoke';
+  karaokeState.videoUrl = URL.createObjectURL(file);
+  karaokeState.videoTitle = file.name;
+  renderActiveTab(false);
+}
+
 function renderMusicTab() {
+  if (karaokeState.micDevices.length === 0) {
+    setTimeout(refreshKaraokeMicDevices, 50);
+  }
+  const isLocalVid = karaokeState.videoUrl.startsWith('blob:');
+
   return `
+    <!-- PANEL KONEKSI MIC BLUETOOTH & MIC KABEL USB-C -->
+    <div class="card-box">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <div>
+          <h3 style="font-size:1.06rem;">🎤 Studio Karaoke & Mic Bluetooth / USB-C</h3>
+          <div style="font-size:0.75rem;color:var(--text-muted);">Hubungkan Mic Bluetooth atau Mic Kabel USB-C di HP dengan kontrol volume & echo live</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-outline btn-sm" onclick="refreshKaraokeMicDevices()">↻ Deteksi Mic</button>
+          <button class="btn btn-sm ${karaokeState.micActive ? 'btn-danger' : 'btn-success'}" onclick="toggleKaraokeMic()">
+            ${karaokeState.micActive ? '🔇 Matikan Mic' : '🎙️ Aktifkan Mic'}
+          </button>
+        </div>
+      </div>
+
+      <div class="grid-3" style="align-items:end;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Pilih Perangkat Mic (HP / Bluetooth / USB-C)</label>
+          <select class="form-control" onchange="karaokeState.selectedMicId=this.value; if(karaokeState.micActive){stopKaraokeMic();toggleKaraokeMic();}">
+            <option value="">Mic Default (Otomatis BT / USB-C)</option>
+            ${karaokeState.micDevices.map((d, i) => `
+              <option value="${escapeHtml(d.deviceId)}" ${karaokeState.selectedMicId === d.deviceId ? 'selected' : ''}>
+                ${escapeHtml(d.label || ('Mikrofon ' + (i + 1) + ' (BT / USB-C)'))}
+              </option>
+            `).join('')}
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Volume / Gain Mic (${Math.round(karaokeState.micGain * 100)}%)</label>
+          <input type="range" min="0" max="2" step="0.05" value="${karaokeState.micGain}" oninput="updateKaraokeMicGain(this.value)" style="width:100%;" />
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Efek Echo / Gema Karaoke</label>
+          <select class="form-control" onchange="updateKaraokeEcho(this.value)">
+            <option value="0" ${karaokeState.echoLevel === 0 ? 'selected' : ''}>Tanpa Echo (Studio Bersih)</option>
+            <option value="0.22" ${karaokeState.echoLevel === 0.22 ? 'selected' : ''}>Echo Ruang Karaoke (Standar)</option>
+            <option value="0.42" ${karaokeState.echoLevel === 0.42 ? 'selected' : ''}>Echo Panggung Hall</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:0.75rem;">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" ${karaokeState.echoCancellation ? 'checked' : ''} onchange="karaokeState.echoCancellation=this.checked; if(karaokeState.micActive){stopKaraokeMic();toggleKaraokeMic();}" />
+          <span>Redam Feedback Speaker (Echo Cancellation)</span>
+        </label>
+        <span style="color:${karaokeState.micActive ? 'var(--success)' : 'var(--text-muted)'};font-weight:700;">
+          ${karaokeState.micActive ? '● Mic Live Aktif' : '○ Mic Nonaktif'}
+        </span>
+      </div>
+      <div class="mic-vu-track"><div id="karaoke-vu-bar" class="mic-vu-fill"></div></div>
+    </div>
+
+    <!-- VIDEO KARAOKE PLAYER -->
+    <div class="card-box">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+        <h3 style="font-size:1.05rem;">🎬 Layar Video Karaoke</h3>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+            📁 Video Karaoke HP (.mp4)
+            <input type="file" accept="video/*" class="hidden" onchange="handleLocalKaraokeVideo(event)" />
+          </label>
+        </div>
+      </div>
+
+      <form onsubmit="playKaraokeYouTubeUrl(event)" style="display:flex;gap:8px;margin-bottom:12px;">
+        <input type="text" id="karaoke-yt-url" class="form-control" placeholder="Tempel link video YouTube Karaoke (https://youtu.be/...)" />
+        <button type="submit" class="btn btn-primary">Putar Video</button>
+      </form>
+
+      ${karaokeState.videoUrl ? `
+        <div class="karaoke-video-stage">
+          ${isLocalVid
+            ? `<video src="${karaokeState.videoUrl}" controls autoplay playsinline></video>`
+            : `<iframe src="${karaokeState.videoUrl}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`
+          }
+        </div>
+      ` : `
+        <div style="padding:22px;text-align:center;border-radius:14px;background:var(--bg-card-subtle);border:1px dashed var(--border-subtle);font-size:0.82rem;color:var(--text-muted);margin-bottom:12px;">
+          Tempel link video YouTube Karaoke di atas atau pilih file video MP4 dari HP untuk bernyanyi dengan lirik di layar.
+        </div>
+      `}
+
+      <details>
+        <summary style="cursor:pointer;font-size:0.82rem;font-weight:700;color:var(--primary);">📝 Catatan / Lirik Lagu Karaoke</summary>
+        <textarea class="form-control" rows="4" style="margin-top:8px;font-size:0.95rem;line-height:1.6;" placeholder="Tempel lirik lagu di sini agar mudah dibaca saat bernyanyi..." oninput="karaokeState.lyricsText=this.value">${escapeHtml(karaokeState.lyricsText)}</textarea>
+      </details>
+    </div>
+
+    <!-- PEMUTAR MUSIK FULL DURASI -->
     <div class="card-box">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
         <div>
-          <h3 style="font-size:1.08rem;">HAI Music — Full Durasi</h3>
-          <div style="font-size:0.76rem;color:var(--text-muted);">Pemutar musik durasi penuh (tanpa batas 30 detik), streaming & file audio</div>
+          <h3 style="font-size:1.05rem;">🎵 HAI Music — Audio Full Durasi</h3>
+          <div style="font-size:0.75rem;color:var(--text-muted);">Streaming lagu full durasi & file audio lokal</div>
         </div>
         <button class="btn btn-outline btn-sm" onclick="openCustomAudioModal()">+ Tambah Link / File Audio</button>
       </div>
       
       <form onsubmit="searchMusicTracks(event)" style="display:flex;gap:8px;margin-bottom:14px;">
-        <input type="text" id="music-search-query" class="form-control" placeholder="Cari judul lagu, instrumen relaksasi, mars, atau artis..." required />
+        <input type="text" id="music-search-query" class="form-control" placeholder="Cari judul lagu, instrumen relaksasi, mars, atau karaoke..." required />
         <button type="submit" class="btn btn-primary">Cari Lagu</button>
       </form>
 
@@ -2649,22 +3026,31 @@ function renderBooksTab() {
   return `
     <div class="card-box">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
-        <h3 style="font-size:1.08rem;">Modul & Buku Digital</h3>
+        <div>
+          <h3 style="font-size:1.08rem;">Modul & Buku Digital Eksklusif</h3>
+          <div style="font-size:0.75rem;color:var(--text-muted);">Baca layar penuh di HP • Tersedia pemesanan PO edisi cetak eksklusif</div>
+        </div>
         <span class="badge badge-success">Offline Ready (${books.length})</span>
       </div>
 
       ${books.length === 0 ? `<p style="color:var(--text-muted);font-size:0.86rem;">Belum ada modul yang didistribusikan untuk akun Anda.</p>` :
         `<div class="grid-2">
-          ${books.map(b => `
-            <div style="background:var(--bg-card-subtle);border:1px solid var(--border-subtle);border-radius:16px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;">
-              <div>
-                <span class="badge badge-info" style="margin-bottom:8px;">${escapeHtml(b.category || 'Modul')}</span>
-                <h4 style="font-size:1rem;margin-bottom:6px;">${escapeHtml(b.title)}</h4>
-                <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:14px;">${escapeHtml(b.updatedAt || '-')}</div>
+          ${books.map(b => {
+            const poText = encodeURIComponent(`Halo Admin ${DB.settings.appName}, saya ${currentUser.fullName} (${currentUser.regNumber}) ingin melakukan Pre-Order (PO) Buku Cetak Eksklusif: "${b.title}".`);
+            return `
+              <div style="background:var(--bg-card-subtle);border:1px solid var(--border-subtle);border-radius:16px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;">
+                <div>
+                  <span class="badge badge-info" style="margin-bottom:8px;">${escapeHtml(b.category || 'Modul')}</span>
+                  <h4 style="font-size:1rem;margin-bottom:6px;">${escapeHtml(b.title)}</h4>
+                  <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:14px;">${escapeHtml(b.updatedAt || '-')} • Edisi Digital Eksklusif</div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                  <button class="btn btn-primary btn-sm" onclick="openDigitalBookReader('${b.id}')">📖 Baca Layar Penuh</button>
+                  <a class="btn btn-accent btn-sm" target="_blank" href="https://api.whatsapp.com/send?phone=${formatPhoneWA(DB.settings.phoneWA)}&text=${poText}">📦 PO Buku Cetak</a>
+                </div>
               </div>
-              <button class="btn btn-primary btn-sm" onclick="openDigitalBookReader('${b.id}')">Baca Modul</button>
-            </div>
-          `).join('')}
+            `;
+          }).join('')}
         </div>`
       }
     </div>
@@ -2674,27 +3060,48 @@ function renderBooksTab() {
 function openDigitalBookReader(bookId) {
   const book = (DB.books || []).find(b => b.id === bookId);
   if (!book) return;
-  showModal(`
-    <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border-subtle);padding-bottom:10px;margin-bottom:14px;">
-      <h3 style="font-size:1.05rem;">${escapeHtml(book.title)}</h3>
-      <div style="display:flex;gap:6px;">
-        <button class="btn btn-outline btn-sm" onclick="printSingleBook('${book.id}')">Cetak</button>
-        <button class="btn btn-primary btn-sm" onclick="closeModal()">Tutup</button>
-      </div>
-    </div>
-    <div style="max-height:72vh;overflow-y:auto;padding:8px;background:#ffffff;color:#0f172a;border-radius:12px;">
-      ${book.htmlContent}
-    </div>
-  `);
+  const overlay = document.getElementById('fullscreen-book-reader');
+  const titleEl = document.getElementById('fs-book-title');
+  const catEl = document.getElementById('fs-book-cat');
+  const poBtn = document.getElementById('fs-book-po-btn');
+  const iframe = document.getElementById('book-reader-iframe');
+
+  if (!overlay || !iframe) return;
+  titleEl.textContent = book.title;
+  catEl.textContent = book.category || 'Modul';
+
+  const poText = encodeURIComponent(`Halo Admin ${DB.settings.appName}, saya ${currentUser.fullName} (${currentUser.regNumber}) ingin melakukan Pre-Order (PO) Buku Cetak Eksklusif: "${book.title}".`);
+  poBtn.href = `https://api.whatsapp.com/send?phone=${formatPhoneWA(DB.settings.phoneWA)}&text=${poText}`;
+
+  const rawHtml = String(book.htmlContent || '');
+  const isFullDoc = /<html[\s>]/i.test(rawHtml) || /<!doctype\s+html/i.test(rawHtml);
+  iframe.srcdoc = isFullDoc
+    ? rawHtml
+    : `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><style>body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;padding:16px;margin:0;color:#0f172a;line-height:1.65;}img,table{max-width:100%;}</style></head><body>${rawHtml}</body></html>`;
+
+  overlay.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
 }
 
-function printSingleBook(bookId) {
-  const book = (DB.books || []).find(b => b.id === bookId);
-  if (!book) return;
-  const pa = document.getElementById('print-area');
-  pa.classList.remove('hidden');
-  pa.innerHTML = `<div style="padding:24px;"><h2>${escapeHtml(book.title)}</h2><hr/>${book.htmlContent}</div>`;
-  setTimeout(() => { window.print(); pa.classList.add('hidden'); }, 200);
+function toggleNativeFullscreenBook() {
+  const overlay = document.getElementById('fullscreen-book-reader');
+  if (!overlay) return;
+  if (!document.fullscreenElement) {
+    if (overlay.requestFullscreen) overlay.requestFullscreen().catch(() => {});
+  } else {
+    if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  }
+}
+
+function closeDigitalBookReader() {
+  const overlay = document.getElementById('fullscreen-book-reader');
+  const iframe = document.getElementById('book-reader-iframe');
+  if (document.fullscreenElement && document.exitFullscreen) {
+    document.exitFullscreen().catch(() => {});
+  }
+  if (overlay) overlay.classList.add('hidden');
+  if (iframe) iframe.srcdoc = '';
+  document.body.style.overflow = '';
 }
 
 // ==========================================================================
@@ -3008,15 +3415,26 @@ function printUserIdCard(userId) {
 // 15. TAB: PELATIHAN & EVALUASI
 // ==========================================================================
 function renderTrainingsTab() {
+  const approvedIds = Array.isArray(currentUser.approvedTrainingIds)
+    ? currentUser.approvedTrainingIds
+    : (currentUser.trainingId && currentUser.trainingApprovalStatus !== 'pending' ? [currentUser.trainingId] : []);
+
   return `
     <div class="card-box">
-      <h3 style="font-size:1.08rem;margin-bottom:14px;">Program Pelatihan</h3>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+        <div>
+          <h3 style="font-size:1.08rem;">Program Pelatihan</h3>
+          <div style="font-size:0.76rem;color:var(--text-muted);">Setiap pemilihan program pelatihan memerlukan verifikasi & persetujuan Admin</div>
+        </div>
+      </div>
       
       <div style="display:grid;gap:16px;">
         ${(DB.trainings || []).map(t => {
-          const isEnrolled = currentUser.trainingId === t.id;
+          const isApproved = approvedIds.includes(t.id) || (currentUser.trainingId === t.id && currentUser.trainingApprovalStatus === 'approved');
+          const isPending = currentUser.requestedTrainingId === t.id && currentUser.trainingApprovalStatus === 'pending';
+          const isRejected = currentUser.requestedTrainingId === t.id && currentUser.trainingApprovalStatus === 'rejected';
           return `
-            <div style="background:var(--bg-card-subtle);border:1.5px solid ${isEnrolled ? 'var(--primary)' : 'var(--border-subtle)'};border-radius:18px;padding:18px;">
+            <div style="background:var(--bg-card-subtle);border:1.5px solid ${isApproved ? 'var(--success)' : (isPending ? 'var(--warning)' : 'var(--border-subtle)')};border-radius:18px;padding:18px;">
               <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px;">
                 <div>
                   <h4 style="font-size:1.05rem;color:var(--primary);">${escapeHtml(t.title)}</h4>
@@ -3024,7 +3442,9 @@ function renderTrainingsTab() {
                 </div>
                 <div style="text-align:right;">
                   <div style="font-size:1.1rem;font-weight:800;color:var(--accent);">Rp ${formatRupiah(t.price)}</div>
-                  ${isEnrolled ? `<span class="badge badge-success">Terdaftar (${escapeHtml(currentUser.paymentStatus)})</span>` : ''}
+                  ${isApproved ? `<span class="badge badge-success">✓ Disetujui Admin (${escapeHtml(currentUser.paymentStatus || 'Aktif')})</span>` : ''}
+                  ${isPending ? `<span class="badge badge-warning">⏳ Menunggu Persetujuan Admin</span>` : ''}
+                  ${isRejected ? `<span class="badge badge-danger">✕ Pengajuan Ditolak Admin</span>` : ''}
                 </div>
               </div>
               <p style="font-size:0.86rem;margin-bottom:12px;">${escapeHtml(t.description)}</p>
@@ -3035,8 +3455,8 @@ function renderTrainingsTab() {
                 </ul>
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                ${!isEnrolled ? `<button class="btn btn-primary btn-sm" onclick="enrollTraining('${t.id}')">Daftar Pelatihan</button>` : ''}
-                <a class="btn btn-success btn-sm" target="_blank" href="https://api.whatsapp.com/send?phone=${DB.settings.phoneWA}&text=${encodeURIComponent('Halo Admin ' + DB.settings.appName + ', saya ' + currentUser.fullName + ' (' + currentUser.regNumber + ') konfirmasi pendaftaran pelatihan: ' + t.title)}">Konfirmasi via WhatsApp</a>
+                ${(!isApproved && !isPending) ? `<button class="btn btn-primary btn-sm" onclick="enrollTraining('${t.id}')">Ajukan Pilihan Pelatihan</button>` : ''}
+                <a class="btn btn-success btn-sm" target="_blank" href="https://api.whatsapp.com/send?phone=${formatPhoneWA(DB.settings.phoneWA)}&text=${encodeURIComponent('Halo Admin ' + DB.settings.appName + ', saya ' + currentUser.fullName + ' (' + currentUser.regNumber + ') mohon persetujuan pendaftaran pelatihan: ' + t.title)}">Konfirmasi Persetujuan via WA</a>
               </div>
             </div>
           `;
@@ -3047,16 +3467,36 @@ function renderTrainingsTab() {
 }
 
 function enrollTraining(trainingId) {
-  currentUser.trainingId = trainingId;
-  currentUser.paymentStatus = 'Menunggu Konfirmasi';
+  const trn = DB.trainings.find(t => t.id === trainingId);
+  if (!confirm(`Ajukan pemilihan program "${trn ? trn.title : ''}"? Pengajuan akan aktif setelah disetujui oleh Admin.`)) return;
+  currentUser.requestedTrainingId = trainingId;
+  currentUser.trainingApprovalStatus = 'pending';
+  currentUser.paymentStatus = 'Menunggu Persetujuan Admin';
   const idx = DB.users.findIndex(u => u.id === currentUser.id);
   if (idx > -1) DB.users[idx] = { ...currentUser };
   saveSession(currentUser);
   syncCollection('users');
   renderActiveTab(false);
+  showMicroToast('Pengajuan Terkirim', 'Menunggu persetujuan Admin untuk program pelatihan.');
 }
 
 function renderExamTab() {
+  const hasApprovedTraining = currentUser.role === 'admin'
+    || currentUser.trainingApprovalStatus === 'approved'
+    || (currentUser.trainingId && currentUser.trainingApprovalStatus !== 'pending' && currentUser.trainingApprovalStatus !== 'rejected');
+
+  if (!hasApprovedTraining) {
+    return `
+      <div class="card-box" style="text-align:center;padding:34px 20px;">
+        <h3>Evaluasi Kompetensi Belum Tersedia</h3>
+        <p style="font-size:0.86rem;color:var(--text-muted);max-width:440px;margin:8px auto 16px;">
+          Pilihan program pelatihan Anda masih menunggu persetujuan Admin. Evaluasi otomatis terbuka setelah pelatihan disetujui.
+        </p>
+        <button class="btn btn-primary btn-sm" onclick="switchTab('trainings')">Lihat Status Pelatihan</button>
+      </div>
+    `;
+  }
+
   const trn = DB.trainings.find(t => t.id === currentUser.trainingId) || DB.trainings[0];
   const questions = (DB.exams || []).filter(q => q.trainingId === (trn ? trn.id : ''));
   const myResults = (DB.exam_results || []).filter(r => r.userId === currentUser.id);
@@ -4140,23 +4580,49 @@ let filterAngkatanAdmin = 'ALL';
 function renderAdminUsersTab() {
   if (!requireAdmin()) return '';
   const batches = [...new Set(DB.users.map(u => u.angkatan || 'Umum'))];
-  const filtered = filterAngkatanAdmin === 'ALL' ? DB.users : DB.users.filter(u => (u.angkatan || 'Umum') === filterAngkatanAdmin);
+  const pendingAccCount = DB.users.filter(u => u.role !== 'admin' && u.accountStatus === 'pending').length;
+  const pendingTrnCount = DB.users.filter(u => u.role !== 'admin' && u.trainingApprovalStatus === 'pending').length;
+
+  let filtered = DB.users;
+  if (filterAngkatanAdmin === 'PENDING_ACC') {
+    filtered = DB.users.filter(u => u.role !== 'admin' && u.accountStatus === 'pending');
+  } else if (filterAngkatanAdmin === 'PENDING_TRN') {
+    filtered = DB.users.filter(u => u.role !== 'admin' && u.trainingApprovalStatus === 'pending');
+  } else if (filterAngkatanAdmin !== 'ALL') {
+    filtered = DB.users.filter(u => (u.angkatan || 'Umum') === filterAngkatanAdmin);
+  }
 
   return `
     <div class="card-box">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
-        <h3 style="font-size:1.12rem;">Manajemen Peserta</h3>
+        <h3 style="font-size:1.12rem;">Manajemen Peserta & Persetujuan</h3>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn btn-outline btn-sm" onclick="printParticipantsReport()">Cetak Rekap</button>
           <button class="btn btn-primary btn-sm" onclick="openAdminAddUserModal()">+ Peserta</button>
         </div>
       </div>
 
+      ${(pendingAccCount > 0 || pendingTrnCount > 0) ? `
+        <div style="background:rgba(217,119,6,0.12);border:1px solid #d97706;padding:10px 12px;border-radius:12px;margin-bottom:12px;font-size:0.82rem;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
+          <div>
+            <strong>Perlu Persetujuan Admin:</strong>
+            ${pendingAccCount > 0 ? `<span class="badge badge-warning">${pendingAccCount} Akun Baru</span>` : ''}
+            ${pendingTrnCount > 0 ? `<span class="badge badge-info">${pendingTrnCount} Pilihan Pelatihan</span>` : ''}
+          </div>
+          <div style="display:flex;gap:6px;">
+            ${pendingAccCount > 0 ? `<button class="btn btn-warning btn-sm" style="background:#d97706;color:#fff;" onclick="filterAngkatanAdmin='PENDING_ACC';renderActiveTab(false);">Filter Akun Baru</button>` : ''}
+            ${pendingTrnCount > 0 ? `<button class="btn btn-primary btn-sm" onclick="filterAngkatanAdmin='PENDING_TRN';renderActiveTab(false);">Filter Pelatihan</button>` : ''}
+          </div>
+        </div>
+      ` : ''}
+
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap;">
-        <span style="font-size:0.82rem;font-weight:700;">Angkatan:</span>
-        <select class="form-control" style="max-width:220px;padding:6px 10px;" onchange="filterAngkatanAdmin=this.value;renderActiveTab(false);">
-          <option value="ALL" ${filterAngkatanAdmin === 'ALL' ? 'selected' : ''}>Semua (${DB.users.length})</option>
-          ${batches.map(b => `<option value="${escapeHtml(b)}" ${filterAngkatanAdmin === b ? 'selected' : ''}>${escapeHtml(b)}</option>`).join('')}
+        <span style="font-size:0.82rem;font-weight:700;">Filter:</span>
+        <select class="form-control" style="max-width:260px;padding:6px 10px;" onchange="filterAngkatanAdmin=this.value;renderActiveTab(false);">
+          <option value="ALL" ${filterAngkatanAdmin === 'ALL' ? 'selected' : ''}>Semua Peserta (${DB.users.length})</option>
+          <option value="PENDING_ACC" ${filterAngkatanAdmin === 'PENDING_ACC' ? 'selected' : ''}>Menunggu Persetujuan Akun (${pendingAccCount})</option>
+          <option value="PENDING_TRN" ${filterAngkatanAdmin === 'PENDING_TRN' ? 'selected' : ''}>Menunggu Persetujuan Pelatihan (${pendingTrnCount})</option>
+          ${batches.map(b => `<option value="${escapeHtml(b)}" ${filterAngkatanAdmin === b ? 'selected' : ''}>Angkatan: ${escapeHtml(b)}</option>`).join('')}
         </select>
       </div>
 
@@ -4164,9 +4630,9 @@ function renderAdminUsersTab() {
         <table class="data-table">
           <thead>
             <tr>
-              <th>Peserta</th>
+              <th>Peserta & Status Akun</th>
               <th>Angkatan</th>
-              <th>Pelatihan</th>
+              <th>Persetujuan Pelatihan</th>
               <th>Sertifikat</th>
               <th>Telenursing</th>
               <th>Aksi</th>
@@ -4174,19 +4640,46 @@ function renderAdminUsersTab() {
           </thead>
           <tbody>
             ${filtered.map(u => {
-              const trn = DB.trainings.find(t => t.id === u.trainingId);
+              const activeTrn = DB.trainings.find(t => t.id === u.trainingId);
+              const reqTrn = DB.trainings.find(t => t.id === u.requestedTrainingId);
+              const isPendingAcc = u.role !== 'admin' && u.accountStatus === 'pending';
+              const isRejectedAcc = u.role !== 'admin' && u.accountStatus === 'rejected';
+              const isPendingTrn = u.role !== 'admin' && u.trainingApprovalStatus === 'pending';
               return `
                 <tr>
                   <td>
                     <strong>${escapeHtml(u.fullName)}</strong><br/>
-                    <span style="font-size:0.74rem;color:var(--text-muted);">${escapeHtml(u.regNumber || '')} • ${escapeHtml(u.phone || '')}</span>
+                    <span style="font-size:0.74rem;color:var(--text-muted);">${escapeHtml(u.regNumber || '')} • ${escapeHtml(u.phone || '')}</span><br/>
+                    ${u.role === 'admin'
+                      ? `<span class="badge badge-info">Admin</span>`
+                      : isPendingAcc
+                        ? `<div style="margin-top:4px;display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
+                            <span class="badge badge-warning">⏳ Akun Menunggu</span>
+                            <button class="btn btn-success btn-sm" style="padding:3px 8px;font-size:0.72rem;" onclick="approveUserAccount('${u.id}')">✓ Setujui Akun</button>
+                            <button class="btn btn-danger btn-sm" style="padding:3px 8px;font-size:0.72rem;" onclick="rejectUserAccount('${u.id}')">✕ Tolak</button>
+                          </div>`
+                        : isRejectedAcc
+                          ? `<div style="margin-top:4px;"><span class="badge badge-danger">Ditolak</span> <button class="btn btn-outline btn-sm" style="padding:2px 7px;font-size:0.7rem;" onclick="approveUserAccount('${u.id}')">Aktifkan</button></div>`
+                          : `<span class="badge badge-success">✓ Akun Aktif</span>`
+                    }
                   </td>
                   <td>
-                    <input type="text" value="${escapeHtml(u.angkatan || '')}" style="width:125px;padding:4px 7px;border-radius:7px;border:1px solid var(--border-subtle);" onchange="updateUserBatch('${u.id}', this.value)" />
+                    <input type="text" value="${escapeHtml(u.angkatan || '')}" style="width:120px;padding:4px 7px;border-radius:7px;border:1px solid var(--border-subtle);" onchange="updateUserBatch('${u.id}', this.value)" />
                   </td>
-                  <td style="font-size:0.78rem;">${trn ? escapeHtml(trn.title) : '-'}</td>
+                  <td style="font-size:0.78rem;">
+                    ${activeTrn ? `<div><strong>Aktif:</strong> ${escapeHtml(activeTrn.title)}</div>` : `<div style="color:var(--text-muted);">Belum ada pelatihan aktif</div>`}
+                    ${isPendingTrn ? `
+                      <div style="margin-top:5px;padding:6px 8px;border-radius:8px;background:rgba(217,119,6,0.12);border:1px solid #d97706;">
+                        <div style="color:#b45309;font-weight:700;">⏳ Pengajuan: ${reqTrn ? escapeHtml(reqTrn.title) : '-'}</div>
+                        <div style="display:flex;gap:4px;margin-top:4px;">
+                          <button class="btn btn-success btn-sm" style="padding:3px 8px;font-size:0.72rem;" onclick="approveUserTraining('${u.id}')">✓ Setujui</button>
+                          <button class="btn btn-danger btn-sm" style="padding:3px 8px;font-size:0.72rem;" onclick="rejectUserTraining('${u.id}')">✕ Tolak</button>
+                        </div>
+                      </div>
+                    ` : ''}
+                  </td>
                   <td>
-                    <input type="text" value="${escapeHtml(u.certNumber || '')}" style="width:140px;padding:4px 7px;border-radius:7px;border:1px solid var(--border-subtle);margin-bottom:4px;" onchange="updateUserCertNo('${u.id}', this.value)" /><br/>
+                    <input type="text" value="${escapeHtml(u.certNumber || '')}" style="width:135px;padding:4px 7px;border-radius:7px;border:1px solid var(--border-subtle);margin-bottom:4px;" onchange="updateUserCertNo('${u.id}', this.value)" /><br/>
                     <button class="btn btn-sm ${u.certPublished ? 'btn-success' : 'btn-outline'}" onclick="toggleUserCertPublish('${u.id}')">
                       ${u.certPublished ? 'Terbit' : 'Terbitkan'}
                     </button>
@@ -4213,6 +4706,52 @@ function renderAdminUsersTab() {
   `;
 }
 
+function approveUserAccount(userId) {
+  const u = DB.users.find(x => x.id === userId);
+  if (!u) return;
+  u.accountStatus = 'active';
+  u.isApproved = true;
+  syncCollection('users');
+  renderActiveTab(false);
+  showMicroToast('Akun Disetujui', `Akun ${u.fullName} telah diaktifkan.`);
+}
+
+function rejectUserAccount(userId) {
+  const u = DB.users.find(x => x.id === userId);
+  if (!u) return;
+  if (!confirm(`Tolak pendaftaran akun ${u.fullName}?`)) return;
+  u.accountStatus = 'rejected';
+  u.isApproved = false;
+  syncCollection('users');
+  renderActiveTab(false);
+}
+
+function approveUserTraining(userId) {
+  const u = DB.users.find(x => x.id === userId);
+  if (!u) return;
+  const targetTrnId = u.requestedTrainingId || u.trainingId;
+  u.trainingId = targetTrnId;
+  u.trainingApprovalStatus = 'approved';
+  u.approvedTrainingIds = Array.isArray(u.approvedTrainingIds) ? u.approvedTrainingIds : [];
+  if (targetTrnId && !u.approvedTrainingIds.includes(targetTrnId)) {
+    u.approvedTrainingIds.push(targetTrnId);
+  }
+  if (u.paymentStatus === 'Menunggu Persetujuan Admin') {
+    u.paymentStatus = 'Belum Lunas';
+  }
+  syncCollection('users');
+  renderActiveTab(false);
+  showMicroToast('Pelatihan Disetujui', `Program pelatihan untuk ${u.fullName} telah disetujui.`);
+}
+
+function rejectUserTraining(userId) {
+  const u = DB.users.find(x => x.id === userId);
+  if (!u) return;
+  u.trainingApprovalStatus = 'rejected';
+  syncCollection('users');
+  renderActiveTab(false);
+  showMicroToast('Pengajuan Ditolak', `Pengajuan pelatihan ${u.fullName} ditolak.`);
+}
 function updateUserBatch(userId, newBatch) {
   const u = DB.users.find(x => x.id === userId);
   if (u) {
