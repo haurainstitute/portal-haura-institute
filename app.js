@@ -1080,10 +1080,11 @@ async function handleLoginSubmit(e) {
     return;
   }
 
-  if (found.role !== 'admin' && found.accountStatus === 'pending') {
+  const isPendingAcc = found.role !== 'admin' && (found.accountStatus === 'pending' || (found.paymentNote || '').includes('PENDING_ACC'));
+  if (isPendingAcc) {
     if (errEl) {
       errEl.style.color = 'var(--warning)';
-      errEl.innerHTML = `Akun Anda masih <strong>MENUNGGU PERSETUJUAN ADMIN</strong>. Silakan hubungi Admin untuk aktivasi akun.`;
+      errEl.textContent = 'Akun Anda masih menunggu persetujuan Admin. Silakan hubungi Admin untuk aktivasi akun.';
     }
     return;
   }
@@ -1091,7 +1092,7 @@ async function handleLoginSubmit(e) {
   if (found.role !== 'admin' && found.accountStatus === 'rejected') {
     if (errEl) {
       errEl.style.color = 'var(--danger)';
-      errEl.textContent = 'Pendaftaran akun Anda ditolak oleh Admin. Hubungi Admin untuk informasi lebih lanjut.';
+      errEl.textContent = 'Pendaftaran akun Anda ditolak/dinonaktifkan oleh Admin.';
     }
     return;
   }
@@ -1101,6 +1102,87 @@ async function handleLoginSubmit(e) {
   saveSession(found);
   closeModal();
   enterWorkspace();
+}
+
+async function handleRegisterSubmit(e) {
+  e.preventDefault();
+  if (!hasInitialCloudSync) {
+    await pullFromCloud(true);
+  }
+  const username = document.getElementById('reg-username').value.trim();
+  if (DB.users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+    alert('Username sudah digunakan.');
+    return;
+  }
+
+  let photoData = '';
+  const photoInput = document.getElementById('reg-photo');
+  if (photoInput && photoInput.files && photoInput.files[0]) {
+    photoData = await compressImageFile(photoInput.files[0], 420, 0.78);
+  }
+
+  const selectedTrnId = document.getElementById('reg-training').value;
+  const nextNum = String(DB.users.length).padStart(3, '0');
+  const isCreatedByAdmin = currentUser && currentUser.role === 'admin';
+
+  const newUser = {
+    id: 'usr-' + Date.now(),
+    role: 'participant',
+    accountStatus: isCreatedByAdmin ? 'approved' : 'pending',
+    username,
+    password: document.getElementById('reg-password').value.trim(),
+    fullName: document.getElementById('reg-fullname').value.trim(),
+    angkatan: 'Angkatan Baru',
+    regNumber: 'HI-' + nextNum,
+    nik: document.getElementById('reg-nik').value.trim(),
+    birthPlace: document.getElementById('reg-birthplace').value.trim(),
+    birthDate: document.getElementById('reg-birthdate').value,
+    gender: 'Umum',
+    address: document.getElementById('reg-address').value.trim(),
+    phone: document.getElementById('reg-phone').value.trim(),
+    email: document.getElementById('reg-email').value.trim(),
+    institution: document.getElementById('reg-inst').value.trim(),
+    photoUrl: photoData,
+    bannerUrl: '',
+    trainingId: selectedTrnId,
+    pendingTrainingId: selectedTrnId,
+    trainingStatus: isCreatedByAdmin ? 'approved' : 'pending',
+    certPublished: false,
+    certNumber: `${nextNum}/${DB.settings.certPrefix}`,
+    idCardPublished: true,
+    telenursingActive: false,
+    paymentStatus: isCreatedByAdmin ? 'Belum Lunas' : 'Menunggu Persetujuan Admin',
+    paymentAmount: 0,
+    paymentNote: isCreatedByAdmin ? '' : `PENDING_ACC|REQ_TRN:${selectedTrnId}`,
+    lastSeen: Date.now()
+  };
+
+  DB.users.push(newUser);
+  syncCollection('users');
+
+  if (isCreatedByAdmin) {
+    closeModal();
+    renderActiveTab(false);
+    showMicroToast('Peserta Ditambahkan', `${newUser.fullName} berhasil ditambahkan & aktif.`);
+    return;
+  }
+
+  const trn = DB.trainings.find(t => t.id === selectedTrnId);
+  const waConfirm = encodeURIComponent(`Halo Admin ${DB.settings.appName}, saya ${newUser.fullName} (${newUser.regNumber}) baru saja mendaftar akun peserta dengan pilihan pelatihan "${trn ? trn.title : '-'}". Mohon persetujuan aktivasi akun saya.`);
+  showModal(`
+    <div style="text-align:center;padding:10px 4px;">
+      <div style="font-size:2.4rem;margin-bottom:8px;">⏳</div>
+      <h3 style="margin-bottom:8px;color:var(--primary);">Pendaftaran Berhasil Dikirim</h3>
+      <p style="font-size:0.86rem;color:var(--text-muted);line-height:1.55;margin-bottom:14px;">
+        Akun atas nama <strong>${escapeHtml(newUser.fullName)}</strong> (${escapeHtml(newUser.regNumber)}) saat ini berstatus <strong>Menunggu Persetujuan Admin</strong>.<br/>
+        Anda dapat masuk ke aplikasi setelah Admin menyetujui pendaftaran Anda.
+      </p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
+        <a class="btn btn-success btn-sm" target="_blank" href="https://api.whatsapp.com/send?phone=${DB.settings.phoneWA}&text=${waConfirm}">Konfirmasi via WhatsApp Admin</a>
+        <button class="btn btn-primary btn-sm" onclick="closeModal()">Tutup</button>
+      </div>
+    </div>
+  `);
 }
 
 function openRegisterModal() {
@@ -1171,6 +1253,61 @@ function openRegisterModal() {
   `);
 }
 
+async function handleLoginSubmit(e) {
+  e.preventDefault();
+  const uInput = document.getElementById('login-user').value.trim().toLowerCase();
+  const pInput = document.getElementById('login-pass').value.trim();
+  const errEl = document.getElementById('login-error');
+
+  const findAccount = () => DB.users.find(u =>
+    ((u.username && u.username.toLowerCase() === uInput) ||
+     (u.email && u.email.toLowerCase() === uInput) ||
+     (u.phone && u.phone === uInput)) &&
+    u.password === pInput
+  );
+
+  let found = findAccount();
+  if (!found && !hasInitialCloudSync) {
+    if (errEl) {
+      errEl.style.color = 'var(--primary)';
+      errEl.textContent = 'Menghubungkan ke database server, mohon tunggu...';
+    }
+    await pullFromCloud(true);
+    found = findAccount();
+  }
+
+  if (!found) {
+    if (errEl) {
+      errEl.style.color = 'var(--danger)';
+      errEl.textContent = 'Username atau kata sandi tidak sesuai.';
+    }
+    return;
+  }
+
+  const isPendingAcc = found.role !== 'admin' && (found.accountStatus === 'pending' || (found.paymentNote || '').includes('PENDING_ACC'));
+  if (isPendingAcc) {
+    if (errEl) {
+      errEl.style.color = 'var(--warning)';
+      errEl.textContent = 'Akun Anda masih menunggu persetujuan Admin. Silakan hubungi Admin untuk aktivasi akun.';
+    }
+    return;
+  }
+
+  if (found.role !== 'admin' && found.accountStatus === 'rejected') {
+    if (errEl) {
+      errEl.style.color = 'var(--danger)';
+      errEl.textContent = 'Pendaftaran akun Anda ditolak/dinonaktifkan oleh Admin.';
+    }
+    return;
+  }
+
+  found.lastSeen = Date.now();
+  saveLocalDB();
+  saveSession(found);
+  closeModal();
+  enterWorkspace();
+}
+
 async function handleRegisterSubmit(e) {
   e.preventDefault();
   if (!hasInitialCloudSync) {
@@ -1188,12 +1325,14 @@ async function handleRegisterSubmit(e) {
     photoData = await compressImageFile(photoInput.files[0], 420, 0.78);
   }
 
-  const isCreatedByAdmin = currentUser && currentUser.role === 'admin';
-  const pickedTrainingId = document.getElementById('reg-training').value;
+  const selectedTrnId = document.getElementById('reg-training').value;
   const nextNum = String(DB.users.length).padStart(3, '0');
+  const isCreatedByAdmin = currentUser && currentUser.role === 'admin';
+
   const newUser = {
     id: 'usr-' + Date.now(),
     role: 'participant',
+    accountStatus: isCreatedByAdmin ? 'approved' : 'pending',
     username,
     password: document.getElementById('reg-password').value.trim(),
     fullName: document.getElementById('reg-fullname').value.trim(),
@@ -1209,18 +1348,16 @@ async function handleRegisterSubmit(e) {
     institution: document.getElementById('reg-inst').value.trim(),
     photoUrl: photoData,
     bannerUrl: '',
-    accountStatus: isCreatedByAdmin ? 'active' : 'pending',
-    trainingId: isCreatedByAdmin ? pickedTrainingId : '',
-    requestedTrainingId: pickedTrainingId,
-    trainingApprovalStatus: isCreatedByAdmin ? 'approved' : 'pending',
-    approvedTrainingIds: isCreatedByAdmin && pickedTrainingId ? [pickedTrainingId] : [],
+    trainingId: selectedTrnId,
+    pendingTrainingId: selectedTrnId,
+    trainingStatus: isCreatedByAdmin ? 'approved' : 'pending',
     certPublished: false,
     certNumber: `${nextNum}/${DB.settings.certPrefix}`,
     idCardPublished: true,
     telenursingActive: false,
     paymentStatus: isCreatedByAdmin ? 'Belum Lunas' : 'Menunggu Persetujuan Admin',
     paymentAmount: 0,
-    paymentNote: '',
+    paymentNote: isCreatedByAdmin ? '' : `PENDING_ACC|REQ_TRN:${selectedTrnId}`,
     lastSeen: Date.now()
   };
 
@@ -1230,22 +1367,23 @@ async function handleRegisterSubmit(e) {
   if (isCreatedByAdmin) {
     closeModal();
     renderActiveTab(false);
-    showMicroToast('Peserta Ditambahkan', `${newUser.fullName} berhasil ditambahkan.`);
+    showMicroToast('Peserta Ditambahkan', `${newUser.fullName} berhasil ditambahkan & aktif.`);
     return;
   }
 
-  const trn = DB.trainings.find(t => t.id === pickedTrainingId);
-  const waMsg = encodeURIComponent(`Halo Admin ${DB.settings.appName}, saya ${newUser.fullName} (${newUser.regNumber}) baru mendaftar dengan pilihan pelatihan "${trn ? trn.title : '-'}". Mohon persetujuan aktivasi akun dan pelatihan saya.`);
+  const trn = DB.trainings.find(t => t.id === selectedTrnId);
+  const waConfirm = encodeURIComponent(`Halo Admin ${DB.settings.appName}, saya ${newUser.fullName} (${newUser.regNumber}) baru saja mendaftar akun peserta dengan pilihan pelatihan "${trn ? trn.title : '-'}". Mohon persetujuan aktivasi akun saya.`);
   showModal(`
     <div style="text-align:center;padding:10px 4px;">
       <div style="font-size:2.4rem;margin-bottom:8px;">⏳</div>
-      <h3 style="margin-bottom:8px;">Pendaftaran Berhasil Dikirim</h3>
-      <p style="font-size:0.86rem;color:var(--text-muted);margin-bottom:14px;">
-        Akun Anda (<strong>${escapeHtml(newUser.username)}</strong>) dan pilihan pelatihan saat ini berstatus <strong>MENUNGGU PERSETUJUAN ADMIN</strong>. Anda dapat masuk setelah Admin menyetujui akun Anda.
+      <h3 style="margin-bottom:8px;color:var(--primary);">Pendaftaran Berhasil Dikirim</h3>
+      <p style="font-size:0.86rem;color:var(--text-muted);line-height:1.55;margin-bottom:14px;">
+        Akun atas nama <strong>${escapeHtml(newUser.fullName)}</strong> (${escapeHtml(newUser.regNumber)}) saat ini berstatus <strong>Menunggu Persetujuan Admin</strong>.<br/>
+        Anda dapat masuk ke aplikasi setelah Admin menyetujui pendaftaran Anda.
       </p>
       <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
-        <a class="btn btn-success" target="_blank" href="https://api.whatsapp.com/send?phone=${formatPhoneWA(DB.settings.phoneWA)}&text=${waMsg}">Konfirmasi ke Admin via WA</a>
-        <button class="btn btn-outline" onclick="closeModal()">Tutup</button>
+        <a class="btn btn-success btn-sm" target="_blank" href="https://api.whatsapp.com/send?phone=${DB.settings.phoneWA}&text=${waConfirm}">Konfirmasi via WhatsApp Admin</a>
+        <button class="btn btn-primary btn-sm" onclick="closeModal()">Tutup</button>
       </div>
     </div>
   `);
@@ -3372,49 +3510,78 @@ function printUserIdCard(userId) {
 // ==========================================================================
 // 15. TAB: PELATIHAN & EVALUASI
 // ==========================================================================
+function getUserTrainingState(u) {
+  if (!u) return { status: 'none', targetId: '' };
+  if (u.role === 'admin') return { status: 'approved', targetId: u.trainingId || '' };
+
+  const note = String(u.paymentNote || '');
+  const reqMatch = note.match(/REQ_TRN:([^|\s]+)/);
+  const reqFromNote = reqMatch ? reqMatch[1] : '';
+
+  if (u.trainingStatus === 'pending' || u.paymentStatus === 'Menunggu Persetujuan Admin' || reqFromNote) {
+    return {
+      status: 'pending',
+      targetId: u.pendingTrainingId || reqFromNote || u.trainingId || ''
+    };
+  }
+  if (u.trainingStatus === 'rejected' || u.paymentStatus === 'Pengajuan Ditolak') {
+    return {
+      status: 'rejected',
+      targetId: u.pendingTrainingId || u.trainingId || ''
+    };
+  }
+  if (u.trainingStatus === 'approved' || u.trainingId) {
+    return {
+      status: 'approved',
+      targetId: u.trainingId || ''
+    };
+  }
+  return { status: 'none', targetId: '' };
+}
+
 function renderTrainingsTab() {
-  const approvedIds = Array.isArray(currentUser.approvedTrainingIds)
-    ? currentUser.approvedTrainingIds
-    : (currentUser.trainingId && currentUser.trainingApprovalStatus !== 'pending' ? [currentUser.trainingId] : []);
+  const { status: trnStatus, targetId: activeOrPendingId } = getUserTrainingState(currentUser);
 
   return `
-    <div class="card-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
-        <div>
-          <h3 style="font-size:1.08rem;">Program Pelatihan</h3>
-          <div style="font-size:0.76rem;color:var(--text-muted);">Setiap pemilihan program pelatihan memerlukan verifikasi & persetujuan Admin</div>
-        </div>
+    <div class="card-box" style="max-width:100%;overflow:hidden;">
+      <div style="margin-bottom:14px;">
+        <h3 style="font-size:1.08rem;">Program Pelatihan</h3>
+        <div style="font-size:0.76rem;color:var(--text-muted);">Setiap pemilihan program pelatihan memerlukan verifikasi dan persetujuan Admin</div>
       </div>
       
-      <div style="display:grid;gap:16px;">
+      <div style="display:grid;grid-template-columns:minmax(0, 1fr);gap:16px;width:100%;">
         ${(DB.trainings || []).map(t => {
-          const isApproved = approvedIds.includes(t.id) || (currentUser.trainingId === t.id && currentUser.trainingApprovalStatus === 'approved');
-          const isPending = currentUser.requestedTrainingId === t.id && currentUser.trainingApprovalStatus === 'pending';
-          const isRejected = currentUser.requestedTrainingId === t.id && currentUser.trainingApprovalStatus === 'rejected';
+          const isApprovedForThis = trnStatus === 'approved' && currentUser.trainingId === t.id;
+          const isPendingForThis = trnStatus === 'pending' && activeOrPendingId === t.id;
+          const isRejectedForThis = trnStatus === 'rejected' && activeOrPendingId === t.id;
+
           return `
-            <div style="background:var(--bg-card-subtle);border:1.5px solid ${isApproved ? 'var(--success)' : (isPending ? 'var(--warning)' : 'var(--border-subtle)')};border-radius:18px;padding:18px;">
-              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px;">
-                <div>
-                  <h4 style="font-size:1.05rem;color:var(--primary);">${escapeHtml(t.title)}</h4>
-                  <div style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(t.schedule || '-')}</div>
+            <div style="min-width:0;max-width:100%;box-sizing:border-box;background:var(--bg-card-subtle);border:1.5px solid ${isApprovedForThis ? 'var(--success)' : isPendingForThis ? 'var(--warning)' : 'var(--border-subtle)'};border-radius:18px;padding:15px;">
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;">
+                <div style="min-width:0;flex:1 1 200px;">
+                  <h4 style="font-size:1.02rem;color:var(--primary);word-break:break-word;overflow-wrap:anywhere;">${escapeHtml(t.title)}</h4>
+                  <div style="font-size:0.78rem;color:var(--text-muted);word-break:break-word;">${escapeHtml(t.schedule || '-')}</div>
                 </div>
-                <div style="text-align:right;">
-                  <div style="font-size:1.1rem;font-weight:800;color:var(--accent);">Rp ${formatRupiah(t.price)}</div>
-                  ${isApproved ? `<span class="badge badge-success">✓ Disetujui Admin (${escapeHtml(currentUser.paymentStatus || 'Aktif')})</span>` : ''}
-                  ${isPending ? `<span class="badge badge-warning">⏳ Menunggu Persetujuan Admin</span>` : ''}
-                  ${isRejected ? `<span class="badge badge-danger">✕ Pengajuan Ditolak Admin</span>` : ''}
+                <div style="text-align:left;">
+                  <div style="font-size:1.05rem;font-weight:800;color:var(--accent);">Rp ${formatRupiah(t.price)}</div>
+                  ${isApprovedForThis ? `<span class="badge badge-success">✓ Disetujui Admin (${escapeHtml(currentUser.paymentStatus || 'Aktif')})</span>` : ''}
+                  ${isPendingForThis ? `<span class="badge badge-warning">⏳ Menunggu Persetujuan Admin</span>` : ''}
+                  ${isRejectedForThis ? `<span class="badge badge-danger">✕ Ditolak Admin</span>` : ''}
                 </div>
               </div>
-              <p style="font-size:0.86rem;margin-bottom:12px;">${escapeHtml(t.description)}</p>
-              <div style="background:var(--bg-surface-solid);padding:12px;border-radius:12px;margin-bottom:14px;">
+
+              <p style="font-size:0.85rem;line-height:1.55;margin-bottom:12px;white-space:normal;word-break:break-word;overflow-wrap:anywhere;">${escapeHtml(t.description)}</p>
+
+              <div style="max-width:100%;box-sizing:border-box;overflow-x:auto;background:var(--bg-surface-solid);padding:12px;border-radius:12px;margin-bottom:14px;">
                 <div style="font-size:0.78rem;font-weight:700;margin-bottom:6px;">Unit Kompetensi:</div>
-                <ul style="font-size:0.8rem;padding-left:18px;color:var(--text-muted);">
-                  ${(t.competencies || []).map(c => `<li>${escapeHtml(c)}</li>`).join('')}
+                <ul style="margin:0;padding-left:18px;font-size:0.8rem;line-height:1.55;color:var(--text-muted);white-space:normal;word-break:break-word;overflow-wrap:anywhere;">
+                  ${(t.competencies || []).map(c => `<li style="margin-bottom:4px;white-space:normal;word-break:break-word;overflow-wrap:anywhere;">${escapeHtml(c)}</li>`).join('')}
                 </ul>
               </div>
+
               <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                ${(!isApproved && !isPending) ? `<button class="btn btn-primary btn-sm" onclick="enrollTraining('${t.id}')">Ajukan Pilihan Pelatihan</button>` : ''}
-                <a class="btn btn-success btn-sm" target="_blank" href="https://api.whatsapp.com/send?phone=${formatPhoneWA(DB.settings.phoneWA)}&text=${encodeURIComponent('Halo Admin ' + DB.settings.appName + ', saya ' + currentUser.fullName + ' (' + currentUser.regNumber + ') mohon persetujuan pendaftaran pelatihan: ' + t.title)}">Konfirmasi Persetujuan via WA</a>
+                ${(!isApprovedForThis && !isPendingForThis) ? `<button class="btn btn-primary btn-sm" style="flex:1 1 auto;white-space:normal;" onclick="enrollTraining('${t.id}')">Ajukan Pemilihan Pelatihan</button>` : ''}
+                <a class="btn btn-success btn-sm" style="flex:1 1 auto;white-space:normal;text-align:center;" target="_blank" href="https://api.whatsapp.com/send?phone=${DB.settings.phoneWA}&text=${encodeURIComponent('Halo Admin ' + DB.settings.appName + ', saya ' + currentUser.fullName + ' (' + currentUser.regNumber + ') memohon persetujuan pelatihan: ' + t.title)}">Konfirmasi Persetujuan ke WA Admin</a>
               </div>
             </div>
           `;
@@ -3425,25 +3592,30 @@ function renderTrainingsTab() {
 }
 
 function enrollTraining(trainingId) {
-  const trn = DB.trainings.find(t => t.id === trainingId);
-  if (!confirm(`Ajukan pemilihan program "${trn ? trn.title : ''}"? Pengajuan akan aktif setelah disetujui oleh Admin.`)) return;
-  currentUser.requestedTrainingId = trainingId;
-  currentUser.trainingApprovalStatus = 'pending';
+  const trn = (DB.trainings || []).find(t => t.id === trainingId);
+  if (!confirm(`Ajukan pemilihan program "${trn ? trn.title : 'Pelatihan'}"? Pilihan aktif setelah disetujui Admin.`)) return;
+
+  currentUser.pendingTrainingId = trainingId;
+  currentUser.trainingStatus = 'pending';
   currentUser.paymentStatus = 'Menunggu Persetujuan Admin';
+  const cleanNote = String(currentUser.paymentNote || '').replace(/\|?REQ_TRN:[^|\s]+/g, '').replace(/^\|/, '');
+  currentUser.paymentNote = cleanNote ? `${cleanNote}|REQ_TRN:${trainingId}` : `REQ_TRN:${trainingId}`;
+
   const idx = DB.users.findIndex(u => u.id === currentUser.id);
-  if (idx > -1) DB.users[idx] = { ...currentUser };
+  if (idx > -1) {
+    DB.users[idx] = { ...currentUser };
+  } else {
+    DB.users.push({ ...currentUser });
+  }
   saveSession(currentUser);
   syncCollection('users');
   renderActiveTab(false);
-  showMicroToast('Pengajuan Terkirim', 'Menunggu persetujuan Admin untuk program pelatihan.');
+  showMicroToast('Pengajuan Dikirim', 'Pilihan pelatihan Anda menunggu persetujuan Admin.');
 }
 
 function renderExamTab() {
-  const hasApprovedTraining = currentUser.role === 'admin'
-    || currentUser.trainingApprovalStatus === 'approved'
-    || (currentUser.trainingId && currentUser.trainingApprovalStatus !== 'pending' && currentUser.trainingApprovalStatus !== 'rejected');
-
-  if (!hasApprovedTraining) {
+  const { status: trnStatus } = getUserTrainingState(currentUser);
+  if (currentUser.role !== 'admin' && trnStatus !== 'approved') {
     return `
       <div class="card-box" style="text-align:center;padding:34px 20px;">
         <h3>Evaluasi Kompetensi Belum Tersedia</h3>
@@ -4612,17 +4784,26 @@ async function saveAdminInstitutionSettings(e) {
 }
 
 let filterAngkatanAdmin = 'ALL';
+let adminUsersAutoPulled = false;
+
 function renderAdminUsersTab() {
   if (!requireAdmin()) return '';
+
+  if (!adminUsersAutoPulled) {
+    adminUsersAutoPulled = true;
+    pullFromCloud(false);
+  }
+
   const batches = [...new Set(DB.users.map(u => u.angkatan || 'Umum'))];
-  const pendingAccCount = DB.users.filter(u => u.role !== 'admin' && u.accountStatus === 'pending').length;
-  const pendingTrnCount = DB.users.filter(u => u.role !== 'admin' && u.trainingApprovalStatus === 'pending').length;
+  const isAccPending = u => u.role !== 'admin' && (u.accountStatus === 'pending' || (u.paymentNote || '').includes('PENDING_ACC'));
+  const isTrnPending = u => u.role !== 'admin' && getUserTrainingState(u).status === 'pending';
+
+  const pendingAccounts = DB.users.filter(isAccPending).length;
+  const pendingTrainings = DB.users.filter(isTrnPending).length;
 
   let filtered = DB.users;
-  if (filterAngkatanAdmin === 'PENDING_ACC') {
-    filtered = DB.users.filter(u => u.role !== 'admin' && u.accountStatus === 'pending');
-  } else if (filterAngkatanAdmin === 'PENDING_TRN') {
-    filtered = DB.users.filter(u => u.role !== 'admin' && u.trainingApprovalStatus === 'pending');
+  if (filterAngkatanAdmin === 'PENDING_ONLY') {
+    filtered = DB.users.filter(u => isAccPending(u) || isTrnPending(u));
   } else if (filterAngkatanAdmin !== 'ALL') {
     filtered = DB.users.filter(u => (u.angkatan || 'Umum') === filterAngkatanAdmin);
   }
@@ -4630,33 +4811,34 @@ function renderAdminUsersTab() {
   return `
     <div class="card-box">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
-        <h3 style="font-size:1.12rem;">Manajemen Peserta & Persetujuan</h3>
+        <div>
+          <h3 style="font-size:1.12rem;">Manajemen & Persetujuan Peserta</h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+            <span class="badge ${pendingAccounts > 0 ? 'badge-warning' : 'badge-success'}">Akun Menunggu Persetujuan: ${pendingAccounts}</span>
+            <span class="badge ${pendingTrainings > 0 ? 'badge-warning' : 'badge-info'}">Pelatihan Menunggu Persetujuan: ${pendingTrainings}</span>
+          </div>
+        </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" onclick="pullFromCloud(false)">↻ Muat Data Terbaru</button>
           <button class="btn btn-outline btn-sm" onclick="printParticipantsReport()">Cetak Rekap</button>
           <button class="btn btn-primary btn-sm" onclick="openAdminAddUserModal()">+ Peserta</button>
         </div>
       </div>
 
-      ${(pendingAccCount > 0 || pendingTrnCount > 0) ? `
-        <div style="background:rgba(217,119,6,0.12);border:1px solid #d97706;padding:10px 12px;border-radius:12px;margin-bottom:12px;font-size:0.82rem;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
-          <div>
-            <strong>Perlu Persetujuan Admin:</strong>
-            ${pendingAccCount > 0 ? `<span class="badge badge-warning">${pendingAccCount} Akun Baru</span>` : ''}
-            ${pendingTrnCount > 0 ? `<span class="badge badge-info">${pendingTrnCount} Pilihan Pelatihan</span>` : ''}
-          </div>
-          <div style="display:flex;gap:6px;">
-            ${pendingAccCount > 0 ? `<button class="btn btn-warning btn-sm" style="background:#d97706;color:#fff;" onclick="filterAngkatanAdmin='PENDING_ACC';renderActiveTab(false);">Filter Akun Baru</button>` : ''}
-            ${pendingTrnCount > 0 ? `<button class="btn btn-primary btn-sm" onclick="filterAngkatanAdmin='PENDING_TRN';renderActiveTab(false);">Filter Pelatihan</button>` : ''}
-          </div>
+      ${(pendingAccounts > 0 || pendingTrainings > 0) ? `
+        <div style="background:rgba(217,119,6,0.12);border:1px solid #d97706;padding:10px 12px;border-radius:12px;margin-bottom:12px;font-size:0.82rem;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+          <div><strong>Ada pengajuan menunggu persetujuan Anda!</strong></div>
+          <button class="btn btn-sm" style="background:#d97706;color:#fff;" onclick="filterAngkatanAdmin = filterAngkatanAdmin === 'PENDING_ONLY' ? 'ALL' : 'PENDING_ONLY'; renderActiveTab(false);">
+            ${filterAngkatanAdmin === 'PENDING_ONLY' ? 'Tampilkan Semua Peserta' : `Tampilkan yang Menunggu (${pendingAccounts + pendingTrainings})`}
+          </button>
         </div>
       ` : ''}
 
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap;">
         <span style="font-size:0.82rem;font-weight:700;">Filter:</span>
-        <select class="form-control" style="max-width:260px;padding:6px 10px;" onchange="filterAngkatanAdmin=this.value;renderActiveTab(false);">
+        <select class="form-control" style="max-width:240px;padding:6px 10px;" onchange="filterAngkatanAdmin=this.value;renderActiveTab(false);">
           <option value="ALL" ${filterAngkatanAdmin === 'ALL' ? 'selected' : ''}>Semua Peserta (${DB.users.length})</option>
-          <option value="PENDING_ACC" ${filterAngkatanAdmin === 'PENDING_ACC' ? 'selected' : ''}>Menunggu Persetujuan Akun (${pendingAccCount})</option>
-          <option value="PENDING_TRN" ${filterAngkatanAdmin === 'PENDING_TRN' ? 'selected' : ''}>Menunggu Persetujuan Pelatihan (${pendingTrnCount})</option>
+          <option value="PENDING_ONLY" ${filterAngkatanAdmin === 'PENDING_ONLY' ? 'selected' : ''}>Menunggu Persetujuan (${pendingAccounts + pendingTrainings})</option>
           ${batches.map(b => `<option value="${escapeHtml(b)}" ${filterAngkatanAdmin === b ? 'selected' : ''}>Angkatan: ${escapeHtml(b)}</option>`).join('')}
         </select>
       </div>
@@ -4665,7 +4847,8 @@ function renderAdminUsersTab() {
         <table class="data-table">
           <thead>
             <tr>
-              <th>Peserta & Status Akun</th>
+              <th>Peserta</th>
+              <th>Status Akun</th>
               <th>Angkatan</th>
               <th>Persetujuan Pelatihan</th>
               <th>Sertifikat</th>
@@ -4675,43 +4858,51 @@ function renderAdminUsersTab() {
           </thead>
           <tbody>
             ${filtered.map(u => {
-              const activeTrn = DB.trainings.find(t => t.id === u.trainingId);
-              const reqTrn = DB.trainings.find(t => t.id === u.requestedTrainingId);
-              const isPendingAcc = u.role !== 'admin' && u.accountStatus === 'pending';
-              const isRejectedAcc = u.role !== 'admin' && u.accountStatus === 'rejected';
-              const isPendingTrn = u.role !== 'admin' && u.trainingApprovalStatus === 'pending';
+              const accPending = isAccPending(u);
+              const accStatus = u.role === 'admin' ? 'approved' : (accPending ? 'pending' : (u.accountStatus || 'approved'));
+              const { status: trnStatus, targetId: targetTrnId } = getUserTrainingState(u);
+              const trn = DB.trainings.find(t => t.id === targetTrnId);
+
               return `
                 <tr>
                   <td>
                     <strong>${escapeHtml(u.fullName)}</strong><br/>
-                    <span style="font-size:0.74rem;color:var(--text-muted);">${escapeHtml(u.regNumber || '')} • ${escapeHtml(u.phone || '')}</span><br/>
-                    ${u.role === 'admin'
-                      ? `<span class="badge badge-info">Admin</span>`
-                      : isPendingAcc
-                        ? `<div style="margin-top:4px;display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
-                            <span class="badge badge-warning">⏳ Akun Menunggu</span>
-                            <button class="btn btn-success btn-sm" style="padding:3px 8px;font-size:0.72rem;" onclick="approveUserAccount('${u.id}')">✓ Setujui Akun</button>
-                            <button class="btn btn-danger btn-sm" style="padding:3px 8px;font-size:0.72rem;" onclick="rejectUserAccount('${u.id}')">✕ Tolak</button>
-                          </div>`
-                        : isRejectedAcc
-                          ? `<div style="margin-top:4px;"><span class="badge badge-danger">Ditolak</span> <button class="btn btn-outline btn-sm" style="padding:2px 7px;font-size:0.7rem;" onclick="approveUserAccount('${u.id}')">Aktifkan</button></div>`
-                          : `<span class="badge badge-success">✓ Akun Aktif</span>`
+                    <span style="font-size:0.74rem;color:var(--text-muted);">${escapeHtml(u.regNumber || '')} • ${escapeHtml(u.phone || '')}</span>
+                  </td>
+                  <td>
+                    ${u.role === 'admin' ? `<span class="badge badge-info">Admin</span>` :
+                      accStatus === 'pending' ? `
+                        <span class="badge badge-warning" style="margin-bottom:4px;">Menunggu Persetujuan</span><br/>
+                        <div style="display:flex;gap:4px;">
+                          <button class="btn btn-success btn-sm" style="padding:3px 7px;font-size:0.7rem;" onclick="approveUserAccount('${u.id}')">✓ Setujui</button>
+                          <button class="btn btn-danger btn-sm" style="padding:3px 7px;font-size:0.7rem;" onclick="rejectUserAccount('${u.id}')">✕ Tolak</button>
+                        </div>
+                      ` : accStatus === 'rejected' ? `
+                        <span class="badge badge-danger" style="margin-bottom:4px;">Ditolak / Nonaktif</span><br/>
+                        <button class="btn btn-success btn-sm" style="padding:3px 7px;font-size:0.7rem;" onclick="approveUserAccount('${u.id}')">Aktifkan</button>
+                      ` : `
+                        <span class="badge badge-success">✓ Aktif</span>
+                      `
                     }
                   </td>
                   <td>
                     <input type="text" value="${escapeHtml(u.angkatan || '')}" style="width:120px;padding:4px 7px;border-radius:7px;border:1px solid var(--border-subtle);" onchange="updateUserBatch('${u.id}', this.value)" />
                   </td>
-                  <td style="font-size:0.78rem;">
-                    ${activeTrn ? `<div><strong>Aktif:</strong> ${escapeHtml(activeTrn.title)}</div>` : `<div style="color:var(--text-muted);">Belum ada pelatihan aktif</div>`}
-                    ${isPendingTrn ? `
-                      <div style="margin-top:5px;padding:6px 8px;border-radius:8px;background:rgba(217,119,6,0.12);border:1px solid #d97706;">
-                        <div style="color:#b45309;font-weight:700;">⏳ Pengajuan: ${reqTrn ? escapeHtml(reqTrn.title) : '-'}</div>
-                        <div style="display:flex;gap:4px;margin-top:4px;">
-                          <button class="btn btn-success btn-sm" style="padding:3px 8px;font-size:0.72rem;" onclick="approveUserTraining('${u.id}')">✓ Setujui</button>
-                          <button class="btn btn-danger btn-sm" style="padding:3px 8px;font-size:0.72rem;" onclick="rejectUserTraining('${u.id}')">✕ Tolak</button>
+                  <td style="font-size:0.78rem;min-width:190px;">
+                    <div><strong>${trn ? escapeHtml(trn.title) : '-'}</strong></div>
+                    ${u.role !== 'admin' ? (
+                      trnStatus === 'pending' ? `
+                        <span class="badge badge-warning" style="margin:4px 0;">⏳ Menunggu Persetujuan</span><br/>
+                        <div style="display:flex;gap:4px;margin-top:3px;">
+                          <button class="btn btn-success btn-sm" style="padding:3px 8px;font-size:0.7rem;" onclick="approveUserTraining('${u.id}')">✓ Setujui Pelatihan</button>
+                          <button class="btn btn-danger btn-sm" style="padding:3px 8px;font-size:0.7rem;" onclick="rejectUserTraining('${u.id}')">✕ Tolak</button>
                         </div>
-                      </div>
-                    ` : ''}
+                      ` : trnStatus === 'rejected' ? `
+                        <span class="badge badge-danger" style="margin-top:4px;">✕ Ditolak Admin</span>
+                      ` : `
+                        <span class="badge badge-success" style="margin-top:4px;">✓ Disetujui</span>
+                      `
+                    ) : ''}
                   </td>
                   <td>
                     <input type="text" value="${escapeHtml(u.certNumber || '')}" style="width:135px;padding:4px 7px;border-radius:7px;border:1px solid var(--border-subtle);margin-bottom:4px;" onchange="updateUserCertNo('${u.id}', this.value)" /><br/>
@@ -4744,8 +4935,8 @@ function renderAdminUsersTab() {
 function approveUserAccount(userId) {
   const u = DB.users.find(x => x.id === userId);
   if (!u) return;
-  u.accountStatus = 'active';
-  u.isApproved = true;
+  u.accountStatus = 'approved';
+  u.paymentNote = String(u.paymentNote || '').replace(/PENDING_ACC\|?/g, '');
   syncCollection('users');
   renderActiveTab(false);
   showMicroToast('Akun Disetujui', `Akun ${u.fullName} telah diaktifkan.`);
@@ -4754,38 +4945,40 @@ function approveUserAccount(userId) {
 function rejectUserAccount(userId) {
   const u = DB.users.find(x => x.id === userId);
   if (!u) return;
-  if (!confirm(`Tolak pendaftaran akun ${u.fullName}?`)) return;
   u.accountStatus = 'rejected';
-  u.isApproved = false;
+  u.paymentNote = String(u.paymentNote || '').replace(/PENDING_ACC\|?/g, '');
   syncCollection('users');
   renderActiveTab(false);
+  showMicroToast('Akun Ditolak', `Akun ${u.fullName} dinonaktifkan.`);
 }
 
 function approveUserTraining(userId) {
   const u = DB.users.find(x => x.id === userId);
   if (!u) return;
-  const targetTrnId = u.requestedTrainingId || u.trainingId;
-  u.trainingId = targetTrnId;
-  u.trainingApprovalStatus = 'approved';
-  u.approvedTrainingIds = Array.isArray(u.approvedTrainingIds) ? u.approvedTrainingIds : [];
-  if (targetTrnId && !u.approvedTrainingIds.includes(targetTrnId)) {
-    u.approvedTrainingIds.push(targetTrnId);
+  const { targetId } = getUserTrainingState(u);
+  if (targetId) {
+    u.trainingId = targetId;
   }
+  u.pendingTrainingId = '';
+  u.trainingStatus = 'approved';
+  u.paymentNote = String(u.paymentNote || '').replace(/\|?REQ_TRN:[^|\s]+/g, '').replace(/^\|/, '');
   if (u.paymentStatus === 'Menunggu Persetujuan Admin') {
     u.paymentStatus = 'Belum Lunas';
   }
   syncCollection('users');
   renderActiveTab(false);
-  showMicroToast('Pelatihan Disetujui', `Program pelatihan untuk ${u.fullName} telah disetujui.`);
+  showMicroToast('Pelatihan Disetujui', `Pelatihan untuk ${u.fullName} telah disetujui.`);
 }
 
 function rejectUserTraining(userId) {
   const u = DB.users.find(x => x.id === userId);
   if (!u) return;
-  u.trainingApprovalStatus = 'rejected';
+  u.trainingStatus = 'rejected';
+  u.paymentStatus = 'Pengajuan Ditolak';
+  u.paymentNote = String(u.paymentNote || '').replace(/\|?REQ_TRN:[^|\s]+/g, '').replace(/^\|/, '');
   syncCollection('users');
   renderActiveTab(false);
-  showMicroToast('Pengajuan Ditolak', `Pengajuan pelatihan ${u.fullName} ditolak.`);
+  showMicroToast('Pelatihan Ditolak', `Pengajuan pelatihan ${u.fullName} ditolak.`);
 }
 function updateUserBatch(userId, newBatch) {
   const u = DB.users.find(x => x.id === userId);
