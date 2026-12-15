@@ -725,40 +725,29 @@ function detectBackgroundUpdates(cloudData) {
     pushAppNotification('Pesan Baru', `${sender ? sender.fullName : 'Sejawat'}: ${(latestMsg && latestMsg.text) || 'Mengirim pesan'}`, 'hailink', true);
   }
 
-  const newPostsCount = (cloudData.posts || []).length;
+  const sortedCloudPosts = sortNewestFirst(cloudData.posts || [], 'createdAt');
+  const newPostsCount = sortedCloudPosts.length;
   const oldPostsCount = (DB.posts || []).length;
   if (newPostsCount > oldPostsCount && oldPostsCount > 0) {
-    const latestPost = cloudData.posts[0];
+    const latestPost = sortedCloudPosts[0];
     if (latestPost && latestPost.authorId !== currentUser.id) {
       pushAppNotification('Kiriman Baru HAI Link', `${latestPost.authorName}: ${(latestPost.caption || '').slice(0, 60)}`, 'hailink', true);
     }
   }
 
-  const newMeetCount = (cloudData.meetings || []).length;
-  const oldMeetCount = (DB.meetings || []).length;
-  if (newMeetCount > oldMeetCount && oldMeetCount > 0) {
-    const latestMeet = cloudData.meetings[0];
-    if (latestMeet && canUserAccessMeeting(latestMeet, currentUser)) {
-      pushAppNotification('Jadwal Meet Baru', `${latestMeet.title} (${latestMeet.date} ${latestMeet.startTime})`, 'meeting', true);
-    }
-  }
-
   if (currentUser.role === 'admin') {
-    const newOrders = (cloudData.shop_orders || []).length;
-    const oldOrders = (DB.shop_orders || []).length;
-    if (newOrders > oldOrders && oldOrders > 0) {
-      const ord = cloudData.shop_orders[0];
-      pushAppNotification('Pesanan Alkes Baru', `${ord.userName} memesan Alkes (Rp ${formatRupiah(ord.totalAmount)})`, 'shop', true);
+    const pendingAccounts = (cloudData.users || []).filter(u => u.role !== 'admin' && u.accountStatus === 'pending');
+    const oldPendingAccounts = (DB.users || []).filter(u => u.role !== 'admin' && u.accountStatus === 'pending');
+    if (pendingAccounts.length > oldPendingAccounts.length) {
+      const newestUser = pendingAccounts[pendingAccounts.length - 1];
+      pushAppNotification('Pendaftaran Peserta Baru', `${newestUser.fullName} menunggu persetujuan aktivasi akun.`, 'admin_users', true);
     }
-  } else {
-    const myCloudOrders = (cloudData.shop_orders || []).filter(o => o.userId === currentUser.id);
-    const myLocalOrders = (DB.shop_orders || []).filter(o => o.userId === currentUser.id);
-    myCloudOrders.forEach(co => {
-      const lo = myLocalOrders.find(x => x.id === co.id);
-      if (lo && lo.status !== co.status) {
-        pushAppNotification('Status PO Alkes', `Pesanan #${co.id.slice(-5)} diperbarui: ${co.status}`, 'shop', true);
-      }
-    });
+    const pendingTrainings = (cloudData.users || []).filter(u => u.role !== 'admin' && u.trainingApprovalStatus === 'pending');
+    const oldPendingTrainings = (DB.users || []).filter(u => u.role !== 'admin' && u.trainingApprovalStatus === 'pending');
+    if (pendingTrainings.length > oldPendingTrainings.length) {
+      const reqUser = pendingTrainings[pendingTrainings.length - 1];
+      pushAppNotification('Pengajuan Pelatihan Baru', `${reqUser.fullName} mengajukan pemilihan pelatihan.`, 'admin_users', true);
+    }
   }
 }
 
