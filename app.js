@@ -310,6 +310,15 @@ let activeAudioMode = 'html5'; // 'html5' | 'youtube'
 // ==========================================================================
 // 1. STORAGE & CLOUD SYNC ENGINE (SAFE BACKWARD-COMPATIBLE MERGE)
 // ==========================================================================
+function sortNewestFirst(arr) {
+  if (!Array.isArray(arr)) return [];
+  return [...arr].sort((a, b) => {
+    const ta = new Date(a.createdAt || a.time || 0).getTime() || 0;
+    const tb = new Date(b.createdAt || b.time || 0).getTime() || 0;
+    return tb - ta;
+  });
+}
+
 function loadLocalDB() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -328,6 +337,8 @@ function loadLocalDB() {
         merged[col] = JSON.parse(JSON.stringify(DEFAULT_DB[col]));
       }
     });
+    merged.posts = sortNewestFirst(merged.posts || []);
+    merged.stories = sortNewestFirst(merged.stories || []);
     return merged;
   } catch (e) {
     return JSON.parse(JSON.stringify(DEFAULT_DB));
@@ -435,18 +446,6 @@ async function syncCollection(collectionName, deletedIds = []) {
   }
 }
 
-function sortNewestFirst(list, dateField = 'createdAt') {
-  if (!Array.isArray(list)) return [];
-  return [...list].sort((a, b) => {
-    const tA = a && a[dateField] ? new Date(a[dateField]).getTime() : 0;
-    const tB = b && b[dateField] ? new Date(b[dateField]).getTime() : 0;
-    if (tB !== tA) return tB - tA;
-    const idA = Number(String((a && a.id) || '').replace(/\D/g, '')) || 0;
-    const idB = Number(String((b && b.id) || '').replace(/\D/g, '')) || 0;
-    return idB - idA;
-  });
-}
-
 async function pullFromCloud(silent = true) {
   if (isSyncing) return;
   isSyncing = true;
@@ -456,7 +455,10 @@ async function pullFromCloud(silent = true) {
     const json = await res.json();
     if (json && json.status === 'ok' && json.data) {
       const cloud = json.data;
+      if (Array.isArray(cloud.posts)) cloud.posts = sortNewestFirst(cloud.posts);
+      if (Array.isArray(cloud.stories)) cloud.stories = sortNewestFirst(cloud.stories);
       detectBackgroundUpdates(cloud);
+
       Object.keys(DEFAULT_DB).forEach(key => {
         if (cloud[key] !== undefined) {
           if (key === 'settings' && Object.keys(cloud.settings || {}).length > 0) {
@@ -489,8 +491,8 @@ async function pullFromCloud(silent = true) {
         }
       });
 
-      DB.posts = sortNewestFirst(DB.posts, 'createdAt');
-      DB.stories = sortNewestFirst(DB.stories, 'createdAt');
+      DB.posts = sortNewestFirst(DB.posts || []);
+      DB.stories = sortNewestFirst(DB.stories || []);
 
       if (!DB.users.some(u => u.username === 'admin')) {
         DB.users.unshift(DEFAULT_DB.users[0]);
@@ -498,6 +500,7 @@ async function pullFromCloud(silent = true) {
       hasInitialCloudSync = true;
       saveLocalDB();
       applyDynamicBranding();
+
       if (currentUser) {
         const refreshedUser = DB.users.find(u => u.id === currentUser.id);
         if (refreshedUser) {
@@ -1100,86 +1103,6 @@ async function handleLoginSubmit(e) {
   enterWorkspace();
 }
 
-async function handleRegisterSubmit(e) {
-  e.preventDefault();
-  if (!hasInitialCloudSync) {
-    await pullFromCloud(true);
-  }
-  const username = document.getElementById('reg-username').value.trim();
-  if (DB.users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
-    alert('Username sudah digunakan.');
-    return;
-  }
-
-  let photoData = '';
-  const photoInput = document.getElementById('reg-photo');
-  if (photoInput && photoInput.files && photoInput.files[0]) {
-    photoData = await compressImageFile(photoInput.files[0], 420, 0.78);
-  }
-
-  const isCreatedByAdmin = currentUser && currentUser.role === 'admin';
-  const pickedTrainingId = document.getElementById('reg-training').value;
-  const nextNum = String(DB.users.length).padStart(3, '0');
-  const newUser = {
-    id: 'usr-' + Date.now(),
-    role: 'participant',
-    username,
-    password: document.getElementById('reg-password').value.trim(),
-    fullName: document.getElementById('reg-fullname').value.trim(),
-    angkatan: 'Angkatan Baru',
-    regNumber: 'HI-' + nextNum,
-    nik: document.getElementById('reg-nik').value.trim(),
-    birthPlace: document.getElementById('reg-birthplace').value.trim(),
-    birthDate: document.getElementById('reg-birthdate').value,
-    gender: 'Umum',
-    address: document.getElementById('reg-address').value.trim(),
-    phone: document.getElementById('reg-phone').value.trim(),
-    email: document.getElementById('reg-email').value.trim(),
-    institution: document.getElementById('reg-inst').value.trim(),
-    photoUrl: photoData,
-    bannerUrl: '',
-    accountStatus: isCreatedByAdmin ? 'active' : 'pending',
-    trainingId: isCreatedByAdmin ? pickedTrainingId : '',
-    requestedTrainingId: pickedTrainingId,
-    trainingApprovalStatus: isCreatedByAdmin ? 'approved' : 'pending',
-    approvedTrainingIds: isCreatedByAdmin && pickedTrainingId ? [pickedTrainingId] : [],
-    certPublished: false,
-    certNumber: `${nextNum}/${DB.settings.certPrefix}`,
-    idCardPublished: true,
-    telenursingActive: false,
-    paymentStatus: isCreatedByAdmin ? 'Belum Lunas' : 'Menunggu Persetujuan Admin',
-    paymentAmount: 0,
-    paymentNote: '',
-    lastSeen: Date.now()
-  };
-
-  DB.users.push(newUser);
-  syncCollection('users');
-
-  if (isCreatedByAdmin) {
-    closeModal();
-    renderActiveTab(false);
-    showMicroToast('Peserta Ditambahkan', `${newUser.fullName} berhasil ditambahkan.`);
-    return;
-  }
-
-  const trn = DB.trainings.find(t => t.id === pickedTrainingId);
-  const waMsg = encodeURIComponent(`Halo Admin ${DB.settings.appName}, saya ${newUser.fullName} (${newUser.regNumber}) baru mendaftar dengan pilihan pelatihan "${trn ? trn.title : '-'}". Mohon persetujuan aktivasi akun dan pelatihan saya.`);
-  showModal(`
-    <div style="text-align:center;padding:10px 4px;">
-      <div style="font-size:2.4rem;margin-bottom:8px;">⏳</div>
-      <h3 style="margin-bottom:8px;">Pendaftaran Berhasil Dikirim</h3>
-      <p style="font-size:0.86rem;color:var(--text-muted);margin-bottom:14px;">
-        Akun Anda (<strong>${escapeHtml(newUser.username)}</strong>) dan pilihan pelatihan saat ini berstatus <strong>MENUNGGU PERSETUJUAN ADMIN</strong>. Anda dapat masuk setelah Admin menyetujui akun Anda.
-      </p>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
-        <a class="btn btn-success" target="_blank" href="https://api.whatsapp.com/send?phone=${formatPhoneWA(DB.settings.phoneWA)}&text=${waMsg}">Konfirmasi ke Admin via WA</a>
-        <button class="btn btn-outline" onclick="closeModal()">Tutup</button>
-      </div>
-    </div>
-  `);
-}
-
 function openRegisterModal() {
   const trainingOptions = DB.trainings.map(t => `<option value="${t.id}">${escapeHtml(t.title)} (Rp ${formatRupiah(t.price)})</option>`).join('');
   showModal(`
@@ -1265,6 +1188,8 @@ async function handleRegisterSubmit(e) {
     photoData = await compressImageFile(photoInput.files[0], 420, 0.78);
   }
 
+  const isCreatedByAdmin = currentUser && currentUser.role === 'admin';
+  const pickedTrainingId = document.getElementById('reg-training').value;
   const nextNum = String(DB.users.length).padStart(3, '0');
   const newUser = {
     id: 'usr-' + Date.now(),
@@ -1284,39 +1209,47 @@ async function handleRegisterSubmit(e) {
     institution: document.getElementById('reg-inst').value.trim(),
     photoUrl: photoData,
     bannerUrl: '',
-    trainingId: document.getElementById('reg-training').value,
+    accountStatus: isCreatedByAdmin ? 'active' : 'pending',
+    trainingId: isCreatedByAdmin ? pickedTrainingId : '',
+    requestedTrainingId: pickedTrainingId,
+    trainingApprovalStatus: isCreatedByAdmin ? 'approved' : 'pending',
+    approvedTrainingIds: isCreatedByAdmin && pickedTrainingId ? [pickedTrainingId] : [],
     certPublished: false,
     certNumber: `${nextNum}/${DB.settings.certPrefix}`,
     idCardPublished: true,
     telenursingActive: false,
-    paymentStatus: 'Belum Lunas',
+    paymentStatus: isCreatedByAdmin ? 'Belum Lunas' : 'Menunggu Persetujuan Admin',
     paymentAmount: 0,
     paymentNote: '',
     lastSeen: Date.now()
   };
 
   DB.users.push(newUser);
-  DB.posts.unshift({
-    id: 'post-' + Date.now(),
-    authorId: newUser.id,
-    authorName: newUser.fullName,
-    authorBatch: newUser.angkatan,
-    authorPhoto: newUser.photoUrl,
-    caption: `${newUser.fullName} (${newUser.institution}) telah bergabung.`,
-    imageUrl: '',
-    createdAt: new Date().toISOString(),
-    likes: [],
-    reposts: 0,
-    comments: []
-  });
-
-  saveSession(newUser);
   syncCollection('users');
-  syncCollection('posts');
-  closeModal();
-  enterWorkspace();
-}
 
+  if (isCreatedByAdmin) {
+    closeModal();
+    renderActiveTab(false);
+    showMicroToast('Peserta Ditambahkan', `${newUser.fullName} berhasil ditambahkan.`);
+    return;
+  }
+
+  const trn = DB.trainings.find(t => t.id === pickedTrainingId);
+  const waMsg = encodeURIComponent(`Halo Admin ${DB.settings.appName}, saya ${newUser.fullName} (${newUser.regNumber}) baru mendaftar dengan pilihan pelatihan "${trn ? trn.title : '-'}". Mohon persetujuan aktivasi akun dan pelatihan saya.`);
+  showModal(`
+    <div style="text-align:center;padding:10px 4px;">
+      <div style="font-size:2.4rem;margin-bottom:8px;">⏳</div>
+      <h3 style="margin-bottom:8px;">Pendaftaran Berhasil Dikirim</h3>
+      <p style="font-size:0.86rem;color:var(--text-muted);margin-bottom:14px;">
+        Akun Anda (<strong>${escapeHtml(newUser.username)}</strong>) dan pilihan pelatihan saat ini berstatus <strong>MENUNGGU PERSETUJUAN ADMIN</strong>. Anda dapat masuk setelah Admin menyetujui akun Anda.
+      </p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
+        <a class="btn btn-success" target="_blank" href="https://api.whatsapp.com/send?phone=${formatPhoneWA(DB.settings.phoneWA)}&text=${waMsg}">Konfirmasi ke Admin via WA</a>
+        <button class="btn btn-outline" onclick="closeModal()">Tutup</button>
+      </div>
+    </div>
+  `);
+}
 function logoutUser() {
   if (heartbeatTimer) clearInterval(heartbeatTimer);
   if (bgPollTimer) clearInterval(bgPollTimer);
@@ -3096,6 +3029,37 @@ function closeDigitalBookReader() {
 // ==========================================================================
 // 13. TAB: SERTIFIKAT PRESISI (A4 / A5 / F4 - PORTRAIT & LANDSCAPE) (ITEMS 5 & 9)
 // ==========================================================================
+let certMobileZoomMode = 'fit'; // 'fit' = penuh 1 layar HP, 'full' = 100% ukuran asli
+
+function fitCertificatesToViewport() {
+  document.querySelectorAll('.cert-viewport-scroller').forEach(scroller => {
+    const mode = scroller.dataset.zoomMode || certMobileZoomMode || 'fit';
+    const availW = Math.max(240, scroller.clientWidth - 4);
+    scroller.querySelectorAll('.cert-fit-stage').forEach(stage => {
+      const sheet = stage.querySelector('.certificate-sheet');
+      if (!sheet) return;
+      sheet.style.transform = 'none';
+      const natW = sheet.offsetWidth || 1122;
+      const natH = sheet.offsetHeight || 794;
+      const scale = mode === 'fit' ? Math.min(1, availW / natW) : 1;
+      sheet.style.transformOrigin = 'top left';
+      sheet.style.transform = `scale(${scale})`;
+      stage.style.width = `${Math.round(natW * scale)}px`;
+      stage.style.height = `${Math.round(natH * scale)}px`;
+    });
+  });
+}
+
+window.addEventListener('resize', fitCertificatesToViewport);
+
+function toggleCertZoomMode(mode) {
+  certMobileZoomMode = mode;
+  document.querySelectorAll('.cert-viewport-scroller').forEach(sc => {
+    sc.dataset.zoomMode = mode;
+  });
+  fitCertificatesToViewport();
+}
+
 function getCertificateSizeClass(paperSize, orientation) {
   const p = (paperSize || 'A4').toLowerCase();
   const o = (orientation || 'landscape').toLowerCase();
@@ -3138,117 +3102,121 @@ function buildCertificateHTML(userObj, overridePaper = null, overrideOrient = nu
     : `<div class="cert-photo-3x4"><div class="cert-photo-placeholder-txt">PAS FOTO<br/>3 x 4</div></div>`;
 
   return `
-    <div class="cert-viewport-scroller">
+    <div class="cert-viewport-scroller" data-zoom-mode="${certMobileZoomMode}">
       <!-- HALAMAN 1: SERTIFIKAT UTAMA -->
-      <div class="certificate-sheet ${sizeClass} page-break" style="${bgStyle}">
-        <div class="cert-watermark">${escapeHtml(s.appName)}</div>
-        <div class="cert-inner-frame">
-          <!-- Header Lembaga & Mitra -->
-          <div class="cert-header-bar">
-            <div style="display:flex;align-items:center;gap:calc(10px * var(--cert-scale, 1));">
-              ${s.logoUrl
-                ? `<img src="${s.logoUrl}" style="width:calc(52px * var(--cert-scale, 1));height:calc(52px * var(--cert-scale, 1));object-fit:contain;" />`
-                : `<div style="width:calc(48px * var(--cert-scale, 1));height:calc(48px * var(--cert-scale, 1));border-radius:12px;background:#0f4c81;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:calc(1.15rem * var(--cert-scale, 1));">HI</div>`
-              }
-              <div style="text-align:left;">
-                <div style="font-weight:800;font-size:calc(0.98rem * var(--cert-scale, 1));color:#0f4c81;text-transform:uppercase;line-height:1.2;">${escapeHtml(s.companyName)}</div>
-                <div style="font-size:calc(0.7rem * var(--cert-scale, 1));color:#475569;">${escapeHtml(s.address)}</div>
+      <div class="cert-fit-stage">
+        <div class="certificate-sheet ${sizeClass} page-break" style="${bgStyle}">
+          <div class="cert-watermark">${escapeHtml(s.appName)}</div>
+          <div class="cert-inner-frame">
+            <!-- Header Lembaga & Mitra -->
+            <div class="cert-header-bar">
+              <div style="display:flex;align-items:center;gap:calc(10px * var(--cert-scale, 1));">
+                ${s.logoUrl
+                  ? `<img src="${s.logoUrl}" style="width:calc(52px * var(--cert-scale, 1));height:calc(52px * var(--cert-scale, 1));object-fit:contain;" />`
+                  : `<div style="width:calc(48px * var(--cert-scale, 1));height:calc(48px * var(--cert-scale, 1));border-radius:12px;background:#0f4c81;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:calc(1.15rem * var(--cert-scale, 1));">HI</div>`
+                }
+                <div style="text-align:left;">
+                  <div style="font-weight:800;font-size:calc(0.98rem * var(--cert-scale, 1));color:#0f4c81;text-transform:uppercase;line-height:1.2;">${escapeHtml(s.companyName)}</div>
+                  <div style="font-size:calc(0.7rem * var(--cert-scale, 1));color:#475569;">${escapeHtml(s.address)}</div>
+                </div>
               </div>
+              ${(s.partnerEnabled && s.partnerLogo) ? `
+                <div style="text-align:right;">
+                  <img src="${s.partnerLogo}" style="height:calc(48px * var(--cert-scale, 1));object-fit:contain;" />
+                  <div style="font-size:calc(0.66rem * var(--cert-scale, 1));color:#475569;font-weight:700;">Mitra: ${escapeHtml(s.partnerName)}</div>
+                </div>
+              ` : ''}
             </div>
-            ${(s.partnerEnabled && s.partnerLogo) ? `
-              <div style="text-align:right;">
-                <img src="${s.partnerLogo}" style="height:calc(48px * var(--cert-scale, 1));object-fit:contain;" />
-                <div style="font-size:calc(0.66rem * var(--cert-scale, 1));color:#475569;font-weight:700;">Mitra: ${escapeHtml(s.partnerName)}</div>
+
+            <!-- Konten Utama Tengah (Presisi Proporsional) -->
+            <div style="text-align:center;margin:auto 0;padding:calc(6px * var(--cert-scale, 1)) 0;">
+              <h1 class="cert-title-main">${escapeHtml(s.certTitle)}</h1>
+              <div class="cert-number-sub" style="margin-bottom:calc(10px * var(--cert-scale, 1));">Nomor: ${escapeHtml(userObj.certNumber || '-')}</div>
+
+              <p style="font-size:calc(0.86rem * var(--cert-scale, 1));color:#334155;margin-bottom:calc(4px * var(--cert-scale, 1));">${escapeHtml(s.certIntro)}</p>
+              <div class="cert-recipient-name">${escapeHtml(userObj.fullName)}</div>
+              <div style="font-size:calc(0.76rem * var(--cert-scale, 1));color:#475569;margin-bottom:calc(10px * var(--cert-scale, 1));">
+                NIK/NIM/STR: <strong>${escapeHtml(userObj.nik || '-')}</strong> | Instansi: <strong>${escapeHtml(userObj.institution || '-')}</strong>${userObj.angkatan ? ` | <strong>${escapeHtml(userObj.angkatan)}</strong>` : ''}
               </div>
-            ` : ''}
-          </div>
 
-          <!-- Konten Utama Tengah (Presisi Proporsional) -->
-          <div style="text-align:center;margin:auto 0;padding:calc(6px * var(--cert-scale, 1)) 0;">
-            <h1 class="cert-title-main">${escapeHtml(s.certTitle)}</h1>
-            <div class="cert-number-sub" style="margin-bottom:calc(10px * var(--cert-scale, 1));">Nomor: ${escapeHtml(userObj.certNumber || '-')}</div>
-
-            <p style="font-size:calc(0.86rem * var(--cert-scale, 1));color:#334155;margin-bottom:calc(4px * var(--cert-scale, 1));">${escapeHtml(s.certIntro)}</p>
-            <div class="cert-recipient-name">${escapeHtml(userObj.fullName)}</div>
-            <div style="font-size:calc(0.76rem * var(--cert-scale, 1));color:#475569;margin-bottom:calc(10px * var(--cert-scale, 1));">
-              NIK/NIM/STR: <strong>${escapeHtml(userObj.nik || '-')}</strong> | Instansi: <strong>${escapeHtml(userObj.institution || '-')}</strong>${userObj.angkatan ? ` | <strong>${escapeHtml(userObj.angkatan)}</strong>` : ''}
+              <p class="cert-body-copy">${escapeHtml(s.certBody)}</p>
+              <div class="cert-program-title">"${escapeHtml(progTitle)}"</div>
             </div>
 
-            <p class="cert-body-copy">${escapeHtml(s.certBody)}</p>
-            <div class="cert-program-title">"${escapeHtml(progTitle)}"</div>
-          </div>
-
-          <!-- Footer Trio: Penanda Tangan Kiri | Foto 3x4 + Barcode Validitas | Penanda Tangan Kanan -->
-          <div class="cert-footer-trio">
-            <div class="cert-sig-block">
-              <div style="color:#334155;">Mengetahui,</div>
-              <div style="font-weight:700;">${escapeHtml(s.certLeftRole)}</div>
-              ${s.certLeftSign ? `<img src="${s.certLeftSign}" class="cert-sig-img" />` : `<div class="cert-sig-spacer"></div>`}
-              <div style="font-weight:800;text-decoration:underline;">${escapeHtml(s.certLeftName)}</div>
-            </div>
-
-            <div class="cert-center-credentials">
-              ${photoBlock}
-              <div class="cert-qr-box">
-                ${qrSvg}
-                <div style="font-size:calc(0.58rem * var(--cert-scale, 1));color:#059669;font-weight:800;margin-top:2px;">VALIDASI SERTIFIKAT</div>
+            <!-- Footer Trio: Penanda Tangan Kiri | Foto 3x4 + Barcode Validitas | Penanda Tangan Kanan -->
+            <div class="cert-footer-trio">
+              <div class="cert-sig-block">
+                <div style="color:#334155;">Mengetahui,</div>
+                <div style="font-weight:700;">${escapeHtml(s.certLeftRole)}</div>
+                ${s.certLeftSign ? `<img src="${s.certLeftSign}" class="cert-sig-img" />` : `<div class="cert-sig-spacer"></div>`}
+                <div style="font-weight:800;text-decoration:underline;">${escapeHtml(s.certLeftName)}</div>
               </div>
-            </div>
 
-            <div class="cert-sig-block">
-              <div style="color:#334155;">${escapeHtml(s.certCity)}, ${escapeHtml(s.certDate)}</div>
-              <div style="font-weight:700;">${escapeHtml(s.certRightRole)}</div>
-              ${s.certRightSign ? `<img src="${s.certRightSign}" class="cert-sig-img" />` : `<div class="cert-sig-spacer"></div>`}
-              <div style="font-weight:800;text-decoration:underline;">${escapeHtml(s.certRightName)}</div>
+              <div class="cert-center-credentials">
+                ${photoBlock}
+                <div class="cert-qr-box">
+                  ${qrSvg}
+                  <div style="font-size:calc(0.58rem * var(--cert-scale, 1));color:#059669;font-weight:800;margin-top:2px;">VALIDASI SERTIFIKAT</div>
+                </div>
+              </div>
+
+              <div class="cert-sig-block">
+                <div style="color:#334155;">${escapeHtml(s.certCity)}, ${escapeHtml(s.certDate)}</div>
+                <div style="font-weight:700;">${escapeHtml(s.certRightRole)}</div>
+                ${s.certRightSign ? `<img src="${s.certRightSign}" class="cert-sig-img" />` : `<div class="cert-sig-spacer"></div>`}
+                <div style="font-weight:800;text-decoration:underline;">${escapeHtml(s.certRightName)}</div>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
       <!-- HALAMAN 2: DAFTAR UNIT KOMPETENSI -->
-      <div class="certificate-sheet ${sizeClass}" style="${bgStyle}">
-        <div class="cert-inner-frame">
-          <div class="cert-header-bar">
-            <div style="text-align:left;">
-              <h3 style="color:#0f4c81;margin:0;font-size:calc(1.1rem * var(--cert-scale, 1));">DAFTAR UNIT KOMPETENSI</h3>
-              <div style="font-size:calc(0.76rem * var(--cert-scale, 1));color:#475569;">Nomor Sertifikat: <strong>${escapeHtml(userObj.certNumber || '-')}</strong></div>
+      <div class="cert-fit-stage">
+        <div class="certificate-sheet ${sizeClass}" style="${bgStyle}">
+          <div class="cert-inner-frame">
+            <div class="cert-header-bar">
+              <div style="text-align:left;">
+                <h3 style="color:#0f4c81;margin:0;font-size:calc(1.1rem * var(--cert-scale, 1));">DAFTAR UNIT KOMPETENSI</h3>
+                <div style="font-size:calc(0.76rem * var(--cert-scale, 1));color:#475569;">Nomor Sertifikat: <strong>${escapeHtml(userObj.certNumber || '-')}</strong></div>
+              </div>
+              <div style="text-align:right;font-size:calc(0.76rem * var(--cert-scale, 1));">
+                <strong>${escapeHtml(userObj.fullName)}</strong><br/>
+                ${escapeHtml(progTitle)}
+              </div>
             </div>
-            <div style="text-align:right;font-size:calc(0.76rem * var(--cert-scale, 1));">
-              <strong>${escapeHtml(userObj.fullName)}</strong><br/>
-              ${escapeHtml(progTitle)}
-            </div>
-          </div>
 
-          <div style="margin:auto 0;padding:calc(8px * var(--cert-scale, 1)) 0;">
-            <table class="cert-comp-table">
-              <thead>
-                <tr>
-                  <th style="width:42px;text-align:center;">No</th>
-                  <th style="text-align:left;">Unit Kompetensi</th>
-                  <th style="width:120px;text-align:center;">Predikat</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${compsList.map((comp, idx) => `
+            <div style="margin:auto 0;padding:calc(8px * var(--cert-scale, 1)) 0;">
+              <table class="cert-comp-table">
+                <thead>
                   <tr>
-                    <td style="text-align:center;">${idx + 1}</td>
-                    <td>${escapeHtml(comp)}</td>
-                    <td style="text-align:center;font-weight:700;color:#059669;">KOMPETEN</td>
+                    <th style="width:42px;text-align:center;">No</th>
+                    <th style="text-align:left;">Unit Kompetensi</th>
+                    <th style="width:120px;text-align:center;">Predikat</th>
                   </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-
-          <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;">
-            <div style="font-size:calc(0.72rem * var(--cert-scale, 1));color:#475569;max-width:58%;">
-              Lampiran resmi ini merupakan bagian tidak terpisahkan dari sertifikat utama yang diterbitkan oleh ${escapeHtml(s.companyName)}.
+                </thead>
+                <tbody>
+                  ${compsList.map((comp, idx) => `
+                    <tr>
+                      <td style="text-align:center;">${idx + 1}</td>
+                      <td>${escapeHtml(comp)}</td>
+                      <td style="text-align:center;font-weight:700;color:#059669;">KOMPETEN</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
             </div>
-            <div class="cert-sig-block" style="text-align:center;">
-              <div>${escapeHtml(s.certCity)}, ${escapeHtml(s.certDate)}</div>
-              <div style="font-weight:700;">${escapeHtml(s.certLeftRole)}</div>
-              ${s.certLeftSign ? `<img src="${s.certLeftSign}" class="cert-sig-img" />` : `<div class="cert-sig-spacer"></div>`}
-              <div style="font-weight:800;text-decoration:underline;">${escapeHtml(s.certLeftName)}</div>
+
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;">
+              <div style="font-size:calc(0.72rem * var(--cert-scale, 1));color:#475569;max-width:58%;">
+                Lampiran resmi ini merupakan bagian tidak terpisahkan dari sertifikat utama yang diterbitkan oleh ${escapeHtml(s.companyName)}.
+              </div>
+              <div class="cert-sig-block" style="text-align:center;">
+                <div>${escapeHtml(s.certCity)}, ${escapeHtml(s.certDate)}</div>
+                <div style="font-weight:700;">${escapeHtml(s.certLeftRole)}</div>
+                ${s.certLeftSign ? `<img src="${s.certLeftSign}" class="cert-sig-img" />` : `<div class="cert-sig-spacer"></div>`}
+                <div style="font-weight:800;text-decoration:underline;">${escapeHtml(s.certLeftName)}</div>
+              </div>
             </div>
           </div>
         </div>
@@ -3284,6 +3252,8 @@ function renderCertificateTab() {
           <div style="font-size:0.75rem;color:var(--text-muted);">Proporsi presisi otomatis sesuai ukuran kertas & orientasi</div>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          <button class="btn btn-outline btn-sm" onclick="toggleCertZoomMode('fit')">Fit Layar</button>
+          <button class="btn btn-outline btn-sm" onclick="toggleCertZoomMode('full')">100%</button>
           <select class="form-control" style="width:92px;padding:6px 8px;font-size:0.8rem;" onchange="previewCertPaper=this.value;renderActiveTab(false);">
             <option value="A4" ${activePaper === 'A4' ? 'selected' : ''}>A4</option>
             <option value="A5" ${activePaper === 'A5' ? 'selected' : ''}>A5</option>
@@ -3314,7 +3284,6 @@ function printUserCertificate(userId, paperOverride = null, orientOverride = nul
   pa.innerHTML = buildCertificateHTML(target, paper, orient);
   setTimeout(() => { window.print(); pa.classList.add('hidden'); }, 280);
 }
-
 // ==========================================================================
 // 14. TAB: ID CARD
 // ==========================================================================
@@ -3552,63 +3521,112 @@ function submitExamAnswers(e, trainingId) {
 // ==========================================================================
 // 16. TAB: TELENURSING DENGAN REKOMENDASI AI GOOGLE OTOMATIS (ITEM 4)
 // ==========================================================================
+let anamnesisSelectedSystem = 'ALL';
+let anamnesisSearchQuery = '';
+let selectedSymptomIds = new Set();
+
+function toggleAnamnesisSymptom(symId) {
+  if (selectedSymptomIds.has(symId)) {
+    selectedSymptomIds.delete(symId);
+  } else {
+    selectedSymptomIds.add(symId);
+  }
+  applySelectedSymptomsToTelenursingForm();
+}
+
+function applySelectedSymptomsToTelenursingForm() {
+  const db = window.HAURA_ANAMNESIS_DB;
+  if (!db || !Array.isArray(db.symptoms)) return;
+  const chosen = db.symptoms.filter(s => selectedSymptomIds.has(s.id));
+  const dsList = chosen.filter(s => (s.type || '').includes('Subjektif')).map(s => '- ' + s.text);
+  const doList = chosen.filter(s => !(s.type || '').includes('Subjektif')).map(s => '- ' + s.text);
+
+  const fmtEl = document.getElementById('tele-format-select');
+  const fmt = fmtEl ? fmtEl.value : 'SBAR';
+  if (fmt === 'SBAR') {
+    const sEl = document.getElementById('sbar-s');
+    const aEl = document.getElementById('sbar-a');
+    if (sEl && dsList.length > 0) sEl.value = dsList.join('\n');
+    if (aEl && doList.length > 0) aEl.value = doList.join('\n');
+  } else {
+    const sEl = document.getElementById('soap-s');
+    const oEl = document.getElementById('soap-o');
+    if (sEl && dsList.length > 0) sEl.value = dsList.join('\n');
+    if (oEl && doList.length > 0) oEl.value = doList.join('\n');
+  }
+}
+
 function buildBuiltInClinicalAIAdvice(patient, fmt, details) {
-  const text = `${patient} ${details}`.toLowerCase();
-  const findings = [];
-  const interventions = [
-    'Lakukan pengkajian tanda-tanda vital (TD, Nadi, RR, Suhu, SpO2) dan tingkat kesadaran (GCS) secara berkala.',
-    'Pastikan kepatenan jalan napas, oksigenasi adekuat, dan akses vaskular berfungsi baik.'
-  ];
-  const redFlags = [
-    'Penurunan kesadaran mendadak, tekanan darah sistolik < 90 mmHg, SpO2 < 92%, atau perdarahan aktif.'
-  ];
+  const db = window.HAURA_ANAMNESIS_DB;
+  const rawText = `${patient} ${details}`.toLowerCase();
 
-  if (text.match(/luka|ulkus|debridement|hecting|jahit|pus|nanah|post-op|operasi|balutan|eksudat/)) {
-    findings.push('Risiko Infeksi / Gangguan Integritas Kulit & Jaringan (SDKI D.0129 / D.0142)');
-    interventions.push(
-      'Evaluasi luka dengan prinsip TIME (Tissue, Infection/Inflammation, Moisture balance, Edge of wound).',
-      'Lakukan perawatan luka teknik steril/aseptik dengan NaCl 0,9%, pilih modern dressing sesuai jumlah eksudat, dan hindari penekanan berlebih pada area jahitan/ulkus.'
-    );
-    redFlags.push('Eritema meluas, edema hangat, eksudat purulen berbau, atau demam > 38,5°C.');
-  }
-  if (text.match(/sesak|napas|rr|spo2|batuk|dahak|oksigen|asma|ppok|wheezing|ronkhi/)) {
-    findings.push('Bersihan Jalan Napas Tidak Efektif / Pola Napas Tidak Efektif (SDKI D.0001 / D.0005)');
-    interventions.push(
-      'Atur posisi Semi-Fowler atau High-Fowler (30–45°) untuk memaksimalkan ekspansi paru.',
-      'Monitor saturasi oksigen (target SpO2 ≥ 95% atau 88–92% pada PPOK), ajarkan teknik batuk efektif, dan siapkan kolaborasi terapi oksigen/nebulizer.'
-    );
-  }
-  if (text.match(/demam|suhu|panas|menggigil|infeksi|sepsis/)) {
-    findings.push('Hipertermia / Risiko Ketidakseimbangan Cairan (SDKI D.0130)');
-    interventions.push(
-      'Monitor kurva suhu tubuh setiap 2–4 jam, berikan kompres hangat pada lipatan aksila/inguinal, dan tingkatkan hidrasi oral/parenteral sesuai indikasi.'
-    );
-  }
-  if (text.match(/nyeri|skala|vas|nrs|sakit|post op/)) {
-    findings.push('Nyeri Akut (SDKI D.0077)');
-    interventions.push(
-      'Kaji karakteristik nyeri komprehensif (PQRST) dan skala nyeri (NRS 0–10).',
-      'Berikan teknik non-farmakologis (relaksasi napas dalam, distraksi, pengaturan posisi nyaman) sambil kolaborasi pemberian analgesik.'
-    );
-  }
-  if (text.match(/muntah|diare|cairan|infus|dehidrasi|turgor|urin|oliguria|tensi|hipotensi/)) {
-    findings.push('Hipovolemia / Risiko Ketidakseimbangan Elektrolit (SDKI D.0023)');
-    interventions.push(
-      'Hitung balance cairan (intake-output per 24 jam), pantau produksi urin (target ≥ 0,5–1 mL/kgBB/jam), dan evaluasi kepatenan tetesan cairan intravena.'
-    );
-  }
+  if (db && Array.isArray(db.nursingDiagnoses) && Array.isArray(db.medicalDiagnoses)) {
+    const chosenSyms = (db.symptoms || []).filter(s => selectedSymptomIds.has(s.id));
+    const tagBag = new Set();
+    chosenSyms.forEach(s => (s.tags || []).forEach(tg => tagBag.add(tg.toLowerCase())));
 
-  if (findings.length === 0) {
-    findings.push('Kebutuhan Pemantauan Klinis Keperawatan Komprehensif (SDKI)');
+    const scoreMatch = (keywords = []) => {
+      let score = 0;
+      keywords.forEach(kw => {
+        const k = kw.toLowerCase();
+        if (rawText.includes(k)) score += 2;
+        if (tagBag.has(k)) score += 3;
+      });
+      return score;
+    };
+
+    const matchedNursing = db.nursingDiagnoses
+      .map(nd => ({ nd, score: scoreMatch(nd.keywords) }))
+      .filter(x => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3);
+
+    const matchedMedical = db.medicalDiagnoses
+      .map(md => ({ md, score: scoreMatch(md.keywords) }))
+      .filter(x => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 2);
+
+    if (matchedNursing.length > 0 || matchedMedical.length > 0) {
+      const blocks = [`🤖 ANALISIS CLINICAL KNOWLEDGE ENGINE (${fmt}) — STANDAR SDKI / SLKI / SIKI & ICD-10:`];
+
+      if (matchedMedical.length > 0) {
+        blocks.push('\n📌 KEMUNGKINAN DIAGNOSA MEDIS TERKAIT (ICD-10):');
+        matchedMedical.forEach(({ md }) => {
+          blocks.push(`• [${md.code}] ${md.name} (${md.category})\n  Kolaborasi Medis: ${md.collaboration}`);
+        });
+      }
+
+      if (matchedNursing.length > 0) {
+        blocks.push('\n🩺 PRIORITAS DIAGNOSIS KEPERAWATAN (SDKI), LUARAN (SLKI) & INTERVENSI (SIKI):');
+        matchedNursing.forEach(({ nd }, idx) => {
+          const slkiList = (nd.slki && nd.slki.criteria) ? nd.slki.criteria.slice(0, 3).join('; ') : '-';
+          const obs = (nd.siki && nd.siki.observasi) ? nd.siki.observasi.slice(0, 2).join('; ') : '-';
+          const ter = (nd.siki && nd.siki.terapeutik) ? nd.siki.terapeutik.slice(0, 2).join('; ') : '-';
+          const edu = (nd.siki && nd.siki.edukasi) ? nd.siki.edukasi.slice(0, 1).join('; ') : '-';
+          const kol = (nd.siki && nd.siki.kolaborasi) ? nd.siki.kolaborasi.slice(0, 1).join('; ') : '-';
+          blocks.push(
+            `${idx + 1}. [${nd.sdkiCode}] ${nd.name} (${nd.category})\n` +
+            `   • Luaran (${nd.slki.code} - ${nd.slki.title}): ${slkiList}\n` +
+            `   • Intervensi (${nd.siki.code} - ${nd.siki.title}):\n` +
+            `     - Observasi: ${obs}\n` +
+            `     - Terapeutik: ${ter}\n` +
+            `     - Edukasi: ${edu}\n` +
+            `     - Kolaborasi: ${kol}`
+          );
+        });
+      }
+
+      blocks.push('\n⚠️ TANDA BAHAYA (RED FLAGS): Segera rujuk / lapor DPJP bila terjadi penurunan kesadaran (GCS turun), TD sistolik < 90 mmHg, SpO2 < 92%, atau perdarahan aktif.');
+      return blocks.join('\n');
+    }
   }
 
   return [
     `🤖 ANALISIS ASISTEN KLINIS AI (${fmt}) — MENUNGGU VALIDASI NERS SPESIALIS:`,
-    `1. Fokus Masalah Keperawatan (SDKI): ${findings.join('; ')}.`,
-    `2. Rekomendasi Intervensi Awal (SIKI):
-   • ${interventions.join('\n   • ')}`,
-    `3. Tanda Bahaya (Red Flags) Segera Rujuk / Lapor Dokter:
-   • ${redFlags.join('\n   • ')}`
+    `1. Fokus Masalah Keperawatan (SDKI): Kebutuhan Pemantauan Klinis Keperawatan Komprehensif.`,
+    `2. Rekomendasi Intervensi Awal (SIKI):\n   • Lakukan pengkajian tanda-tanda vital (TD, Nadi, RR, Suhu, SpO2) dan GCS secara berkala.\n   • Pastikan kepatenan jalan napas, oksigenasi adekuat, dan akses vaskular berfungsi baik.`,
+    `3. Tanda Bahaya (Red Flags): Penurunan kesadaran mendadak, TD sistolik < 90 mmHg, atau SpO2 < 92%.`
   ].join('\n');
 }
 
@@ -3678,6 +3696,12 @@ function renderTelenursingTab() {
   }
 
   const myConsults = (DB.consultations || []).filter(c => c.userId === currentUser.id || currentUser.role === 'admin');
+  const anamDB = window.HAURA_ANAMNESIS_DB || { symptoms: [] };
+  const systemsList = [...new Set((anamDB.symptoms || []).map(s => s.system))];
+  const filteredSymptoms = (anamDB.symptoms || [])
+    .filter(s => anamnesisSelectedSystem === 'ALL' || s.system === anamnesisSelectedSystem)
+    .filter(s => !anamnesisSearchQuery || s.text.toLowerCase().includes(anamnesisSearchQuery.toLowerCase()))
+    .slice(0, 45);
 
   return `
     <div class="card-box">
@@ -3695,6 +3719,28 @@ function renderTelenursingTab() {
           <option value="SBAR">SBAR (Situation, Background, Assessment, Recommendation)</option>
           <option value="SOAP">SOAP (Subjective, Objective, Assessment, Plan)</option>
         </select>
+      </div>
+
+      <div style="background:var(--bg-card-subtle);border:1px solid var(--border-subtle);border-radius:14px;padding:12px;margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+          <strong style="font-size:0.86rem;color:var(--primary);">📋 Pengkajian Anamnesis Terstruktur (1.194 Gejala DS/DO)</strong>
+          <span class="badge badge-info">${selectedSymptomIds.size} Gejala Dipilih</span>
+        </div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <select class="form-control" style="padding:7px 10px;font-size:0.8rem;" onchange="anamnesisSelectedSystem=this.value;renderActiveTab(false);">
+            <option value="ALL" ${anamnesisSelectedSystem === 'ALL' ? 'selected' : ''}>Semua Sistem Organ (14 Sistem)</option>
+            ${systemsList.map(sys => `<option value="${escapeHtml(sys)}" ${anamnesisSelectedSystem === sys ? 'selected' : ''}>${escapeHtml(sys)}</option>`).join('')}
+          </select>
+          <input type="text" class="form-control" style="padding:7px 10px;font-size:0.8rem;" value="${escapeHtml(anamnesisSearchQuery)}" placeholder="Cari tanda & gejala (mis. sesak, luka, demam)..." oninput="anamnesisSearchQuery=this.value;renderActiveTab(false);" />
+        </div>
+        <div class="anamnesis-chip-list">
+          ${filteredSymptoms.map(sym => `
+            <label class="anamnesis-symptom-item">
+              <input type="checkbox" ${selectedSymptomIds.has(sym.id) ? 'checked' : ''} onchange="toggleAnamnesisSymptom('${sym.id}')" />
+              <span><strong>[${escapeHtml(sym.type)}]</strong> ${escapeHtml(sym.text)}</span>
+            </label>
+          `).join('')}
+        </div>
       </div>
 
       <form onsubmit="submitTelenursingConsult(event)">
@@ -5022,6 +5068,13 @@ async function saveManualCertificateParticipant(e) {
   showMicroToast('Sertifikat Manual', `Data sertifikat ${rec.fullName} berhasil disimpan.`);
 }
 
+
+function deleteManualCertificate(manualId) {
+  if (!confirm('Hapus data sertifikat manual ini?')) return;
+  DB.manual_certificates = (DB.manual_certificates || []).filter(m => m.id !== manualId);
+  syncCollection('manual_certificates', [manualId]);
+  renderActiveTab(false);
+}
 function previewManualCertificateModal(manualId) {
   const rec = (DB.manual_certificates || []).find(m => m.id === manualId);
   if (!rec) return;
@@ -5035,15 +5088,8 @@ function previewManualCertificateModal(manualId) {
     </div>
     ${buildCertificateHTML(rec)}
   `);
+  setTimeout(fitCertificatesToViewport, 30);
 }
-
-function deleteManualCertificate(manualId) {
-  if (!confirm('Hapus data sertifikat manual ini?')) return;
-  DB.manual_certificates = (DB.manual_certificates || []).filter(m => m.id !== manualId);
-  syncCollection('manual_certificates', [manualId]);
-  renderActiveTab(false);
-}
-
 function removeCertificateBackground() {
   DB.settings.certBgImage = '';
   syncCollection('settings');
