@@ -1885,7 +1885,7 @@ function renderSinglePostCard(p) {
   const authorObj = DB.users.find(u => u.id === p.authorId);
   const online = isUserOnline(authorObj);
   return `
-    <div class="post-card">
+   <div class="post-card" id="post-card-${p.id}">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div style="display:flex;align-items:center;gap:10px;">
           <div style="position:relative;width:42px;height:42px;">
@@ -1977,42 +1977,97 @@ function deleteHaiPost(postId) {
   renderActiveTab(false);
 }
 
+function buildPostShareUrl(postId) {
+  const base = window.location.href.split('?')[0].split('#')[0];
+  return `${base}?post=${encodeURIComponent(postId)}`;
+}
+
+async function imageToShareFile(imageUrl, fileName = 'haura-post.jpg') {
+  if (!imageUrl) return null;
+  try {
+    const res = await fetch(imageUrl);
+    const blob = await res.blob();
+    const mime = blob.type || 'image/jpeg';
+    const ext = mime.includes('png') ? 'png' : 'jpg';
+    return new File([blob], fileName.replace(/\.\w+$/, '.' + ext), { type: mime });
+  } catch (e) {
+    return null;
+  }
+}
+
+function copyPostShareLink(postId) {
+  const postUrl = buildPostShareUrl(postId);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(postUrl).then(() => {
+      showMicroToast('Tautan Disalin', 'Link kiriman siap ditempel dan dibagikan.');
+    }).catch(() => {});
+  } else {
+    const tmp = document.createElement('textarea');
+    tmp.value = postUrl;
+    document.body.appendChild(tmp);
+    tmp.select();
+    document.execCommand('copy');
+    tmp.remove();
+    showMicroToast('Tautan Disalin', 'Link kiriman siap ditempel dan dibagikan.');
+  }
+}
+
 function openShareSocialModal(postId) {
   const p = DB.posts.find(x => x.id === postId);
   if (!p) return;
-  const shareText = encodeURIComponent(`${p.caption}
+  const postUrl = buildPostShareUrl(postId);
+  const fullText = `${p.caption ? p.caption + '\n\n' : ''}— ${p.authorName} (${DB.settings.appName})\n${postUrl}`;
+  const shareText = encodeURIComponent(fullText);
+  const encodedUrl = encodeURIComponent(postUrl);
 
-— ${DB.settings.appName} ${window.location.href.split('#')[0]}`);
-  const pageUrl = encodeURIComponent(window.location.href.split('#')[0]);
   showModal(`
-    <h3 style="margin-bottom:14px;">Bagikan</h3>
+    <h3 style="margin-bottom:10px;">Bagikan Kiriman</h3>
+    <div style="display:flex;gap:6px;margin-bottom:12px;">
+      <input type="text" class="form-control" value="${escapeHtml(postUrl)}" readonly style="font-size:0.78rem;padding:7px 10px;" onclick="this.select()" />
+      <button type="button" class="btn btn-outline btn-sm" onclick="copyPostShareLink('${postId}')">Salin Link</button>
+    </div>
     <div class="grid-2">
       <a class="btn btn-success" target="_blank" href="https://api.whatsapp.com/send?text=${shareText}">WhatsApp</a>
-      <a class="btn btn-primary" target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=${pageUrl}&quote=${shareText}">Facebook</a>
+      <a class="btn btn-primary" target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}&quote=${shareText}">Facebook</a>
       <a class="btn btn-outline" target="_blank" href="https://twitter.com/intent/tweet?text=${shareText}">X / Twitter</a>
-      <button class="btn btn-accent" onclick="nativeSharePost('${postId}')">Instagram / Lainnya</button>
+      <button type="button" class="btn btn-accent" onclick="nativeSharePost('${postId}')">${p.imageUrl ? '📷 Bagikan Foto & Lainnya' : 'Instagram / Lainnya'}</button>
     </div>
-    <div style="margin-top:14px;text-align:right;"><button class="btn btn-outline btn-sm" onclick="closeModal()">Tutup</button></div>
+    <div style="margin-top:14px;text-align:right;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeModal()">Tutup</button>
+    </div>
   `);
 }
 
 async function nativeSharePost(postId) {
   const p = DB.posts.find(x => x.id === postId);
   if (!p) return;
+  const postUrl = buildPostShareUrl(postId);
+  const shareBody = `${p.caption ? p.caption + '\n\n' : ''}— ${p.authorName} (${DB.settings.appName})`;
+
   if (navigator.share) {
     try {
+      if (p.imageUrl) {
+        const file = await imageToShareFile(p.imageUrl, `hai-link-${postId}.jpg`);
+        if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: DB.settings.appName,
+            text: `${shareBody}\n${postUrl}`,
+            files: [file]
+          });
+          return;
+        }
+      }
       await navigator.share({
         title: DB.settings.appName,
-        text: p.caption,
-        url: window.location.href.split('#')[0]
+        text: shareBody,
+        url: postUrl
       });
       return;
     } catch (e) {}
   }
-  navigator.clipboard.writeText(p.caption);
-  showMicroToast('Disalin', 'Teks kiriman disalin ke papan klip.');
-}
 
+  copyPostShareLink(postId);
+}
 function openDirectChatModal(friendId) {
   const friend = DB.users.find(u => u.id === friendId);
   if (!friend) return;
@@ -6052,8 +6107,9 @@ window.addEventListener('DOMContentLoaded', () => {
   applyDynamicBranding();
   initMusicProgressListeners();
 
-  const urlParams = new URLSearchParams(window.location.search);
+ const urlParams = new URLSearchParams(window.location.search);
   const verifyParam = urlParams.get('verify');
+  const sharedPostParam = urlParams.get('post');
 
   if (currentUser) {
     const validUser = DB.users.find(u => u.id === currentUser.id);
@@ -6072,5 +6128,44 @@ window.addEventListener('DOMContentLoaded', () => {
     openVerifyModal(verifyParam);
   }
 
-  pullFromCloud(true);
+  pullFromCloud(true).then(() => {
+    if (sharedPostParam) {
+      handleIncomingSharedPost(sharedPostParam);
+    }
+  });
 });
+
+function handleIncomingSharedPost(postId) {
+  const p = (DB.posts || []).find(x => x.id === postId);
+  if (!p) return;
+
+  window.history.replaceState(null, '', window.location.href.split('?')[0]);
+
+  if (currentUser) {
+    switchTab('hailink', false);
+    setTimeout(() => {
+      const cardEl = document.getElementById('post-card-' + postId);
+      if (cardEl) {
+        cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        cardEl.style.boxShadow = '0 0 0 3px var(--primary)';
+        setTimeout(() => { cardEl.style.boxShadow = ''; }, 3000);
+      }
+    }, 150);
+  } else {
+    showModal(`
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+        <img src="${p.authorPhoto || getDefaultAvatar(p.authorName)}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;" />
+        <div>
+          <div style="font-weight:700;font-size:0.92rem;">${escapeHtml(p.authorName)}</div>
+          <div style="font-size:0.74rem;color:var(--text-muted);">${escapeHtml(p.authorBatch || '')} • ${escapeHtml(DB.settings.appName)}</div>
+        </div>
+      </div>
+      <p style="font-size:0.9rem;white-space:pre-line;line-height:1.6;margin-bottom:10px;">${escapeHtml(p.caption)}</p>
+      ${p.imageUrl ? `<img src="${p.imageUrl}" style="width:100%;max-height:320px;object-fit:cover;border-radius:12px;margin-bottom:12px;" />` : ''}
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button class="btn btn-outline btn-sm" onclick="closeModal()">Tutup</button>
+        <button class="btn btn-primary btn-sm" onclick="closeModal();openLoginModal();">Masuk untuk Komentar</button>
+      </div>
+    `);
+  }
+}
