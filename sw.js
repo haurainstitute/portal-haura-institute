@@ -1,4 +1,4 @@
-const CACHE_NAME = 'haura-institute-pwa-v2.7.0';
+const CACHE_NAME = 'haura-institute-pwa-v2.8.0';
 const CORE_ASSETS = [
   './',
   './index.html',
