@@ -18,7 +18,7 @@ window.HAURA_DB_CONFIG = {
 
   // URL Firebase Realtime Database (TANPA garis miring '/' di akhir)
   // Contoh wilayah Singapura: https://haura-institute-default-rtdb.asia-southeast1.firebasedatabase.app
-  FIREBASE_DB_URL: 'https://NAMA-PROYEK-default-rtdb.asia-southeast1.firebasedatabase.app',
+  FIREBASE_DB_URL: 'https://haura-institute-default-rtdb.asia-southeast1.firebasedatabase.app',
 
   // (Opsional) Kosongkan '' jika Rules Firebase sementara dibuka untuk pengujian.
   // Jangan menaruh Database Secret permanen di repository GitHub publik.
