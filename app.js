@@ -3,9 +3,14 @@
    ========================================================================== */
 
 const APP_CFG = window.HAURA_DB_CONFIG || {};
+const DB_MODE = String(APP_CFG.DB_MODE || 'firebase').toLowerCase();
+const FIREBASE_DB_URL = String(APP_CFG.FIREBASE_DB_URL || '').trim().replace(/\/+$/, '');
+const FIREBASE_AUTH_TOKEN = String(APP_CFG.FIREBASE_AUTH_TOKEN || '').trim();
+const DRIVE_BACKUP_MODE = String(APP_CFG.DRIVE_BACKUP_MODE || 'trigger').toLowerCase();
 const GAS_WEBAPP_URL = APP_CFG.GAS_WEBAPP_URL || 'https://script.google.com/macros/s/AKfycbwDAProyNouXKEGQpy3JyZli3pBoqQ9VxHAmK10JAjz_S05UKTuZO73-JPY_YtVUHE/exec';
 const GEMINI_API_KEY_CFG = APP_CFG.GEMINI_API_KEY || '';
 const BG_SYNC_INTERVAL = Number(APP_CFG.BACKGROUND_SYNC_INTERVAL) || 15000;
+
 
 // Kunci penyimpanan dipertahankan 100% agar seluruh data peserta & foto profil lama tetap aman
 const STORAGE_KEY = 'haura_institute_master_db_v2';
@@ -286,8 +291,14 @@ let isSyncing = false;
 let hasInitialCloudSync = false;
 let pendingSyncCollections = new Set();
 let pendingDeletedIds = {};
+const SYNC_COLLECTIONS = Object.keys(DEFAULT_DB);
+let lastSyncedSnapshots = {};
+let lastKnownMetaVersions = {};
+let driveBackupTimers = {};
+let driveBackupBuffers = {};
 let heartbeatTimer = null;
 let bgPollTimer = null;
+
 
 // Shop Cart State
 let shopCart = loadShopCart();
@@ -397,6 +408,116 @@ function setSyncIndicator(state, label) {
   }
 }
 
+function isFirebaseEnabled() {
+  return DB_MODE === 'firebase'
+    && Boolean(FIREBASE_DB_URL)
+    && !FIREBASE_DB_URL.includes('NAMA-PROYEK');
+}
+
+function sanitizeFbKey(rawKey) {
+  return String(rawKey || '').trim().replace(/[.$#\[\]\/]/g, '_');
+}
+
+function fbBuildUrl(path, silent = false) {
+  const cleanPath = String(path || '').replace(/^\/+/, '');
+  const base = `${FIREBASE_DB_URL}/${cleanPath}.json`;
+  const params = [];
+  if (FIREBASE_AUTH_TOKEN) params.push(`auth=${encodeURIComponent(FIREBASE_AUTH_TOKEN)}`);
+  if (silent) params.push('print=silent');
+  return params.length ? `${base}?${params.join('&')}` : base;
+}
+
+function firebaseNodeToArray(node) {
+  if (!node) return [];
+  if (Array.isArray(node)) {
+    return node.filter(item => item && typeof item === 'object');
+  }
+  if (typeof node === 'object') {
+    return Object.keys(node)
+      .map(k => node[k])
+      .filter(item => item && typeof item === 'object');
+  }
+  return [];
+}
+
+// Mirror fire-and-forget ke Code.gs (hanya dipakai bila DRIVE_BACKUP_MODE = 'instant' atau 'both')
+function scheduleInstantDriveBackup(collectionName, changedItems, deletedIds) {
+  if (!GAS_WEBAPP_URL || !navigator.onLine) return;
+  if (!driveBackupBuffers[collectionName]) {
+    driveBackupBuffers[collectionName] = { itemsMap: {}, deletedSet: new Set() };
+  }
+  const buf = driveBackupBuffers[collectionName];
+  if (collectionName === 'settings') {
+    buf.settingsObj = changedItems;
+  } else {
+    (deletedIds || []).forEach(d => {
+      const idStr = String(d || '').trim();
+      if (idStr) {
+        buf.deletedSet.add(idStr);
+        delete buf.itemsMap[idStr];
+      }
+    });
+    (changedItems || []).forEach(it => {
+      if (it && it.id) buf.itemsMap[String(it.id)] = it;
+    });
+  }
+
+  if (driveBackupTimers[collectionName]) clearTimeout(driveBackupTimers[collectionName]);
+  driveBackupTimers[collectionName] = setTimeout(() => {
+    const snap = driveBackupBuffers[collectionName];
+    delete driveBackupBuffers[collectionName];
+    delete driveBackupTimers[collectionName];
+    if (!snap) return;
+
+    const payloadItems = collectionName === 'settings'
+      ? (snap.settingsObj || DB.settings)
+      : Object.values(snap.itemsMap);
+
+    fetch(GAS_WEBAPP_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'saveCollection',
+        collection: collectionName,
+        items: payloadItems,
+        deletedIds: Array.from(snap.deletedSet)
+      })
+    }).catch(() => {});
+  }, 2000);
+}
+
+async function triggerManualDriveBackup() {
+  if (!requireAdmin()) return;
+  setSyncIndicator('syncing', 'Backup Drive...');
+  showMicroToast('Backup Drive', 'Memulai cadangan database Firebase ke Google Drive...');
+  try {
+    const res = await fetch(GAS_WEBAPP_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'backupFromFirebase' })
+    });
+    const json = await res.json();
+    if (json && json.status === 'ok') {
+      setSyncIndicator('synced', 'Aktif');
+      showMicroToast('Backup Berhasil', json.message || 'Database Firebase tersimpan di Google Drive.');
+    } else {
+      throw new Error((json && json.message) || 'Backup gagal');
+    }
+  } catch (err) {
+    setSyncIndicator('synced', 'Aktif');
+    showMicroToast('Backup Gagal', err.message || 'Gagal menghubungi Code.gs.');
+  }
+}
+
+function flushPendingCollections() {
+  if (pendingSyncCollections.size === 0) return;
+  const toFlush = Array.from(pendingSyncCollections);
+  pendingSyncCollections.clear();
+  setTimeout(() => {
+    toFlush.forEach(col => syncCollection(col));
+  }, 250);
+}
+
 async function syncCollection(collectionName, deletedIds = []) {
   saveLocalDB();
   if (Array.isArray(deletedIds) && deletedIds.length > 0) {
@@ -409,7 +530,7 @@ async function syncCollection(collectionName, deletedIds = []) {
     });
   }
 
-  // PENGAMAN ANTI-TIMPA: Blokir push ke server sebelum pullFromCloud() pertama selesai
+  // PENGAMAN ANTI-TIMPA: Tunggu pullFromCloud() pertama selesai sebelum mendorong data
   if (!hasInitialCloudSync) {
     pendingSyncCollections.add(collectionName);
     setSyncIndicator('syncing', 'Sinkron Awal...');
@@ -420,6 +541,109 @@ async function syncCollection(collectionName, deletedIds = []) {
   }
 
   const delToSend = pendingDeletedIds[collectionName] ? [...pendingDeletedIds[collectionName]] : [];
+
+  // ==================== JALUR UTAMA: FIREBASE RTDB ====================
+  if (isFirebaseEnabled()) {
+    setSyncIndicator('syncing', 'Sinkron...');
+    try {
+      let changedItemsForBackup = [];
+      let didWrite = false;
+
+      if (collectionName === 'settings') {
+        const serializedSettings = JSON.stringify(DB.settings || {});
+        if (lastSyncedSnapshots.settings === serializedSettings) {
+          setSyncIndicator('synced', 'Aktif');
+          return;
+        }
+        const res = await fetch(fbBuildUrl('settings', true), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: serializedSettings
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        lastSyncedSnapshots.settings = serializedSettings;
+        changedItemsForBackup = DB.settings;
+        didWrite = true;
+      } else {
+        const prevMap = lastSyncedSnapshots[collectionName] || {};
+        const patchPayload = {};
+        const sentSerialized = {};
+        const localArr = Array.isArray(DB[collectionName]) ? DB[collectionName] : [];
+
+        delToSend.forEach(d => {
+          const safeDelKey = sanitizeFbKey(d);
+          if (safeDelKey) patchPayload[safeDelKey] = null;
+        });
+
+        localArr.forEach((item, idx) => {
+          if (!item || typeof item !== 'object') return;
+          if (!item.id) item.id = `${collectionName}_${Date.now()}_${idx}`;
+          const safeKey = sanitizeFbKey(item.id);
+          const serialized = JSON.stringify(item);
+          if (prevMap[safeKey] !== serialized) {
+            patchPayload[safeKey] = item;
+            sentSerialized[safeKey] = serialized;
+            changedItemsForBackup.push(item);
+          }
+        });
+
+        if (Object.keys(patchPayload).length === 0) {
+          setSyncIndicator('synced', 'Aktif');
+          return;
+        }
+
+        const res = await fetch(fbBuildUrl(collectionName, true), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(patchPayload)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+
+        if (!lastSyncedSnapshots[collectionName]) lastSyncedSnapshots[collectionName] = {};
+        Object.keys(sentSerialized).forEach(k => {
+          lastSyncedSnapshots[collectionName][k] = sentSerialized[k];
+        });
+        delToSend.forEach(d => {
+          delete lastSyncedSnapshots[collectionName][sanitizeFbKey(d)];
+        });
+        didWrite = true;
+      }
+
+      if (pendingDeletedIds[collectionName]) {
+        const sentDelSet = new Set(delToSend.map(String));
+        pendingDeletedIds[collectionName] = pendingDeletedIds[collectionName].filter(id => !sentDelSet.has(String(id)));
+        if (pendingDeletedIds[collectionName].length === 0) delete pendingDeletedIds[collectionName];
+      }
+
+      if (didWrite) {
+        // Tandai timestamp perubahan agar perangkat lain tahu ada pembaruan (hemat kuota)
+        const metaRes = await fetch(fbBuildUrl('meta/versions', false), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ [collectionName]: { '.sv': 'timestamp' } })
+        });
+        if (metaRes.ok) {
+          const metaJson = await metaRes.json();
+          if (metaJson && metaJson[collectionName] !== undefined) {
+            lastKnownMetaVersions[collectionName] = metaJson[collectionName];
+          }
+        }
+
+        // Backup diam-diam tanpa await jika mode 'instant' atau 'both' diaktifkan
+        if (DRIVE_BACKUP_MODE === 'instant' || DRIVE_BACKUP_MODE === 'both') {
+          scheduleInstantDriveBackup(collectionName, changedItemsForBackup, delToSend);
+        }
+      }
+
+      setSyncIndicator('synced', 'Aktif');
+    } catch (err) {
+      pendingSyncCollections.add(collectionName);
+      setSyncIndicator('synced', 'Offline');
+    }
+    return;
+  }
+
+  // ==================== FALLBACK: GOOGLE APPS SCRIPT ====================
   setSyncIndicator('syncing', 'Sinkron...');
   try {
     const payload = {
@@ -446,92 +670,173 @@ async function syncCollection(collectionName, deletedIds = []) {
   }
 }
 
-async function pullFromCloud(silent = true) {
+async function pullFromCloud(silent = true, forceFull = false) {
   if (isSyncing) return;
   isSyncing = true;
   if (!silent) setSyncIndicator('syncing', 'Memuat...');
+  let statusLabel = hasInitialCloudSync ? 'Aktif' : 'Menunggu Server';
+
   try {
-    const res = await fetch(GAS_WEBAPP_URL + '?action=syncAll&t=' + Date.now());
-    const json = await res.json();
-    if (json && json.status === 'ok' && json.data) {
-      const cloud = json.data;
-      if (Array.isArray(cloud.posts)) cloud.posts = sortNewestFirst(cloud.posts);
-      if (Array.isArray(cloud.stories)) cloud.stories = sortNewestFirst(cloud.stories);
-      detectBackgroundUpdates(cloud);
+    const cloud = {};
+    let fetchedCols = [];
 
-      Object.keys(DEFAULT_DB).forEach(key => {
-        if (cloud[key] !== undefined) {
-          if (key === 'settings' && Object.keys(cloud.settings || {}).length > 0) {
-            if (pendingSyncCollections.has('settings')) {
-              DB.settings = { ...DEFAULT_DB.settings, ...cloud.settings, ...DB.settings };
-            } else {
-              DB.settings = { ...DEFAULT_DB.settings, ...cloud.settings };
-            }
-          } else if (Array.isArray(cloud[key])) {
-            const deletedSet = new Set((pendingDeletedIds[key] || []).map(String));
-            if (pendingSyncCollections.has(key)) {
-              const mergedMap = new Map();
-              cloud[key].forEach(item => {
-                if (item && item.id && !deletedSet.has(String(item.id))) {
-                  mergedMap.set(String(item.id), item);
-                }
-              });
-              (DB[key] || []).forEach(localItem => {
-                if (localItem && localItem.id && !deletedSet.has(String(localItem.id))) {
-                  mergedMap.set(String(localItem.id), localItem);
-                }
-              });
-              if (mergedMap.size > 0 || cloud[key].length > 0) {
-                DB[key] = Array.from(mergedMap.values());
-              }
-            } else if (cloud[key].length > 0) {
-              DB[key] = cloud[key].filter(item => !item || !item.id || !deletedSet.has(String(item.id)));
-            }
-          }
+    // ==================== JALUR UTAMA: FIREBASE RTDB ====================
+    if (isFirebaseEnabled()) {
+      const metaRes = await fetch(fbBuildUrl('meta/versions', false));
+      if (!metaRes.ok) throw new Error('Firebase meta HTTP ' + metaRes.status);
+      const metaVersions = await metaRes.json();
+
+      if (!hasInitialCloudSync || forceFull) {
+        const fullRes = await fetch(fbBuildUrl('', false));
+        if (!fullRes.ok) throw new Error('Firebase root HTTP ' + fullRes.status);
+        const fullJson = await fullRes.json();
+
+        if (!fullJson || typeof fullJson !== 'object') {
+          hasInitialCloudSync = true;
+          lastSyncedSnapshots = {};
+          statusLabel = 'Firebase Kosong';
+          flushPendingCollections();
+          return;
         }
-      });
 
-      DB.posts = sortNewestFirst(DB.posts || []);
-      DB.stories = sortNewestFirst(DB.stories || []);
-
-      if (!DB.users.some(u => u.username === 'admin')) {
-        DB.users.unshift(DEFAULT_DB.users[0]);
-      }
-      hasInitialCloudSync = true;
-      saveLocalDB();
-      applyDynamicBranding();
-
-      if (currentUser) {
-        const refreshedUser = DB.users.find(u => u.id === currentUser.id);
-        if (refreshedUser) {
-          if (refreshedUser.role !== 'admin' && (refreshedUser.accountStatus === 'pending' || refreshedUser.accountStatus === 'rejected')) {
-            logoutUser();
-            return;
+        SYNC_COLLECTIONS.forEach(key => {
+          if (fullJson[key] !== undefined && fullJson[key] !== null) {
+            cloud[key] = key === 'settings' ? fullJson[key] : firebaseNodeToArray(fullJson[key]);
+            fetchedCols.push(key);
+          } else if (metaVersions && metaVersions[key] !== undefined) {
+            cloud[key] = key === 'settings' ? {} : [];
+            fetchedCols.push(key);
           }
-          saveSession(refreshedUser);
+        });
+
+        if (metaVersions && typeof metaVersions === 'object') {
+          lastKnownMetaVersions = { ...metaVersions };
         }
-        renderProfileBanner();
-        if (!silent) renderActiveTab(false);
       } else {
-        renderLandingPage();
-      }
+        // Polling latar belakang hemat bandwidth: hanya tarik koleksi yang timestamp-nya berubah
+        if (!metaVersions || typeof metaVersions !== 'object') {
+          statusLabel = 'Aktif';
+          flushPendingCollections();
+          return;
+        }
 
-      if (pendingSyncCollections.size > 0) {
-        const toFlush = Array.from(pendingSyncCollections);
-        pendingSyncCollections.clear();
-        setTimeout(() => {
-          toFlush.forEach(col => syncCollection(col));
-        }, 250);
+        const changedCols = Object.keys(metaVersions).filter(col =>
+          SYNC_COLLECTIONS.includes(col) &&
+          Number(metaVersions[col]) !== Number(lastKnownMetaVersions[col] || 0)
+        );
+
+        if (changedCols.length === 0) {
+          statusLabel = 'Aktif';
+          flushPendingCollections();
+          return;
+        }
+
+        await Promise.all(changedCols.map(async (col) => {
+          const cRes = await fetch(fbBuildUrl(col, false));
+          if (!cRes.ok) return;
+          const cData = await cRes.json();
+          cloud[col] = col === 'settings'
+            ? (cData && typeof cData === 'object' ? cData : {})
+            : firebaseNodeToArray(cData);
+          fetchedCols.push(col);
+          lastKnownMetaVersions[col] = metaVersions[col];
+        }));
+
+        if (fetchedCols.length === 0) {
+          statusLabel = 'Aktif';
+          flushPendingCollections();
+          return;
+        }
       }
+    } else {
+      // ==================== FALLBACK: GOOGLE APPS SCRIPT ====================
+      const res = await fetch(GAS_WEBAPP_URL + '?action=syncAll&t=' + Date.now());
+      const json = await res.json();
+      if (!json || json.status !== 'ok' || !json.data) return;
+      Object.assign(cloud, json.data);
+      fetchedCols = Object.keys(DEFAULT_DB).filter(k => cloud[k] !== undefined);
     }
+
+    if (Array.isArray(cloud.posts)) cloud.posts = sortNewestFirst(cloud.posts);
+    if (Array.isArray(cloud.stories)) cloud.stories = sortNewestFirst(cloud.stories);
+    detectBackgroundUpdates(cloud);
+
+    fetchedCols.forEach(key => {
+      if (key === 'settings') {
+        lastSyncedSnapshots.settings = JSON.stringify(cloud.settings || {});
+        if (Object.keys(cloud.settings || {}).length > 0) {
+          if (pendingSyncCollections.has('settings')) {
+            DB.settings = { ...DEFAULT_DB.settings, ...cloud.settings, ...DB.settings };
+          } else {
+            DB.settings = { ...DEFAULT_DB.settings, ...cloud.settings };
+          }
+        }
+      } else if (Array.isArray(cloud[key])) {
+        const snapMap = {};
+        cloud[key].forEach(item => {
+          if (item && item.id) snapMap[sanitizeFbKey(item.id)] = JSON.stringify(item);
+        });
+        lastSyncedSnapshots[key] = snapMap;
+
+        const deletedSet = new Set((pendingDeletedIds[key] || []).map(String));
+        if (pendingSyncCollections.has(key)) {
+          const mergedMap = new Map();
+          cloud[key].forEach(item => {
+            if (item && item.id && !deletedSet.has(String(item.id))) {
+              mergedMap.set(String(item.id), item);
+            }
+          });
+          (DB[key] || []).forEach(localItem => {
+            if (localItem && localItem.id && !deletedSet.has(String(localItem.id))) {
+              mergedMap.set(String(localItem.id), localItem);
+            }
+          });
+          if (mergedMap.size > 0 || cloud[key].length > 0) {
+            DB[key] = Array.from(mergedMap.values());
+          }
+        } else if (cloud[key].length > 0 || (isFirebaseEnabled() && lastKnownMetaVersions[key] !== undefined)) {
+          DB[key] = cloud[key].filter(item => !item || !item.id || !deletedSet.has(String(item.id)));
+        }
+      }
+    });
+
+    DB.posts = sortNewestFirst(DB.posts || []);
+    DB.stories = sortNewestFirst(DB.stories || []);
+
+    if (!DB.users.some(u => u.username === 'admin')) {
+      DB.users.unshift(DEFAULT_DB.users[0]);
+    }
+    hasInitialCloudSync = true;
+    statusLabel = 'Aktif';
+    saveLocalDB();
+    applyDynamicBranding();
+
+    if (currentUser) {
+      const refreshedUser = DB.users.find(u => u.id === currentUser.id);
+      if (refreshedUser) {
+        if (refreshedUser.role !== 'admin' && (refreshedUser.accountStatus === 'pending' || refreshedUser.accountStatus === 'rejected')) {
+          logoutUser();
+          return;
+        }
+        saveSession(refreshedUser);
+      }
+      renderProfileBanner();
+      if (!silent) renderActiveTab(false);
+    } else {
+      renderLandingPage();
+    }
+
+    flushPendingCollections();
   } catch (e) {
+    statusLabel = hasInitialCloudSync ? 'Offline' : 'Menunggu Server';
   } finally {
     isSyncing = false;
-    setSyncIndicator('synced', hasInitialCloudSync ? 'Aktif' : 'Menunggu Server');
+    setSyncIndicator('synced', statusLabel);
   }
 }
+
 function manualForceSync() {
-  pullFromCloud(false);
+  pullFromCloud(false, true);
   pushAppNotification('Sinkronisasi', 'Data diperbarui dari server.', 'sync');
 }
 
@@ -4586,17 +4891,26 @@ function startNativeMeetSignaling(roomId) {
     time: Date.now()
   });
 
-  if (nativeMeetState.pollTimer) clearInterval(nativeMeetState.pollTimer);
+    if (nativeMeetState.pollTimer) clearInterval(nativeMeetState.pollTimer);
+  const pollMs = isFirebaseEnabled() ? 2000 : 3500;
   nativeMeetState.pollTimer = setInterval(async () => {
     if (!nativeMeetState.activeRoomId) return;
     try {
-      const res = await fetch(`${GAS_WEBAPP_URL}?action=getMeetSignals&roomId=${encodeURIComponent(roomId)}&t=${Date.now()}`);
-      const json = await res.json();
-      if (json && json.status === 'ok' && Array.isArray(json.signals)) {
-        json.signals.forEach(s => handleIncomingMeetSignal(s));
+      if (isFirebaseEnabled()) {
+        const res = await fetch(fbBuildUrl(`meet_signals/${sanitizeFbKey(roomId)}`, false));
+        if (!res.ok) return;
+        const data = await res.json();
+        const signals = firebaseNodeToArray(data).filter(s => (Date.now() - Number(s.time || 0)) < 120000);
+        signals.forEach(s => handleIncomingMeetSignal(s));
+      } else {
+        const res = await fetch(`${GAS_WEBAPP_URL}?action=getMeetSignals&roomId=${encodeURIComponent(roomId)}&t=${Date.now()}`);
+        const json = await res.json();
+        if (json && json.status === 'ok' && Array.isArray(json.signals)) {
+          json.signals.forEach(s => handleIncomingMeetSignal(s));
+        }
       }
     } catch (e) {}
-  }, 3500);
+  }, pollMs);
 }
 
 async function sendMeetSignal(sig) {
@@ -4604,13 +4918,22 @@ async function sendMeetSignal(sig) {
     try { nativeMeetState.broadcastChan.postMessage(sig); } catch (e) {}
   }
   try {
-    await fetch(GAS_WEBAPP_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'pushMeetSignal', signal: sig })
-    });
+    if (isFirebaseEnabled()) {
+      await fetch(fbBuildUrl(`meet_signals/${sanitizeFbKey(sig.roomId)}/${sanitizeFbKey(sig.id)}`, true), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sig)
+      });
+    } else {
+      await fetch(GAS_WEBAPP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'pushMeetSignal', signal: sig })
+      });
+    }
   } catch (e) {}
 }
+
 
 function createPeerConnectionForUser(peerId, peerName) {
   if (nativeMeetState.peers[peerId] && nativeMeetState.peers[peerId].pc) {
@@ -4770,10 +5093,15 @@ function renderAdminSettingsTab() {
     <div class="card-box">
       <h3 style="font-size:1.12rem;margin-bottom:14px;">Identitas Lembaga & Koneksi Database</h3>
       
-      <div style="background:var(--primary-soft);padding:10px 12px;border-radius:12px;font-size:0.78rem;margin-bottom:14px;">
-        <strong>Endpoint Database Aktif (dari <code>db-config.js</code>):</strong><br/>
-        <span style="word-break:break-all;color:var(--primary);">${escapeHtml(GAS_WEBAPP_URL)}</span>
+           <div style="background:var(--primary-soft);padding:10px 12px;border-radius:12px;font-size:0.78rem;margin-bottom:14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+        <div style="min-width:0;flex:1;">
+          <strong>Database Utama:</strong> ${isFirebaseEnabled() ? 'Firebase Realtime Database (Cepat)' : 'Google Apps Script (Fallback)'}<br/>
+          <span style="word-break:break-all;color:var(--primary);">${escapeHtml(isFirebaseEnabled() ? FIREBASE_DB_URL : GAS_WEBAPP_URL)}</span><br/>
+          <strong>Backup Google Drive:</strong> Mode <code>${escapeHtml(DRIVE_BACKUP_MODE)}</code>
+        </div>
+        ${isFirebaseEnabled() ? `<button type="button" class="btn btn-accent btn-sm" onclick="triggerManualDriveBackup()">☁️ Backup ke Drive Sekarang</button>` : ''}
       </div>
+
 
       <form onsubmit="saveAdminInstitutionSettings(event)">
         <div class="grid-2">
@@ -6081,6 +6409,13 @@ function extractYouTubeId(url) {
   const m = url.match(reg);
   return m ? m[1] : '';
 }
+window.addEventListener('online', () => {
+  if (pendingSyncCollections.size > 0) {
+    flushPendingCollections();
+  } else {
+    pullFromCloud(true);
+  }
+});
 
 window.addEventListener('DOMContentLoaded', () => {
   if ('serviceWorker' in navigator) {
