@@ -32,7 +32,13 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET' || req.url.includes('script.google.com') || req.url.includes('generativelanguage.googleapis.com')) {
+  if (
+    req.method !== 'GET' ||
+    req.url.includes('script.google.com') ||
+    req.url.includes('generativelanguage.googleapis.com') ||
+    req.url.includes('firebaseio.com') ||
+    req.url.includes('firebasedatabase.app')
+  ) {
     return;
   }
 
