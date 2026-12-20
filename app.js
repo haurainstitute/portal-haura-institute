@@ -486,10 +486,139 @@ function scheduleInstantDriveBackup(collectionName, changedItems, deletedIds) {
   }, 2000);
 }
 
+const DRIVE_PULL_LOG_KEY = 'haura_drive_pull_log';
+const DRIVE_BACKUP_LOG_KEY = 'haura_drive_backup_log';
+let isDriveActionBusy = false;
+
+function readDriveActionLog(storageKey) {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveDriveActionLog(storageKey, message, details = '') {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify({
+      message: String(message || ''),
+      details: String(details || ''),
+      at: new Date().toLocaleString('id-ID')
+    }));
+  } catch (e) {}
+}
+
+function setDriveButtonsDisabled(disabled) {
+  ['btnPullDriveSafe', 'btnBackupToDrive', 'btnPullDriveOverwrite'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.disabled = disabled;
+      el.style.opacity = disabled ? '0.6' : '1';
+      el.style.pointerEvents = disabled ? 'none' : 'auto';
+    }
+  });
+}
+
+function renderDriveSyncLogHtml() {
+  const pullLog = readDriveActionLog(DRIVE_PULL_LOG_KEY);
+  const backupLog = readDriveActionLog(DRIVE_BACKUP_LOG_KEY);
+  const pullText = pullLog
+    ? `${escapeHtml(pullLog.message)}${pullLog.details ? `<div style="margin-top:3px;opacity:0.85;word-break:break-word;">${escapeHtml(pullLog.details)}</div>` : ''}`
+    : 'Belum pernah ditarik dari perangkat ini.';
+  const backupText = backupLog ? escapeHtml(backupLog.message) : 'Belum ada backup manual dari perangkat ini.';
+
+  return `
+    <div style="margin-top:10px;padding:9px 11px;border-radius:10px;background:rgba(255,255,255,0.72);border:1px solid rgba(15,23,42,0.08);font-size:0.74rem;line-height:1.45;">
+      <div><strong>Riwayat Tarik (Drive → Firebase):</strong> ${pullText}</div>
+      <div style="margin-top:4px;"><strong>Riwayat Backup (Firebase → Drive):</strong> ${backupText}</div>
+    </div>
+  `;
+}
+
+async function triggerPullDriveToFirebase(onlyMissing = true) {
+  if (!requireAdmin() || isDriveActionBusy) return;
+  if (!isFirebaseEnabled()) {
+    showMicroToast('Belum Aktif', 'Isi FIREBASE_DB_URL di db-config.js terlebih dahulu.');
+    return;
+  }
+
+  if (onlyMissing) {
+    const ok = confirm(
+      'Tarik data lama dari Google Drive & Sheets ke Firebase?\n\n' +
+      '• Aman: hanya data yang BELUM ADA di Firebase yang ditambahkan.\n' +
+      '• Data di Google Drive tetap utuh dan tidak dihapus.\n' +
+      '• Data terbaru di Firebase tidak akan ditimpa.'
+    );
+    if (!ok) return;
+  } else {
+    const ok = confirm(
+      'PERINGATAN: Pulihkan Penuh akan MENIMPA isi Firebase dengan arsip Google Drive & Sheets!\n\n' +
+      'Lanjutkan hanya jika Anda yakin ingin mengembalikan seluruh database ke versi Drive.'
+    );
+    if (!ok) return;
+    const verifyText = prompt('Ketik PULIHKAN (huruf kapital) untuk konfirmasi:');
+    if (verifyText !== 'PULIHKAN') {
+      showMicroToast('Dibatalkan', 'Pemulihan penuh dibatalkan.');
+      return;
+    }
+  }
+
+  isDriveActionBusy = true;
+  setDriveButtonsDisabled(true);
+  setSyncIndicator('syncing', onlyMissing ? 'Tarik Drive...' : 'Pulihkan...');
+  const logEl = document.getElementById('driveSyncStatusLog');
+  if (logEl) {
+    logEl.innerHTML = `<div style="margin-top:10px;padding:9px 11px;border-radius:10px;background:rgba(255,255,255,0.72);font-size:0.74rem;">⏳ Sedang memproses data dari Google Drive ke Firebase, mohon tunggu...</div>`;
+  }
+
+  try {
+    const res = await fetch(GAS_WEBAPP_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'migrateDriveToFirebase',
+        onlyMissing: Boolean(onlyMissing)
+      })
+    });
+    const json = await res.json();
+    if (json && json.status === 'ok') {
+      const detailStr = Array.isArray(json.summary) ? json.summary.join(' • ') : '';
+      saveDriveActionLog(DRIVE_PULL_LOG_KEY, json.message || 'Tarik data berhasil.', detailStr);
+      showMicroToast('Tarik Data Berhasil', json.message || 'Data Drive berhasil masuk ke Firebase.');
+      await pullFromCloud(false, true);
+      if (logEl) logEl.innerHTML = renderDriveSyncLogHtml();
+    } else {
+      throw new Error((json && json.message) || 'Gagal menarik data dari Google Drive.');
+    }
+  } catch (err) {
+    showMicroToast('Tarik Data Gagal', err.message || 'Gagal menghubungi Code.gs.');
+    if (logEl) {
+      logEl.innerHTML = `
+        <div style="margin-top:10px;padding:9px 11px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:0.74rem;">
+          Gagal: ${escapeHtml(err.message || 'Tidak dapat terhubung ke Code.gs')}
+        </div>
+      ` + renderDriveSyncLogHtml();
+    }
+  } finally {
+    isDriveActionBusy = false;
+    setDriveButtonsDisabled(false);
+    setSyncIndicator('synced', 'Aktif');
+  }
+}
+
 async function triggerManualDriveBackup() {
-  if (!requireAdmin()) return;
+  if (!requireAdmin() || isDriveActionBusy) return;
+  isDriveActionBusy = true;
+  setDriveButtonsDisabled(true);
   setSyncIndicator('syncing', 'Backup Drive...');
   showMicroToast('Backup Drive', 'Memulai cadangan database Firebase ke Google Drive...');
+
+  const logEl = document.getElementById('driveSyncStatusLog');
+  if (logEl) {
+    logEl.innerHTML = `<div style="margin-top:10px;padding:9px 11px;border-radius:10px;background:rgba(255,255,255,0.72);font-size:0.74rem;">⏳ Sedang mencadangkan data Firebase ke Google Drive...</div>`;
+  }
+
   try {
     const res = await fetch(GAS_WEBAPP_URL, {
       method: 'POST',
@@ -498,14 +627,25 @@ async function triggerManualDriveBackup() {
     });
     const json = await res.json();
     if (json && json.status === 'ok') {
-      setSyncIndicator('synced', 'Aktif');
+      saveDriveActionLog(DRIVE_BACKUP_LOG_KEY, json.message || 'Backup berhasil.');
       showMicroToast('Backup Berhasil', json.message || 'Database Firebase tersimpan di Google Drive.');
+      if (logEl) logEl.innerHTML = renderDriveSyncLogHtml();
     } else {
       throw new Error((json && json.message) || 'Backup gagal');
     }
   } catch (err) {
-    setSyncIndicator('synced', 'Aktif');
     showMicroToast('Backup Gagal', err.message || 'Gagal menghubungi Code.gs.');
+    if (logEl) {
+      logEl.innerHTML = `
+        <div style="margin-top:10px;padding:9px 11px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:0.74rem;">
+          Gagal: ${escapeHtml(err.message || 'Tidak dapat terhubung ke Code.gs')}
+        </div>
+      ` + renderDriveSyncLogHtml();
+    }
+  } finally {
+    isDriveActionBusy = false;
+    setDriveButtonsDisabled(false);
+    setSyncIndicator('synced', 'Aktif');
   }
 }
 
