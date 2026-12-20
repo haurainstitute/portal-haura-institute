@@ -5233,14 +5233,44 @@ function renderAdminSettingsTab() {
     <div class="card-box">
       <h3 style="font-size:1.12rem;margin-bottom:14px;">Identitas Lembaga & Koneksi Database</h3>
       
-           <div style="background:var(--primary-soft);padding:10px 12px;border-radius:12px;font-size:0.78rem;margin-bottom:14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
-        <div style="min-width:0;flex:1;">
-          <strong>Database Utama:</strong> ${isFirebaseEnabled() ? 'Firebase Realtime Database (Cepat)' : 'Google Apps Script (Fallback)'}<br/>
-          <span style="word-break:break-all;color:var(--primary);">${escapeHtml(isFirebaseEnabled() ? FIREBASE_DB_URL : GAS_WEBAPP_URL)}</span><br/>
-          <strong>Backup Google Drive:</strong> Mode <code>${escapeHtml(DRIVE_BACKUP_MODE)}</code>
+                <div style="background:var(--primary-soft);border:1px solid rgba(15,23,42,0.08);padding:14px;border-radius:14px;font-size:0.78rem;margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <div style="min-width:0;flex:1;">
+            <strong style="font-size:0.84rem;">Pusat Sinkronisasi Firebase ↔ Google Drive</strong><br/>
+            <span style="color:var(--primary);word-break:break-all;">${escapeHtml(isFirebaseEnabled() ? FIREBASE_DB_URL : GAS_WEBAPP_URL)}</span>
+          </div>
+          <span style="padding:3px 9px;border-radius:999px;font-size:0.7rem;font-weight:700;background:${isFirebaseEnabled() ? '#dcfce7' : '#fef3c7'};color:${isFirebaseEnabled() ? '#166534' : '#92400e'};">
+            ${isFirebaseEnabled() ? 'Firebase Aktif' : 'Fallback GAS'}
+          </span>
         </div>
-        ${isFirebaseEnabled() ? `<button type="button" class="btn btn-accent btn-sm" onclick="triggerManualDriveBackup()">☁️ Backup ke Drive Sekarang</button>` : ''}
+
+        <div style="opacity:0.85;margin-bottom:10px;">
+          Mode backup otomatis Drive: <code>${escapeHtml(DRIVE_BACKUP_MODE)}</code>
+        </div>
+
+        ${isFirebaseEnabled() ? `
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:8px;">
+            <button id="btnPullDriveSafe" type="button" class="btn btn-sm" style="background:var(--primary);color:#fff;width:100%;justify-content:center;" onclick="triggerPullDriveToFirebase(true)">
+              📥 Tarik Drive → Firebase
+            </button>
+            <button id="btnBackupToDrive" type="button" class="btn btn-accent btn-sm" style="width:100%;justify-content:center;" onclick="triggerManualDriveBackup()">
+              ☁️ Backup Firebase → Drive
+            </button>
+          </div>
+          <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:0.72rem;opacity:0.8;">Data lama di Drive tetap aman & hanya ditarik yang belum ada.</span>
+            <button id="btnPullDriveOverwrite" type="button" class="btn btn-sm" style="background:#fff;color:#b91c1c;border:1px solid #fca5a5;font-size:0.72rem;padding:4px 10px;" onclick="triggerPullDriveToFirebase(false)">
+              ↻ Pulihkan Penuh (Timpa)
+            </button>
+          </div>
+          <div id="driveSyncStatusLog">${renderDriveSyncLogHtml()}</div>
+        ` : `
+          <div style="padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.7);font-size:0.74rem;">
+            Isi <code>FIREBASE_DB_URL</code> di <code>db-config.js</code> untuk mengaktifkan tombol migrasi & backup Firebase.
+          </div>
+        `}
       </div>
+
 
 
       <form onsubmit="saveAdminInstitutionSettings(event)">
