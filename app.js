@@ -4128,7 +4128,11 @@ function renderExamTab() {
   }
 
   const trn = DB.trainings.find(t => t.id === currentUser.trainingId) || DB.trainings[0];
-  const questions = (DB.exams || []).filter(q => q.trainingId === (trn ? trn.id : ''));
+ const questions = (DB.exams || []).filter(q =>
+  q.trainingId === (trn ? trn.id : '') &&
+  (window.hauraCanAccessExam ? window.hauraCanAccessExam(q, currentUser) : true)
+);
+
   const myResults = (DB.exam_results || []).filter(r => r.userId === currentUser.id);
 
   return `
