@@ -4170,8 +4170,12 @@ function renderExamTab() {
 function submitExamAnswers(e, trainingId) {
   e.preventDefault();
   const trn = DB.trainings.find(t => t.id === trainingId);
-  const questions = (DB.exams || []).filter(q => q.trainingId === trainingId);
-  let correct = 0;
+  const questions = (DB.exams || []).filter(q =>
+  q.trainingId === trainingId &&
+  (window.hauraCanAccessExam ? window.hauraCanAccessExam(q, currentUser) : true)
+);
+
+   let correct = 0;
   questions.forEach(q => {
     const picked = document.querySelector(`input[name="ans_${q.id}"]:checked`);
     if (picked && Number(picked.value) === Number(q.answerIndex)) {
