@@ -1,0 +1,10 @@
+{
+  "appId": "id.haurainstitute.portal",
+  "appName": "Haura Institute",
+  "webDir": "www",
+  "server": {
+    "url": "https://haurainstitute.github.io/portal-haura-institute/",
+    "cleartext": false,
+    "androidScheme": "https"
+  }
+}
