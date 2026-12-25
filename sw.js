@@ -40,7 +40,7 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
-const CACHE_NAME = 'haura-institute-pwa-v2.9.0';
+const CACHE_NAME = 'haura-institute-pwa-v2.9.1';
 const CORE_ASSETS = [
   './',
   './index.html',
