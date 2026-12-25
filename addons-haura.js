@@ -1068,3 +1068,13 @@
     hiInit();
   }
 })();
+if (typeof window.enableBiometricLogin !== 'function') {
+  window.enableBiometricLogin = function () {
+    if (typeof showMicroToast === 'function') {
+      showMicroToast('Biometrik', 'Fitur login sidik jari belum diaktifkan pada build ini.');
+    } else {
+      alert('Fitur login sidik jari belum diaktifkan pada build ini.');
+    }
+  };
+}
+
