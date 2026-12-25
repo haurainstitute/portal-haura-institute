@@ -7,13 +7,19 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title id="doc-title">Haura Institute</title>
+  <meta property="og:title" content="Haura Institute — Portal Pelatihan & Sertifikasi Klinis" />
+  <meta property="og:description" content="Pelatihan praktik klinis, evaluasi terpadu, dan sertifikat terverifikasi QR." />
+  <meta property="og:image" content="https://USERNAME.github.io/REPO/assets/share-banner.jpg" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230f4c81'/%3E%3Ctext x='64' y='80' font-family='sans-serif' font-size='54' font-weight='bold' fill='white' text-anchor='middle'%3EHI%3C/text%3E%3C/svg%3E" />
   <link id="dynamic-apple-icon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230f4c81'/%3E%3Ctext x='64' y='80' font-family='sans-serif' font-size='54' font-weight='bold' fill='white' text-anchor='middle'%3EHI%3C/text%3E%3C/svg%3E" />
   <link id="dynamic-manifest" rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2.9.0" />
+
   <style id="dynamic-print-page-style"></style>
 </head>
 <body>
@@ -155,15 +161,17 @@
           </div>
         </div>
 
-        <div id="avatar-popover" class="avatar-popover-menu hidden">
+              <div id="avatar-popover" class="avatar-popover-menu hidden">
           <button class="popover-item" onclick="openProfilePhotoPreview()">Lihat Foto Profil</button>
           <button class="popover-item" onclick="openEditPhotoBannerModal()">Ubah Foto & Sampul</button>
           <button class="popover-item" onclick="backupUserDataToPDF()">Unduh Arsip PDF</button>
           <button class="popover-item" onclick="openEditBiodataModal()">Edit Biodata</button>
+          <button class="popover-item" onclick="enableBiometricLogin()">Aktifkan Sidik Jari</button>
           <button class="popover-item" onclick="openThemeModal()">Tema Tampilan</button>
           <hr style="border:none;border-top:1px solid var(--border-subtle);margin:6px 0;" />
           <button class="popover-item danger" onclick="logoutUser()">Keluar</button>
         </div>
+
       </section>
 
       <div id="tab-content-mount"></div>
@@ -223,11 +231,29 @@
   <!-- Print Area -->
   <div id="print-area" class="hidden"></div>
 
+  <!-- Overlay Animasi Validasi Login / Sidik Jari -->
+  <div id="loginValidOverlay" class="valid-overlay" hidden>
+    <div class="valid-card">
+      <div class="valid-avatar-wrap">
+        <img id="validUserPhoto" alt="Foto Peserta" />
+        <div id="validUserInitial" class="valid-initial"></div>
+        <svg class="valid-check" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="24" fill="none" stroke="#10b981" stroke-width="3.5" />
+          <path fill="none" stroke="#10b981" stroke-width="4" stroke-linecap="round"
+                stroke-linejoin="round" d="M14 27l8 8 16-16" />
+        </svg>
+      </div>
+      <h3>Identitas Valid</h3>
+      <p id="validUserName"></p>
+      <small id="validUserMeta"></small>
+    </div>
+  </div>
+
   <!-- Configuration, Clinical Knowledge Engine & Core Application -->
-  <script src="db-config.js"></script>
-  <script src="anamnesis-data.js"></script>
-  <script src="app.js"></script>
-<script src="addons-haura.js"></script>
+  <script src="db-config.js?v=2.9.0"></script>
+  <script src="anamnesis-data.js?v=2.9.0"></script>
+  <script src="app.js?v=2.9.0"></script>
+  <script src="addons-haura.js?v=2.9.0"></script>
 
 </body>
 </html>
