@@ -1473,7 +1473,234 @@ function openVerifyModal(prefillCode = '') {
 // ==========================================================================
 // 6. AUTHENTICATION
 // ==========================================================================
+// ==========================================================================
+// 6. AUTHENTICATION + BIOMETRIK (WEBAUTHN LOKAL PERANGKAT)
+// ==========================================================================
+const BIOMETRIC_KEY = 'haura_institute_biometric_v1';
+
+function bioBufToB64Url(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let bin = '';
+  for (let i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function bioB64UrlToBuf(b64url) {
+  const b64 = String(b64url).replace(/-/g, '+').replace(/_/g, '/');
+  const pad = '='.repeat((4 - (b64.length % 4)) % 4);
+  const bin = atob(b64 + pad);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+
+function getSavedBiometric() {
+  try {
+    const raw = localStorage.getItem(BIOMETRIC_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function showLoginValidOverlay(userObj, onDone) {
+  const ov = document.getElementById('loginValidOverlay');
+  if (!ov) {
+    if (typeof onDone === 'function') onDone();
+    return;
+  }
+  const photoEl = document.getElementById('validUserPhoto');
+  const initEl = document.getElementById('validUserInitial');
+  const nameEl = document.getElementById('validUserName');
+  const metaEl = document.getElementById('validUserMeta');
+
+  const init = (userObj.fullName || 'P')
+    .split(' ')
+    .filter(Boolean)
+    .map(w => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
+  if (photoEl && initEl) {
+    if (userObj.photoUrl) {
+      photoEl.src = userObj.photoUrl;
+      photoEl.style.display = 'block';
+      initEl.style.display = 'none';
+    } else {
+      photoEl.style.display = 'none';
+      initEl.textContent = init;
+      initEl.style.display = 'flex';
+    }
+  }
+  if (nameEl) nameEl.textContent = userObj.fullName || '';
+  if (metaEl) metaEl.textContent = `${userObj.regNumber || userObj.id} • ${userObj.angkatan || 'Peserta'}`;
+
+  ov.hidden = false;
+  setTimeout(() => {
+    ov.hidden = true;
+    if (typeof onDone === 'function') onDone();
+  }, 1100);
+}
+
+window.enableBiometricLogin = async function () {
+  const pop = document.getElementById('avatar-popover');
+  if (pop) pop.classList.add('hidden');
+
+  if (!currentUser) {
+    showMicroToast('Biometrik', 'Silakan masuk ke akun terlebih dahulu.');
+    return;
+  }
+  if (!window.isSecureContext || !window.PublicKeyCredential || !navigator.credentials) {
+    showMicroToast('Biometrik Tidak Didukung', 'Gunakan HTTPS (GitHub Pages) di browser yang mendukung WebAuthn.');
+    return;
+  }
+
+  let available = false;
+  try {
+    available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+  } catch (e) {}
+
+  if (!available) {
+    showMicroToast('Sensor Tidak Tersedia', 'Perangkat/browser ini belum mengaktifkan sidik jari atau Windows Hello.');
+    return;
+  }
+
+  const existing = getSavedBiometric();
+  if (existing && existing.userId === currentUser.id) {
+    if (!confirm('Sidik jari sudah aktif di perangkat ini. Daftar ulang sidik jari?')) return;
+  }
+
+  try {
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const userIdBytes = new TextEncoder().encode(String(currentUser.id));
+
+    const publicKey = {
+      challenge,
+      rp: {
+        name: (DB.settings && DB.settings.appName) || 'Haura Institute',
+        ...(window.location.hostname ? { id: window.location.hostname } : {})
+      },
+      user: {
+        id: userIdBytes,
+        name: currentUser.username || currentUser.phone || String(currentUser.id),
+        displayName: currentUser.fullName || 'Peserta'
+      },
+      pubKeyCredParams: [
+        { type: 'public-key', alg: -7 },   // ES256 (Android / iOS)
+        { type: 'public-key', alg: -257 }  // RS256 (Windows Hello / desktop)
+      ],
+      authenticatorSelection: {
+        authenticatorAttachment: 'platform',
+        userVerification: 'required',
+        residentKey: 'preferred'
+      },
+      timeout: 60000,
+      attestation: 'none'
+    };
+
+    const cred = await navigator.credentials.create({ publicKey });
+    if (!cred || !cred.rawId) throw new Error('Kredensial kosong.');
+
+    localStorage.setItem(BIOMETRIC_KEY, JSON.stringify({
+      credentialId: bioBufToB64Url(cred.rawId),
+      userId: currentUser.id,
+      fullName: currentUser.fullName,
+      regNumber: currentUser.regNumber || '',
+      angkatan: currentUser.angkatan || ''
+    }));
+
+    showMicroToast('Biometrik Aktif', `Login sidik jari aktif untuk ${currentUser.fullName} di perangkat ini.`);
+  } catch (err) {
+    if (err && err.name === 'NotAllowedError') {
+      showMicroToast('Dibatalkan', 'Verifikasi sidik jari dibatalkan atau waktu habis.');
+    } else if (err && err.name === 'SecurityError') {
+      showMicroToast('Keamanan Domain', 'Pastikan situs dibuka melalui HTTPS tanpa iframe.');
+    } else {
+      showMicroToast('Gagal Mengaktifkan', (err && err.message) || 'Terjadi kendala saat mendaftarkan sidik jari.');
+    }
+  }
+};
+
+window.clearBiometricLogin = function () {
+  localStorage.removeItem(BIOMETRIC_KEY);
+  showMicroToast('Biometrik Dihapus', 'Data sidik jari pada perangkat ini telah dihapus.');
+  openLoginModal();
+};
+
+window.loginWithBiometric = async function () {
+  const errEl = document.getElementById('login-error');
+  const saved = getSavedBiometric();
+  if (!saved || !saved.credentialId || !saved.userId) {
+    if (errEl) errEl.textContent = 'Sidik jari belum diaktifkan di perangkat ini.';
+    return;
+  }
+  if (!window.PublicKeyCredential || !navigator.credentials) {
+    if (errEl) errEl.textContent = 'Browser tidak mendukung login biometrik.';
+    return;
+  }
+
+  try {
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const assertion = await navigator.credentials.get({
+      publicKey: {
+        challenge,
+        allowCredentials: [{
+          type: 'public-key',
+          id: bioB64UrlToBuf(saved.credentialId),
+          transports: ['internal']
+        }],
+        userVerification: 'required',
+        timeout: 60000
+      }
+    });
+
+    if (!assertion) throw new Error('Verifikasi gagal.');
+
+    let found = DB.users.find(u => u.id === saved.userId);
+    if (!found && !hasInitialCloudSync) {
+      if (errEl) {
+        errEl.style.color = 'var(--primary)';
+        errEl.textContent = 'Menghubungkan ke database server...';
+      }
+      await pullFromCloud(true);
+      found = DB.users.find(u => u.id === saved.userId);
+    }
+
+    if (!found) {
+      if (errEl) {
+        errEl.style.color = 'var(--danger)';
+        errEl.textContent = 'Akun terkait sidik jari tidak ditemukan. Silakan login manual.';
+      }
+      return;
+    }
+
+    const isPendingAcc = found.role !== 'admin' && (found.accountStatus === 'pending' || (found.paymentNote || '').includes('PENDING_ACC'));
+    if (isPendingAcc || (found.role !== 'admin' && found.accountStatus === 'rejected')) {
+      if (errEl) {
+        errEl.style.color = 'var(--danger)';
+        errEl.textContent = 'Akun tidak aktif atau masih menunggu persetujuan Admin.';
+      }
+      return;
+    }
+
+    found.lastSeen = Date.now();
+    saveLocalDB();
+    saveSession(found);
+    closeModal();
+    showLoginValidOverlay(found, () => enterWorkspace());
+  } catch (err) {
+    if (errEl) {
+      errEl.style.color = 'var(--danger)';
+      errEl.textContent = (err && err.name === 'NotAllowedError')
+        ? 'Verifikasi sidik jari dibatalkan atau gagal.'
+        : 'Gagal login dengan sidik jari. Gunakan username & kata sandi.';
+    }
+  }
+};
+
 function openLoginModal() {
+  const bio = getSavedBiometric();
   showModal(`
     <h3 style="margin-bottom:16px;text-align:center;">Masuk Akun</h3>
     <form onsubmit="handleLoginSubmit(event)">
@@ -1488,11 +1715,20 @@ function openLoginModal() {
       <div id="login-error" style="color:var(--danger);font-size:0.82rem;margin-bottom:10px;"></div>
       <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;">Masuk</button>
     </form>
+    ${bio ? `
+      <button type="button" class="btn btn-outline" style="width:100%;padding:11px;margin-top:10px;" onclick="loginWithBiometric()">
+        🔐 Masuk dengan Sidik Jari (${escapeHtml((bio.fullName || '').split(' ')[0])})
+      </button>
+      <div style="text-align:center;margin-top:6px;">
+        <a href="javascript:void(0)" onclick="clearBiometricLogin()" style="font-size:0.75rem;color:var(--text-muted);">Hapus sidik jari perangkat ini</a>
+      </div>
+    ` : ''}
     <div style="margin-top:14px;text-align:center;font-size:0.84rem;color:var(--text-muted);">
       Belum punya akun? <a href="javascript:void(0)" onclick="openRegisterModal()" style="color:var(--primary);font-weight:700;">Daftar Peserta</a>
     </div>
   `);
 }
+
 
 async function handleLoginSubmit(e) {
   e.preventDefault();
